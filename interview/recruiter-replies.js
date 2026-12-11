@@ -1,6 +1,17 @@
 // Direct requests for existing portfolio material can be answered even when
 // the interview service is asleep. Keep analytical and mixed questions on the API.
-export const tomorrowYouDemoUrl = 'https://tomorrow-you-production.up.railway.app/#demo';
+export const portfolioDemos = {
+  'tomorrow-you-demo': {
+    title: 'Tomorrow You',
+    url: 'https://tomorrow-you-production.up.railway.app/#demo',
+    label: 'Open the scripted Tomorrow You demo'
+  },
+  'zeit-demo': {
+    title: 'Zeit',
+    url: 'https://zeit-project-production.up.railway.app/',
+    label: 'Open the live Zeit demo'
+  }
+};
 
 export function requestedArtifact(question, activeSourceTitle) {
   const text = question.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -21,14 +32,12 @@ export function requestedArtifact(question, activeSourceTitle) {
     .replace(/^(?:what(?:'s| is)|where(?:'s| is)) (?:the )?/, '')
     .replace(/^(?:(?:how|where) )?(?:(?:can|could|may) i |(?:can|could|would) you )?(?:try|play|open|visit|access|see|get|find|link me to) (?:the )?/, '')
     .replace(/\btomorrow(?:'?s)?[\s-]+you\b/g, 'tomorrow you');
-  const namedDemo = /^(?:(?:demo )?(?:link|url) (?:(?:to|for|of) )?(?:the )?)?(?:(?:public|live|scripted|guided) )*tomorrow you(?: (?:(?:public|live|scripted|guided) )*demo)?(?: (?:link|url))?$/.test(demoSubject);
+  const namedDemo = demoSubject.match(/^(?:(?:demo )?(?:link|url) (?:(?:to|for|of) )?(?:the )?)?(?:(?:public|live|scripted|guided|scheduling) )*(tomorrow you|zeit)(?: (?:(?:public|live|scripted|guided|scheduling) )*demo)?(?: (?:link|url))?$/);
   const asksForDemo = /\b(?:demo|link|url|try|play|open|visit|access)\b/.test(text) ||
     /^(?:can|could|may) i (?:see|get|find|view)\b/.test(text);
-  if (namedDemo && asksForDemo) return 'tomorrow-you-demo';
-  if (activeSourceTitle === 'Tomorrow You' && /^(?:demo )?(?:link|url)(?: (?:to|for) (?:it|that|the demo))?$/.test(demoSubject)) {
-    return 'tomorrow-you-demo';
-  }
-  return null;
+  const contextualLink = /^(?:demo )?(?:link|url)(?: (?:to|for) (?:it|that|the demo))?$/.test(demoSubject);
+  const demoTitle = namedDemo && asksForDemo ? namedDemo[1] : contextualLink && activeSourceTitle?.toLowerCase();
+  return Object.keys(portfolioDemos).find(id => portfolioDemos[id].title.toLowerCase() === demoTitle) ?? null;
 }
 
 export const recruiterReplies = {
@@ -43,5 +52,9 @@ export const recruiterReplies = {
   'tomorrow-you-demo': {
     content: 'Here’s the public Tomorrow You demo. It uses scripted replies and branching outcomes.',
     followUps: ['How does Tomorrow You work?', 'What did you build for Tomorrow You?']
+  },
+  'zeit-demo': {
+    content: 'Here’s the live Zeit demo. You can try fitting tasks into a week around fixed events.',
+    followUps: ['What happens when Zeit can’t fit a task?', 'How does Zeit generate a schedule?']
   }
 };

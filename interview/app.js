@@ -1,5 +1,5 @@
 import { evidenceUrl } from './urls.js';
-import { recruiterReplies, requestedArtifact, tomorrowYouDemoUrl } from './recruiter-replies.js';
+import { portfolioDemos, recruiterReplies, requestedArtifact } from './recruiter-replies.js';
 
 const MAX_HISTORY_MESSAGES = 8;
 const SUMMARY_SOURCE_LIMIT = 5;
@@ -213,10 +213,12 @@ function finishReplyView(article, answer) {
     }
     article.append(fragment);
   }
-  if (answer.artifact === 'tomorrow-you-demo' ||
-      answer.citations?.some(({publicUrl}) => publicUrl === tomorrowYouDemoUrl)) {
+  const demo = Object.entries(portfolioDemos).find(([id, {url}]) =>
+    answer.artifact === id || answer.citations?.some(({publicUrl}) => publicUrl === url)
+  )?.[1];
+  if (demo) {
     const links = element('div', 'artifact-links');
-    links.append(sourceLink(tomorrowYouDemoUrl, 'Open the scripted Tomorrow You demo'));
+    links.append(sourceLink(demo.url, demo.label));
     article.append(links);
   }
   if (answer.interrupted) {
@@ -315,16 +317,17 @@ async function submitQuestion(question) {
   const assistant={id:nextMessageId(),role:'assistant',content:'',citations:[],projectsUsed:[],followUps:[],isStreaming:true};
   const artifact = requestedArtifact(question, memory.memoryState?.recentSources?.[0]?.title);
   if (artifact) {
+    const demo = portfolioDemos[artifact];
     Object.assign(assistant, recruiterReplies[artifact], {artifact, isStreaming:false});
     if (artifact === 'projects') {
       assistant.memoryState = {
         activeTopic:'projects', lastIntent:'project-list', askedEntities:memory.memoryState?.askedEntities || [],
         recentSources:[{title:'Chanel Europe Analytics Pipeline',sourceType:'case-study'},{title:'Zeit',sourceType:'project'},{title:'Tomorrow You',sourceType:'project'}]
       };
-    } else if (artifact === 'tomorrow-you-demo') {
+    } else if (demo) {
       assistant.memoryState = {
         activeTopic:'projects', lastIntent:'project-specific', askedEntities:memory.memoryState?.askedEntities || [],
-        recentSources:[{title:'Tomorrow You',sourceType:'project'}]
+        recentSources:[{title:demo.title,sourceType:'project'}]
       };
     }
     state.messages.push(user,assistant);

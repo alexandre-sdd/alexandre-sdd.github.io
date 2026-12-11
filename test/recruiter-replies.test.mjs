@@ -30,5 +30,20 @@ test('direct Tomorrow You link requests open the scripted demo reply', () => {
     assert.equal(requestedArtifact(text), 'tomorrow-you-demo', text);
   }
   assert.equal(requestedArtifact('Could you send me the link?', 'Tomorrow You'), 'tomorrow-you-demo');
-  assert.equal(requestedArtifact('Could you send me the link?', 'Zeit'), null);
+  assert.equal(requestedArtifact('Could you send me the link?', 'CHANEL'), null);
+});
+
+test('Zeit demo link requests work by name and in a Zeit follow-up', () => {
+  for (const text of [
+    'Can I get the Zeit demo link?',
+    'Could you send me the link to Zeit?',
+    'Where can I try the live Zeit demo?',
+    'Zeit scheduling demo URL'
+  ]) {
+    assert.equal(requestedArtifact(text), 'zeit-demo', text);
+  }
+  assert.equal(requestedArtifact('Could you send me the link?', 'Zeit'), 'zeit-demo');
+  assert.equal(requestedArtifact('Could you send me the link?'), null);
+  assert.equal(requestedArtifact('How does Zeit handle an unscheduled task?', 'Zeit'), null);
+  assert.equal(requestedArtifact('Can I see the Zeit demo and ask how the solver works?', 'Zeit'), null);
 });
