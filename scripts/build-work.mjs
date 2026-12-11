@@ -17,7 +17,7 @@ const writeupLabels={
  'zeit-project':'Zeit scheduling documentation'
 };
 const artifactLinks=(p)=>{
- const names={code:`${p.title} repository`,demo:p.id==='ai-lexandre'?'Try the interview':p.id==='tomorrow-you'?'Demo availability':`Open ${p.title}`,writeup:writeupLabels[p.id]??`${p.title} report`,slides:`${p.title} presentation`};
+ const names={code:`${p.title} repository`,demo:p.id==='ai-lexandre'?'Try the interview':p.id==='tomorrow-you'?'Try the scripted guided demo':`Open ${p.title}`,writeup:writeupLabels[p.id]??`${p.title} report`,slides:`${p.title} presentation`};
  return Object.entries(p.artifacts || {}).filter(([,v])=>v).map(([k,v])=>link(v,names[k])).join('');
 };
 const detailedProject=(id,heading,context)=>{
