@@ -32,6 +32,8 @@ export interface SourceKnowledgeNote {
   source: string;
   url: string;
   facts: string[];
+  /** Index this document separately so answers can cite its own URL. */
+  retrievalKeywords?: string[];
 }
 
 export interface ProjectRecord {

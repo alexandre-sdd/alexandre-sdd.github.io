@@ -144,6 +144,7 @@ export interface PlannedInterviewTurn {
   recentSourceTitles: string[];
   /** Project referred to by an unqualified singular follow-up. */
   referencedProjectTitle?: string;
+  staffInquiryWorkflow?: boolean;
   /** Retrieval query to pass to `retrieveEvidence`. Intent-aware, entity-augmented. */
   retrievalQuery: string;
   /** Per-intent answer style rules for generation / source-chip filtering. */
@@ -719,6 +720,9 @@ export interface PlannerInput {
 export function planInterviewTurn(input: PlannerInput): PlannedInterviewTurn {
   const history = input.history ?? [];
   const compactMemory = input.compactMemory?.trim() ?? "";
+  const questionText = normalizeText(input.question);
+  const staffInquiryWorkflow = /\bpatient (?:inquir(?:y|ies)|leads?)\b/.test(questionText) &&
+    /\b(track(?:er|ing)?|workflow|booking|follow up|intake)\b/.test(questionText);
 
   // Use question-only entities for intent routing.
   //
@@ -777,6 +781,7 @@ export function planInterviewTurn(input: PlannerInput): PlannedInterviewTurn {
     excludeSources,
     recentSourceTitles,
     referencedProjectTitle,
+    staffInquiryWorkflow,
     retrievalQuery: referencedProjectTitle ? `${referencedProjectTitle}\n${retrievalQuery}` : retrievalQuery,
     answerPolicy
   };

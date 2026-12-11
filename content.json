@@ -611,6 +611,7 @@
         {
           "source": "Zeit PostgreSQL startup fix",
           "url": "https://github.com/alexandre-sdd/zeit-project/pull/1",
+          "retrievalKeywords": ["postgresql startup", "driver mismatch", "psycopg2", "november"],
           "facts": [
             "The update addresses a PostgreSQL driver mismatch that could crash the app on startup.",
             "Deployment URLs using postgres:// or bare postgresql:// are normalized to the installed psycopg2 driver.",
@@ -618,12 +619,14 @@
           ]
         },
         {
-          "source": "GitHub README.md",
+          "source": "Zeit scheduler and run diagnostics",
           "url": "https://github.com/alexandre-sdd/zeit-project/blob/main/README.md",
+          "retrievalKeywords": ["scheduling behavior", "cannot fit", "unscheduled", "schedule run", "greedy fallback"],
           "facts": [
             "Zeit is a FastAPI scheduling assistant with a server-rendered demo page, JSON endpoints, SQLAlchemy data model, and Alembic migrations.",
             "The scheduler plans Monday-Friday 9-5 in 30-minute slots, respects hard events and hard due dates, persists planned blocks, and reports unscheduled work.",
             "ScheduleRun records persisted solver diagnostics so placement decisions and raw technical traces can be audited after a run.",
+            "The unscheduled list shows a reason for each unplaced task, such as no_capacity, hard_due_conflict, or outside_work_window.",
             "Zeit reports a task that cannot fit as unscheduled. That is a scheduling result and does not trigger a solver switch. The deterministic greedy scheduler is a runtime fallback used when OR-Tools is unavailable or unusable.",
             "The demo includes reset and seeded data flows so reviewers can return the system to a deterministic baseline."
           ]
@@ -634,7 +637,7 @@
       "id": "emerging-market-fx-forecasting",
       "title": "Emerging-Market FX Forecasting",
       "summary": "A team study comparing neural networks and economic baselines for forecasting dollar exchange rates across 39 currencies using BIS data.",
-      "result": "The repository includes a December 2026 results notebook for the three-month forecast horizon.",
+      "result": "The December 2026 notebook reports three-month results, including evidence of outperformance for one early-stopped neural network in a pooled test.",
       "tags": ["Forecasting", "Machine Learning", "Econometrics", "Python"],
       "artifacts": {
         "code": "https://github.com/alexandre-sdd/emerging-market-fx-neural-network",
@@ -665,12 +668,14 @@
           ]
         },
         {
-          "source": "Three-month FX results notebook commit",
-          "url": "https://github.com/alexandre-sdd/emerging-market-fx-neural-network/commit/b4875cfcefc9384fbb46c0fb76f490bb56ab82a9",
+          "source": "Three-month FX results notebook",
+          "url": "https://github.com/alexandre-sdd/emerging-market-fx-neural-network/blob/b4875cfcefc9384fbb46c0fb76f490bb56ab82a9/notebooks/3mo_fx_results.ipynb",
+          "retrievalKeywords": ["three-month results", "random walk", "clark west", "outperformance"],
           "facts": [
+            "At the three-month horizon, one early-stopped 16-8-4 neural network showed evidence of outperformance versus the random walk in the pooled Clark-West test (one-sided p = 0.011 across 35 currencies with usable test observations).",
             "The December 8, 2026 update adds a results notebook for the three-month horizon.",
             "The notebook is published as notebooks/3mo_fx_results.ipynb.",
-            "The notebook is an empirical research artifact within the team project."
+            "The result applies to that model, evaluated sample, and horizon. It does not establish a universal win across architectures, currencies, or horizons."
           ]
         }
       ]
@@ -688,7 +693,7 @@
       "learning": {
         "role": "Collaborated on a Columbia Optimization Models and Methods course project.",
         "decisions": [
-          "The team compared a disruption-aware objective with an objective that minimized the maximum travel for any team."
+          "The team first minimized the worst team's travel. It then used the resulting travel target as a cap, with a 1 km allowance, and maximized how many original games kept their date."
         ],
         "tradeoffs": ["Preserving more of the original schedule can conflict with limiting team travel."],
         "failures": [],
@@ -701,11 +706,13 @@
       "sourceKnowledge": [
         {
           "source": "NBA scheduling team report and repository",
-          "url": "https://github.com/alexandre-sdd/opt_project_2_grp_47",
+          "url": "https://github.com/alexandre-sdd/opt_project_2_grp_47/blob/main/writups/report_template/report_project_2_grp_47.pdf",
           "facts": [
             "This was a team project for Columbia's Optimization Models and Methods course.",
             "The outputs include feasible, relaxed, disruption-aware, and minimum-maximum-travel schedules.",
-            "The team published per-date and per-team-travel comparisons and a sensitivity analysis."
+            "The team published per-date and per-team-travel comparisons and a sensitivity analysis.",
+            "The first solve minimized the maximum travel for any team. The second maximized the number of games that kept their original home team, away team, and date, with a worst-team travel cap set to the first solve's result plus 1 km.",
+            "The disruption-aware run preserved 75 of 128 games versus 70 in the initial min-max travel run. Realized worst-team travel also fell from 34,768.9 km to 34,093.3 km. The initial travel solve ended with a 4.91% MIP gap, so the first objective value was a target from that solve, not a proven optimum."
           ]
         }
       ]

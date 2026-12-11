@@ -6,7 +6,7 @@ import {
   loadGeneratedCorpus,
   retrieveEvidence
 } from "@portfolio/interview-core";
-import type { InterviewTurn, RetrievalMatch, RolePreset } from "@portfolio/interview-core";
+import type { CorpusChunk, InterviewTurn, RetrievalMatch, RolePreset } from "@portfolio/interview-core";
 
 import type { AppConfig } from "../config.js";
 import { asksAboutCareerFit, planInterviewTurn } from "./intent-planner.js";
@@ -270,12 +270,16 @@ function sourceReferenceScore(answerText: string, match: RetrievalMatch): number
 }
 
 
-function distinctEvidence(matches: RetrievalMatch[], count: number): RetrievalMatch[] {
+function distinctEvidence(
+  matches: RetrievalMatch[],
+  count: number,
+  keyFor = (match: RetrievalMatch) => match.chunk.projectId ?? match.chunk.sourceId
+): RetrievalMatch[] {
   const selected: RetrievalMatch[] = [];
   const seen = new Set<string>();
 
   for (const match of matches) {
-    const key = match.chunk.projectId ?? match.chunk.sourceId;
+    const key = keyFor(match);
     if (seen.has(key)) continue;
     selected.push(match);
     seen.add(key);
@@ -285,7 +289,7 @@ function distinctEvidence(matches: RetrievalMatch[], count: number): RetrievalMa
   return selected;
 }
 
-function displayEvidenceForAnswer(answer: string, evidence: RetrievalMatch[]): RetrievalMatch[] {
+function displayEvidenceForAnswer(answer: string, evidence: RetrievalMatch[], includeCoursework: boolean): RetrievalMatch[] {
   const concreteEvidence = answerEvidence(evidence);
   const referencedEvidence = concreteEvidence
     .map((match, index) => ({ match, index, score: sourceReferenceScore(answer, match) }))
@@ -293,7 +297,45 @@ function displayEvidenceForAnswer(answer: string, evidence: RetrievalMatch[]): R
     .sort((a, b) => b.score - a.score || a.index - b.index)
     .map((item) => item.match);
   const displayEvidence = referencedEvidence.length > 0 ? referencedEvidence : concreteEvidence;
+  // A Zeit answer can cover two separate documents, one for the solver and one for its deployment.
+  if (displayEvidence.length > 1 && displayEvidence.every(({ chunk }) =>
+    chunk.projectId === "zeit-project" && chunk.section === "Repository knowledge"
+  )) {
+    return distinctEvidence(displayEvidence, 4, (match) => match.chunk.publicUrl);
+  }
+  if (includeCoursework && /\b(coursework|courses|classes)\b/i.test(answer)) {
+    const cited = distinctEvidence(referencedEvidence, referencedEvidence.length);
+    const coursework = cited.filter(({ chunk }) => chunk.sourceType === "education").slice(0, 2);
+    if (coursework.length > 0) {
+      const work = cited.filter(({ chunk }) => chunk.sourceType !== "education").slice(0, 4 - coursework.length);
+      return [...work, ...coursework];
+    }
+  }
   return distinctEvidence(displayEvidence, referencedEvidence.length > 0 ? 4 : 1);
+}
+
+function questionEvidenceFilter(question: string, plan: PlannedInterviewTurn): ((chunk: CorpusChunk) => boolean) | undefined {
+  if (plan.staffInquiryWorkflow) {
+    return (chunk) => chunk.sourceType === "experience" && chunk.title.includes("Nantes University Hospital");
+  }
+
+  if (/\bzeit\b/i.test(question)) {
+    const asksAboutDatabase = /\b(postgres(?:ql)?|psycopg2|november|driver)\b/i.test(question);
+    const asksAboutScheduling = /\b(task|unscheduled|scheduler|scheduling|solver|greedy|fallback)\b/i.test(question);
+    if (!asksAboutDatabase && !asksAboutScheduling) return undefined;
+    return (chunk) => chunk.projectId === "zeit-project" && (
+      (asksAboutDatabase && chunk.keywords.includes("postgresql startup")) ||
+      (asksAboutScheduling && chunk.keywords.includes("scheduling behavior"))
+    );
+  }
+
+  if (/\brandom walk\b/i.test(question) && (
+    plan.referencedProjectTitle === "Emerging-Market FX Forecasting" || /\b(?:fx|exchange rates?)\b/i.test(question)
+  )) {
+    return (chunk) => chunk.projectId === "emerging-market-fx-forecasting" &&
+      chunk.keywords.includes("three-month results");
+  }
+  return undefined;
 }
 
 function defaultFollowUps(primarySource?: SourceUsage, question = "", history: InterviewTurn[] = []): string[] {
@@ -537,14 +579,16 @@ function buildBackgroundFitAnswer(question: string, evidence: RetrievalMatch[]):
   const quantAdjacentWorkPattern =
     /\b(accounting|analytics|anomaly|chanel|commercial|cuimc|finance|forecasting|healthcare|hospital|optimization|operations|probabilistic|research|scheduling|sigma|simulation|statistical|tracking)\b/i;
   const aiProjectIds = new Set(["ai-lexandre", "tomorrow-you", "codebase-analyzer", "linkedin-note-copilot"]);
+  const isMarketForecasting = (match: RetrievalMatch) => /\b(?:fx|exchange rate|market) forecasting\b/i.test(match.chunk.title);
 
   const scoreBackgroundWork = (match: RetrievalMatch) => {
     const sourceTypeScore = match.chunk.sourceType === "experience" ? 42 : 34;
     const searchText = `${match.chunk.title} ${match.chunk.text} ${match.chunk.keywords.join(" ")}`;
     const quantBoost = quantQuestion && quantAdjacentWorkPattern.test(searchText) ? 20 : 0;
+    const marketBoost = quantQuestion && isMarketForecasting(match) ? 10 : 0;
     const outsideAiPenalty = outsideAi && match.chunk.projectId && aiProjectIds.has(match.chunk.projectId) ? -18 : 0;
 
-    return sourceTypeScore + quantBoost + outsideAiPenalty + Math.min(match.score / 20, 4);
+    return sourceTypeScore + quantBoost + marketBoost + outsideAiPenalty + Math.min(match.score / 20, 4);
   };
 
   const experienceEvidence = distinctEvidence(
@@ -564,7 +608,7 @@ function buildBackgroundFitAnswer(question: string, evidence: RetrievalMatch[]):
     2
   );
   const [primaryEducation] = educationEvidence;
-  const workEvidence = [
+  const workEvidence = quantQuestion && projectEvidence[0] && isMarketForecasting(projectEvidence[0]) ? projectEvidence : [
     experienceEvidence[0],
     projectEvidence[0],
     experienceEvidence[1] ?? projectEvidence[1]
@@ -815,7 +859,11 @@ function buildSourceDisplay(
           : evidence;
   }
 
-  let displayEvidence = displayEvidenceForAnswer(answer, sourceEvidence.length > 0 ? sourceEvidence : evidence);
+  let displayEvidence = displayEvidenceForAnswer(
+    answer,
+    sourceEvidence.length > 0 ? sourceEvidence : evidence,
+    plan?.intent === "role-fit"
+  );
 
   // Phase 5: hard-gate which source types can appear as chips.
   // chipSourceTypeFilter returns null when no filtering is needed.
@@ -916,8 +964,11 @@ export function createInterviewService(config: AppConfig, llmService: LlmService
     const retrievalRoleId = effectiveRetrievalRoleId(role.id, params.question, history, conversationSummary);
     const topK = params.topK ?? policy.retrievalOptions.topK ?? config.retrievalTopK;
 
-    const rawEvidence = retrieveEvidence(corpus, plan.retrievalQuery, {
+    const evidenceFilter = questionEvidenceFilter(params.question, plan);
+    const focusedChunks = evidenceFilter ? corpus.chunks.filter(evidenceFilter) : [];
+    const rawEvidence = retrieveEvidence(focusedChunks.length ? { ...corpus, chunks: focusedChunks } : corpus, plan.retrievalQuery, {
       ...policy.retrievalOptions,
+      ...(focusedChunks.length ? { sourceTypes: undefined } : {}),
       // Caller-supplied topK overrides the policy when explicitly set
       topK,
       roleId: retrievalRoleId

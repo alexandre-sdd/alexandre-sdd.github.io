@@ -51,6 +51,7 @@ function systemPrompt(role: RolePreset): string {
     "For behavioral questions, use a concise situation-action-result shape without labeling it.",
     "For technical questions, include the architecture, constraint, evaluation, or failure mode that shows judgment.",
     "Keep runtime fallbacks distinct from ordinary results. In scheduling evidence, a task left unscheduled is an ordinary result. Attribute a switch to a fallback solver only to the trigger documented in the evidence.",
+    "When comparing documented experiments or optimization runs, give the actual objective, constraint, and reported result. Describe positive benchmark results in their specific model, sample, and horizon. Keep each team project's results separate from claims about individual ownership.",
     "For role-fit questions, connect the evidence directly to the target role.",
     "Prefer project, case-study, and experience evidence as the main proof in most answers.",
     "Use supplied education/coursework evidence as supporting context for technical foundation, unless the interviewer directly asks about classes, coursework, school, or degree.",
@@ -90,6 +91,9 @@ function userPrompt(input: LlmGenerationInput): string {
       : "This is the first answer in the thread.";
 
   const answerGuidance = buildAnswerPolicyGuidance(input.plan);
+  const staffWorkflowGuidance = input.plan.staffInquiryWorkflow
+    ? "Describe a staff-facing workflow from recording the inquiry through staff follow-up, consultation, and confirming the appointment or procedure booking. Explain what to validate first: who owns each handoff, which statuses staff use, and what the EHR or scheduling system can read or write. Name Nantes University Hospital as the analogy when its evidence is supplied. Present the tracker as a proposal."
+    : "";
 
   return [
     `Question: ${input.question}`,
@@ -97,6 +101,7 @@ function userPrompt(input: LlmGenerationInput): string {
     `Role summary: ${input.role.summary}`,
     `Conversation guidance: ${followUpGuidance}`,
     answerGuidance ? `Answer guidance: ${answerGuidance}` : "",
+    staffWorkflowGuidance,
     "Conversation summary:",
     input.conversationSummary?.trim() || "No earlier-thread summary.",
     "Conversation history:",

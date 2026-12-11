@@ -296,23 +296,27 @@ function projectEvidenceUrl(project: ProjectRecord): string {
 function addProjectSourceKnowledgeChunk(chunks: CorpusChunk[], project: ProjectRecord, roleTags: string[], baseKeywords: string[]): void {
   if (!project.sourceKnowledge || project.sourceKnowledge.length === 0) return;
 
-  const text = project.sourceKnowledge
-    .map((note) => `Source ${note.source}: ${note.facts.join(" ")}`)
-    .join(" ");
+  const shared = project.sourceKnowledge.filter((note) => !note.retrievalKeywords);
+  const documents = project.sourceKnowledge.filter((note) => note.retrievalKeywords);
+  const groups = shared.length > 0 ? [shared, ...documents.map((note) => [note])] : documents.map((note) => [note]);
 
-  addChunk(chunks, {
-    id: `project:${project.id}:source-knowledge`,
-    sourceType: "project",
-    sourceId: project.id,
-    projectId: project.id,
-    title: project.title,
-    section: "Repository knowledge",
-    text,
-    citationLabel: `${project.title} - repository knowledge`,
-    publicUrl: project.sourceKnowledge[0]?.url || projectEvidenceUrl(project),
-    roleTags,
-    evidenceStrength: "core",
-    keywords: [...baseKeywords, "repository", "source", "implementation", "architecture", "knowledge"]
+  groups.forEach((notes, index) => {
+    const [first] = notes;
+    const keywords = first.retrievalKeywords ?? [];
+    addChunk(chunks, {
+      id: `project:${project.id}:source-knowledge${index === 0 ? "" : `:${index}`}`,
+      sourceType: "project",
+      sourceId: project.id,
+      projectId: project.id,
+      title: project.title,
+      section: "Repository knowledge",
+      text: notes.map((note) => `Source ${note.source}: ${note.facts.join(" ")}`).join(" "),
+      citationLabel: `${project.title} - ${first.retrievalKeywords ? first.source : "repository knowledge"}`,
+      publicUrl: first.url || projectEvidenceUrl(project),
+      roleTags,
+      evidenceStrength: "core",
+      keywords: [...baseKeywords, ...keywords, "repository", "source", "implementation", "architecture", "knowledge"]
+    });
   });
 }
 
@@ -527,7 +531,7 @@ function addEducationChunks(chunks: CorpusChunk[], education: EducationRecord, i
     section: "Education",
     text: `${education.dates} in ${education.location}. ${education.details.join(" ")}`,
     citationLabel: `${education.degree} - ${education.school}`,
-    publicUrl: "/work/#education",
+    publicUrl: `/work/#education-${index}`,
     roleTags: ["ai-engineer", "ml-engineer", "research-engineer", "optimization-analytics"],
     evidenceStrength: "supporting",
     keywords: [education.school, education.degree, ...aliases]
@@ -546,7 +550,7 @@ function addEducationChunks(chunks: CorpusChunk[], education: EducationRecord, i
       section: `Coursework - ${group.category}`,
       text,
       citationLabel: `${education.degree} coursework - ${education.school}`,
-      publicUrl: "/work/#education",
+      publicUrl: `/work/#education-${index}`,
       roleTags: inferEducationRoleTags(group.category, text),
       evidenceStrength: "supporting",
       keywords: inferKeywords(text, [

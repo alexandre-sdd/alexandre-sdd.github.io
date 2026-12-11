@@ -483,6 +483,9 @@ test("Zeit questions about a task that cannot fit retrieve scheduling evidence",
       const result = response.json();
       assert.equal(result.retrieval.results[0]?.title, "Zeit");
       assert.equal(result.citations[0]?.title, "Zeit");
+      const links = result.citations.map((citation: { publicUrl: string }) => citation.publicUrl);
+      assert.ok(links.some((url: string) => url.endsWith("/blob/main/README.md")));
+      assert.equal(links.some((url: string) => url.endsWith("/pull/1")), question.includes("PostgreSQL"));
       assert.doesNotMatch(result.answer, /^For an? .* screen/i);
     }
   } finally {
@@ -522,6 +525,7 @@ test("FX benchmark follow-up cites the prior project even when the answer omits 
 
     assert.equal(response.statusCode, 200);
     assert.deepEqual(response.json().citations.map((citation: { title: string }) => citation.title), [title]);
+    assert.match(response.json().citations[0].publicUrl, /notebooks\/3mo_fx_results\.ipynb$/);
   } finally {
     await app.close();
   }
@@ -552,7 +556,7 @@ test("junior quant questions asking for work and coursework retrieve both", asyn
 });
 
 test("quant citations distinguish CentraleSupélec coursework from Nantes consulting", async () => {
-  const coursework = "Emerging-Market FX Forecasting and NBA Scheduling Optimization show applied modeling. At CentraleSupélec, my coursework covered statistics and optimization.";
+  const coursework = "Emerging-Market FX Forecasting and NBA Scheduling Optimization show applied modeling. My coursework at Columbia and CentraleSupélec covered statistics and optimization.";
   let answer = coursework;
   const app = buildApp({ useMockResponses: false, openaiApiKey: "test-key" }, {
     async generate() {
@@ -576,14 +580,41 @@ test("quant citations distinguish CentraleSupélec coursework from Nantes consul
     assert.ok(titles.includes("Emerging-Market FX Forecasting"));
     assert.ok(titles.includes("NBA Scheduling Optimization"));
     assert.ok(titles.some((title: string) => /MEng.*CentraleSupélec/.test(title)));
+    assert.ok(titles.some((title: string) => /MS in Business Analytics at Columbia University/.test(title)));
     assert.ok(titles.every((title: string) => !title.includes("Nantes University Hospital")));
 
-    answer = `${coursework} I also worked on staffing and scheduling with Nantes University Hospital.`;
+    answer = "I worked on staffing and scheduling with Nantes University Hospital. My coursework at Columbia and CentraleSupélec covered statistics and optimization.";
     const consultingResponse = await app.inject(request);
     assert.equal(consultingResponse.statusCode, 200);
     assert.ok(consultingResponse.json().citations.some((citation: { title: string }) =>
       citation.title.includes("Nantes University Hospital")
     ));
+  } finally {
+    await app.close();
+  }
+});
+
+test("patient inquiry tracker uses Nantes workflow evidence even if the answer omits the name", async () => {
+  const app = buildApp({ useMockResponses: false, openaiApiKey: "test-key" }, {
+    async generate() {
+      return { answer: "Staff can track an inquiry through consultation and booking, with an owner at each handoff.", confidence: "high" as const };
+    }
+  });
+  try {
+    const response = await app.inject({
+      method: "POST",
+      url: "/v1/interview/respond",
+      payload: {
+        roleId: "ai-engineer",
+        question: "Could that help build a patient inquiry tracker? What would you need to validate first?",
+        history: [
+          { role: "user", content: "What have you built for hospitals?" },
+          { role: "assistant", content: "I worked on hospital operations at Nantes and CUIMC." }
+        ]
+      }
+    });
+    assert.equal(response.statusCode, 200);
+    assert.deepEqual(response.json().citations.map((citation: { publicUrl: string }) => citation.publicUrl), ["/work/#experience-2"]);
   } finally {
     await app.close();
   }
