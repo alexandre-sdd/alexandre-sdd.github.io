@@ -31,7 +31,7 @@ test('direct Tomorrow You link requests open the interview-first walkthrough', (
   }
   assert.equal(requestedArtifact('Could you send me the link?', 'Tomorrow You'), 'tomorrow-you-demo');
   assert.equal(new URL(portfolioDemos['tomorrow-you-demo'].url).pathname, '/tomorrow-you-maintenance.html');
-  assert.match(recruiterReplies['tomorrow-you-demo'].content, /Live sessions use private access/);
+  assert.match(recruiterReplies['tomorrow-you-demo'].content, /live interview for visitors with an invite code/);
   assert.equal(requestedArtifact('Could you send me the link?', 'CHANEL'), null);
 });
 
