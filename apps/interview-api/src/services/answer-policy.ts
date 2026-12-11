@@ -90,7 +90,7 @@ export function buildAnswerPolicyGuidance(plan: PlannedInterviewTurn): string {
     case "role-fit":
       lines.push("This question asks about fit for a role or background breadth.");
       lines.push("Lead with the most relevant named applied project or professional experience. Say what you actually did and how it relates to the role.");
-      lines.push("For a quant role, prioritize an available market forecasting project, then give another named modeling or optimization example if available. Describe coursework briefly as supporting evidence.");
+      lines.push("For a quant role, give at most two named applied examples. Lead with an available market forecasting project, followed by one modeling or optimization example. Describe coursework briefly as supporting evidence.");
       break;
 
     case "follow-up":

@@ -92,7 +92,7 @@ function userPrompt(input: LlmGenerationInput): string {
 
   const answerGuidance = buildAnswerPolicyGuidance(input.plan);
   const staffWorkflowGuidance = input.plan.staffInquiryWorkflow
-    ? "Describe a staff-facing workflow from recording the inquiry through staff follow-up, consultation, and confirming the appointment or procedure booking. Explain what to validate first: who owns each handoff, which statuses staff use, and what the EHR or scheduling system can read or write. Name Nantes University Hospital as the analogy when its evidence is supplied. Present the tracker as a proposal."
+    ? "Explicitly walk through all four stages of the proposed staff workflow in order: log the inquiry, assign staff follow-up, track the consultation, and schedule and confirm the procedure booking. Keep the consultation and confirmed booking as distinct milestones even in a short answer. Explain what to validate first: who owns each handoff, which statuses staff use, and what the EHR or scheduling system can read or write. Name Nantes University Hospital as the analogy when its evidence is supplied."
     : "";
 
   return [
