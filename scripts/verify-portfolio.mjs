@@ -105,6 +105,43 @@ try {
   await page.close();return {mode:'local deterministic mock',requests:requests.length};
  });
 
+ for (const width of [1280,390,320]) await check(`recruiter project and résumé replies at ${width}px`, async () => {
+   const page = await browser.newPage({viewport:{width,height:width === 1280 ? 720 : 844}});
+   const requests = [];
+   page.on('request', req => { if (req.url().includes('/v1/interview/')) requests.push(req); });
+   await page.goto(`${site}/?api=${api}`); await ready(page);
+   await page.locator('#question-input').fill('A draft for later');
+   await page.getByRole('button',{name:'Show projects',exact:true}).click();
+   const projects = page.getByRole('region',{name:'Selected projects'});
+   assert.equal(await projects.locator('li').count(),3);
+   assert.equal(await page.locator('#question-input').inputValue(),'A draft for later');
+   const work = projects.getByRole('link',{name:'Browse all work'});
+   assert.equal(await work.getAttribute('href'),'/work/#projects');
+   await projects.scrollIntoViewIfNeeded(); await overflow(page); await accessibility(page);
+   await screenshot(page,`recruiter-projects-${width}`);
+   await projects.getByRole('link',{name:'Case study',exact:true}).click();
+   await page.goBack(); await ready(page);
+   assert.equal(await projects.locator('li').count(),3);
+   await page.locator('#question-input').fill('Can I see his résumé?');
+   await page.locator('#submit-button').click();
+   const resume = page.getByRole('region',{name:'Résumé',exact:true});
+   assert.equal(await resume.getByRole('link',{name:'Download'}).getAttribute('download'),'','PDF download attribute');
+   await resume.locator('summary').click();
+   await resume.locator('details img').waitFor({state:'visible'});
+   await page.reload(); await ready(page);
+   assert.equal(await resume.locator('details').getAttribute('open'),'','restored résumé preview');
+   await resume.locator('summary').scrollIntoViewIfNeeded(); await overflow(page);
+   await screenshot(page,`recruiter-resume-${width}`);
+   assert.equal(requests.length,0,'published artifacts should open without a model request');
+   await page.locator('#question-input').fill('How did you build the detector at CHANEL?');
+   await page.locator('#submit-button').click();
+   await page.waitForFunction(()=>document.getElementById('submit-status').textContent==='Answer ready.');
+   assert.equal(requests.length,1);
+   assert.equal(requests[0].postDataJSON().history.length,4);
+   assert.equal(await page.locator('.exchange').last().locator('.artifact-panel').count(),0);
+   await page.close();
+ });
+
  await check('stream failure uses actual local non-streaming fallback',async()=>{
   const page=await browser.newPage();
   await page.route('**/v1/interview/stream',route=>route.fulfill({status:503,body:'Unavailable'}));

@@ -142,6 +142,8 @@ export interface PlannedInterviewTurn {
    * filtering on optimization follow-ups and ordinal references.
    */
   recentSourceTitles: string[];
+  /** Project referred to by an unqualified singular follow-up. */
+  referencedProjectTitle?: string;
   /** Retrieval query to pass to `retrieveEvidence`. Intent-aware, entity-augmented. */
   retrievalQuery: string;
   /** Per-intent answer style rules for generation / source-chip filtering. */
@@ -162,6 +164,18 @@ function normalizeText(text: string): string {
     .replace(/[^a-z0-9\s]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+export function asksAboutCareerFit(question: string): boolean {
+  const text = normalizeText(question);
+  return /\bfit (?:for|in|into|with) (?:an? |the |my |your |this |that )?(?:[a-z0-9]+ ){0,3}(?:role|job|position|career|team)\b/.test(text) ||
+    /\b(?:am i|are you|is alexandre|would i be|would you be|would alexandre be) (?:an? |the )?(?:good |strong |right |better )?fit\b/.test(text) ||
+    /\b(?:where|how) (?:do|does|would|could) (?:i|you|alexandre) fit\b/.test(text);
+}
+
+function asksAboutQuantRoleFit(question: string): boolean {
+  return /\bquants?\b/.test(question) &&
+    (asksAboutCareerFit(question) || /\b(suited|suitable|quant (?:role|job|position))\b/.test(question));
 }
 
 /**
@@ -234,6 +248,9 @@ export function classifyIntent(
   const lowerQ = normalizeText(question);
   const isConversation = history.length > 0 || compactMemory.length > 0;
 
+  // A quant candidacy question can ask for coursework as one part of its evidence.
+  if (asksAboutQuantRoleFit(lowerQ)) return "role-fit";
+
   // 1. Coursework keywords — checked first so "what classes did you take at
   //    university?" and "your Centrale coursework" route here rather than to
   //    education-schools via entity or school-keyword detection.
@@ -302,7 +319,8 @@ export function classifyIntent(
 
   // 10. Role fit / career breadth
   if (
-    /\b(fit|suited|suitable|hire|beyond|outside|not just|other than|career|broader|range|adjacent|transferable)\b/.test(
+    asksAboutCareerFit(lowerQ) ||
+    /\b(suited|suitable|hire|beyond|outside|not just|other than|career|broader|range|adjacent|transferable)\b/.test(
       lowerQ
     )
   ) {
@@ -580,6 +598,12 @@ export function buildRetrievalQuery(
       return [question, recentUserContext, topicQueryHint(activeTopic)].filter(Boolean).join("\n");
     }
 
+    case "role-fit":
+      if (asksAboutQuantRoleFit(normalizeText(question))) {
+        return [question, recentUserContext, "exchange rates forecasting empirical evaluation optimization scheduling applied project"].filter(Boolean).join("\n");
+      }
+      return [question, recentUserContext].filter(Boolean).join("\n");
+
     default: {
       // For general intent, preserve the old ordinal-source hint so that
       // "what did you learn from the second one?" boosts the second recent source.
@@ -730,6 +754,13 @@ export function planInterviewTurn(input: PlannerInput): PlannedInterviewTurn {
   const recentSourceTitles: string[] = input.memoryState
     ? input.memoryState.recentSources.map((s) => s.title)
     : parseRecentSourceTitles(compactMemory);
+  const [recentSource] = input.memoryState?.recentSources ?? [];
+  const referencedProjectTitle =
+    intent === "general" &&
+    recentSource?.sourceType === "project" &&
+    /^(?:what |how |why )?(?:did|does|was|is|could|would|can|has) it\b/.test(normalizeText(input.question))
+      ? recentSource.title
+      : undefined;
 
   const excludeSources = deriveExcludeSources(intent, input.question, compactMemory);
   // Use context entities (with history) for query augmentation to improve recall
@@ -745,7 +776,8 @@ export function planInterviewTurn(input: PlannerInput): PlannedInterviewTurn {
     topic,
     excludeSources,
     recentSourceTitles,
-    retrievalQuery,
+    referencedProjectTitle,
+    retrievalQuery: referencedProjectTitle ? `${referencedProjectTitle}\n${retrievalQuery}` : retrievalQuery,
     answerPolicy
   };
 }

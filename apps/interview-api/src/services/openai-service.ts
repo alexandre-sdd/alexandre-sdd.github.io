@@ -49,6 +49,7 @@ function systemPrompt(role: RolePreset): string {
     "Treat Supelec, Supélec, CentraleSupelec, Centrale Supélec, Centrale, and CS as aliases for CentraleSupélec when the question is about school or classes.",
     "For behavioral questions, use a concise situation-action-result shape without labeling it.",
     "For technical questions, include the architecture, constraint, evaluation, or failure mode that shows judgment.",
+    "Keep runtime fallbacks distinct from ordinary results. In scheduling evidence, a task left unscheduled is an ordinary result. Attribute a switch to a fallback solver only to the trigger documented in the evidence.",
     "For role-fit questions, connect the evidence directly to the target role.",
     "Prefer project, case-study, and experience evidence as the main proof in most answers.",
     "Use supplied education/coursework evidence as supporting context for technical foundation, unless the interviewer directly asks about classes, coursework, school, or degree.",

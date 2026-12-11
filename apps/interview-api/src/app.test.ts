@@ -466,6 +466,129 @@ test("interview response can cite internship and experience evidence", async () 
   await app.close();
 });
 
+test("Zeit questions about a task that cannot fit retrieve scheduling evidence", async () => {
+  const app = buildApp({ useMockResponses: true });
+  try {
+    for (const question of [
+      "How does Zeit handle a task that cannot fit?",
+      "How does Zeit handle a task that cannot fit, and what did the November PostgreSQL update fix?"
+    ]) {
+      const response = await app.inject({
+        method: "POST",
+        url: "/v1/interview/respond",
+        payload: { roleId: "optimization-analytics", question }
+      });
+
+      assert.equal(response.statusCode, 200);
+      const result = response.json();
+      assert.equal(result.retrieval.results[0]?.title, "Zeit");
+      assert.equal(result.citations[0]?.title, "Zeit");
+      assert.doesNotMatch(result.answer, /^For an? .* screen/i);
+    }
+  } finally {
+    await app.close();
+  }
+});
+
+test("FX benchmark follow-up cites the prior project even when the answer omits its title", async () => {
+  const app = buildApp({ useMockResponses: false, openaiApiKey: "test-key" }, {
+    async generate() {
+      return {
+        answer: "The supplied evidence describes the benchmark comparison. It does not establish a conclusive win against a random walk.",
+        confidence: "medium" as const
+      };
+    }
+  });
+  const title = "Emerging-Market FX Forecasting";
+  try {
+    const response = await app.inject({
+      method: "POST",
+      url: "/v1/interview/respond",
+      payload: {
+        roleId: "ml-engineer",
+        question: "Did it conclusively beat the random walk?",
+        history: [
+          { role: "user", content: `What did your ${title} project test?` },
+          { role: "assistant", content: `In ${title} we compared neural-network forecasts against economic baselines.` }
+        ],
+        memoryState: {
+          activeTopic: "projects",
+          lastIntent: "project-list",
+          askedEntities: [],
+          recentSources: [{ title, sourceType: "project" }]
+        }
+      }
+    });
+
+    assert.equal(response.statusCode, 200);
+    assert.deepEqual(response.json().citations.map((citation: { title: string }) => citation.title), [title]);
+  } finally {
+    await app.close();
+  }
+});
+
+test("junior quant questions asking for work and coursework retrieve both", async () => {
+  const app = buildApp({ useMockResponses: true });
+  try {
+    const response = await app.inject({
+      method: "POST",
+      url: "/v1/interview/respond",
+      payload: {
+        roleId: "ai-engineer",
+        question: "Would you be suited for a junior quant position? Ground it in examples from your work and coursework."
+      }
+    });
+
+    assert.equal(response.statusCode, 200);
+    const result = response.json();
+    assert.equal(result.memoryState.lastIntent, "role-fit");
+    const titles = result.retrieval.results.map((match: { title: string }) => match.title);
+    assert.ok(titles.includes("Emerging-Market FX Forecasting"));
+    assert.ok(titles.includes("NBA Scheduling Optimization"));
+    assert.ok(result.citations.some((citation: { sourceType: string }) => citation.sourceType === "education"));
+  } finally {
+    await app.close();
+  }
+});
+
+test("quant citations distinguish CentraleSupélec coursework from Nantes consulting", async () => {
+  const coursework = "Emerging-Market FX Forecasting and NBA Scheduling Optimization show applied modeling. At CentraleSupélec, my coursework covered statistics and optimization.";
+  let answer = coursework;
+  const app = buildApp({ useMockResponses: false, openaiApiKey: "test-key" }, {
+    async generate() {
+      return { answer, confidence: "high" as const };
+    }
+  });
+  const request = {
+    method: "POST" as const,
+    url: "/v1/interview/respond",
+    payload: {
+      roleId: "ai-engineer",
+      question: "Would you be suited for a junior quant position? Ground it in examples from your work and coursework."
+    }
+  };
+  try {
+    const response = await app.inject(request);
+    assert.equal(response.statusCode, 200);
+    const result = response.json();
+    assert.ok(result.retrieval.results.some((match: { title: string }) => match.title.includes("Nantes University Hospital")));
+    const titles = result.citations.map((citation: { title: string }) => citation.title);
+    assert.ok(titles.includes("Emerging-Market FX Forecasting"));
+    assert.ok(titles.includes("NBA Scheduling Optimization"));
+    assert.ok(titles.some((title: string) => /MEng.*CentraleSupélec/.test(title)));
+    assert.ok(titles.every((title: string) => !title.includes("Nantes University Hospital")));
+
+    answer = `${coursework} I also worked on staffing and scheduling with Nantes University Hospital.`;
+    const consultingResponse = await app.inject(request);
+    assert.equal(consultingResponse.statusCode, 200);
+    assert.ok(consultingResponse.json().citations.some((citation: { title: string }) =>
+      citation.title.includes("Nantes University Hospital")
+    ));
+  } finally {
+    await app.close();
+  }
+});
+
 test("medical field questions use direct healthcare evidence", async () => {
   const app = buildApp({
     useMockResponses: true,
@@ -1367,4 +1490,30 @@ test("v2 regression: 'what about sigma' retrieves SIGMA Group experience evidenc
   );
 
   await app.close();
+});
+
+test("connection checks acknowledge delivery and preserve the active interview topic", async (t) => {
+  const app = buildApp({ useMockResponses: true });
+  t.after(() => app.close());
+  const memoryState = {activeTopic: "projects", recentSources: [{title: "Zeit", sourceType: "project"}], askedEntities: [], lastIntent: "project-specific"};
+  const send = (endpoint: string, question: string) => app.inject({
+    method: "POST", url: "/v1/interview/" + endpoint, payload: {question, memoryState}
+  });
+  const reply = await send("respond", "test");
+  assert.equal(reply.statusCode, 200);
+  const result = reply.json();
+  assert.equal(result.answer, "I’m here. What would you like to ask?");
+  assert.deepEqual(result.citations, []);
+  assert.deepEqual(result.memoryState, memoryState);
+
+  const stream = await send("stream", "Testing!");
+  const events = stream.body.split("\n").filter(line => line.startsWith("data: ")).map(line => JSON.parse(line.slice(6)));
+  assert.deepEqual(events.map(e => e.type), ["meta", "token", "done"]);
+  assert.equal(events[1].text, result.answer);
+  assert.deepEqual(events[2].payload, result);
+
+  const technical = await send("respond", "How did you test Zeit?");
+  assert.equal(technical.statusCode, 200);
+  assert.notEqual(technical.json().answer, result.answer);
+  assert.ok(technical.json().retrieval.results.length > 0);
 });

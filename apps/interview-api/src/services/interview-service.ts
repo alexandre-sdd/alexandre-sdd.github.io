@@ -9,7 +9,7 @@ import {
 import type { InterviewTurn, RetrievalMatch, RolePreset } from "@portfolio/interview-core";
 
 import type { AppConfig } from "../config.js";
-import { planInterviewTurn } from "./intent-planner.js";
+import { asksAboutCareerFit, planInterviewTurn } from "./intent-planner.js";
 import type { MemoryState, PlannedInterviewTurn } from "./intent-planner.js";
 import { buildRetrievalPolicy } from "./retrieval-policy.js";
 import { chipSourceTypeFilter } from "./answer-policy.js";
@@ -214,7 +214,7 @@ function sourceCandidateLabels(match: RetrievalMatch): string[] {
     match.chunk.sourceId.replace(/[:_-]+/g, " ")
   ].filter((label): label is string => Boolean(label));
 
-  if (mentionsCentraleSupelec(labels.join(" "))) {
+  if (match.chunk.sourceType === "education" && mentionsCentraleSupelec(labels.join(" "))) {
     labels.push("CentraleSupélec", "CentraleSupelec", "Centrale Supélec", "Centrale Supelec", "Supelec", "Supélec", "CS");
   }
 
@@ -252,6 +252,17 @@ function hasBrandLikeSourceReference(answerTokens: Set<string>, match: Retrieval
 
 function sourceReferenceScore(answerText: string, match: RetrievalMatch): number {
   const answerTokens = new Set(sourceTokens(answerText));
+  // For a consulting engagement, the partner's name alone doesn't identify the client's work.
+  const client = match.chunk.sourceType === "experience"
+    ? match.chunk.title.match(/\s[–—]\s(.+)$/)?.[1]
+    : undefined;
+  if (client) {
+    if (` ${normalizeReferenceText(answerText)} `.includes(` ${normalizeReferenceText(client)} `)) return 3;
+    return meaningfulSourceTokens(client).some((token) =>
+      token.length >= 5 && !/^(university|hospital|college)$/.test(token) && answerTokens.has(token)
+    ) ? 1 : 0;
+  }
+
   if (hasExactSourceLabel(answerText, match)) return 3;
   if (hasSourceTokenOverlap(answerTokens, match)) return 2;
   if (hasBrandLikeSourceReference(answerTokens, match)) return 1;
@@ -451,7 +462,7 @@ function inferInterviewIntent(question: string): InterviewIntent {
 
   if (shouldBroadenRetrieval(question)) return "inventory";
   if (/\b(compare|contrast|different|range|sides)\b/.test(lowerQuestion)) return "comparison";
-  if (/\b(fit|hire|position|role|suited|suitable|internship specifically|why you|strong candidate)\b/.test(lowerQuestion)) return "role-fit";
+  if (asksAboutCareerFit(lowerQuestion) || /\b(hire|position|role|suited|suitable|internship specifically|why you|strong candidate)\b/.test(lowerQuestion)) return "role-fit";
   if (isBackgroundBreadthQuestion(question)) return "role-fit";
   if (/\b(time|stakeholder|ambigu|conflict|challenge|failure|mistake|pressure|requirements|worked with)\b/.test(lowerQuestion)) {
     return "behavioral";
@@ -855,6 +866,29 @@ function buildMemoryState(
 export function createInterviewService(config: AppConfig, llmService: LlmService) {
   const corpus = loadGeneratedCorpus();
 
+  // Match the whole utterance so questions like “How did you test it?” still use retrieval.
+  const connectionCheck = /^(?:test|testing|just testing|ping)[.!?]*$/i;
+
+  async function acknowledgeConnection(
+    params: {roleId?: string; memoryState?: MemoryState},
+    emit?: (event: InterviewStreamEvent) => Promise<void> | void
+  ): Promise<InterviewResponsePayload> {
+    const role = ROLE_PRESET_MAP.get(params.roleId ?? "") ?? ROLE_PRESET_MAP.get(DEFAULT_ROLE_ID)!;
+    const payload: InterviewResponsePayload = {
+      ...buildResponseBase(config, role, [], 0),
+      answer: "I’m here. What would you like to ask?",
+      confidence: "high",
+      citations: [], projectsUsed: [], followUps: [],
+      memoryState: params.memoryState ?? {activeTopic: "general", recentSources: [], askedEntities: [], lastIntent: "general"}
+    };
+    if (emit) {
+      await emit({type: "meta", mode: payload.mode, role: {id: role.id, label: role.label}, citations: [], projectsUsed: []});
+      await emit({type: "token", text: payload.answer});
+      await emit({type: "done", payload});
+    }
+    return payload;
+  }
+
   function buildQuestionContext(params: {
     question: string;
     roleId?: string;
@@ -880,19 +914,36 @@ export function createInterviewService(config: AppConfig, llmService: LlmService
 
     const policy = buildRetrievalPolicy(plan, config.retrievalTopK, params.question, history);
     const retrievalRoleId = effectiveRetrievalRoleId(role.id, params.question, history, conversationSummary);
+    const topK = params.topK ?? policy.retrievalOptions.topK ?? config.retrievalTopK;
 
     const rawEvidence = retrieveEvidence(corpus, plan.retrievalQuery, {
       ...policy.retrievalOptions,
       // Caller-supplied topK overrides the policy when explicitly set
-      ...(params.topK !== undefined ? { topK: params.topK } : {}),
+      topK,
       roleId: retrievalRoleId
     });
 
-    const evidence = policy.refine(rawEvidence);
+    const referencedEvidence = plan.referencedProjectTitle
+      ? rawEvidence.filter(({ chunk }) => chunk.sourceType === "project" && chunk.title === plan.referencedProjectTitle)
+      : [];
+    const evidence = policy.refine(referencedEvidence.length > 0 ? referencedEvidence : rawEvidence);
+    if (
+      plan.intent === "role-fit" &&
+      topK > 1 &&
+      (!policy.retrievalOptions.sourceTypes || policy.retrievalOptions.sourceTypes.includes("education")) &&
+      !evidence.some((match) => match.chunk.sourceType === "education")
+    ) {
+      const [educationMatch] = retrieveEvidence(corpus, plan.retrievalQuery, {
+        roleId: retrievalRoleId,
+        sourceTypes: ["education"],
+        topK: 1
+      });
+      if (educationMatch) evidence.splice(topK - 1, 1, educationMatch);
+    }
 
     return {
       role,
-      topK: params.topK ?? policy.retrievalOptions.topK ?? config.retrievalTopK,
+      topK,
       evidence,
       history,
       conversationSummary,
@@ -950,6 +1001,7 @@ export function createInterviewService(config: AppConfig, llmService: LlmService
     memoryState?: MemoryState;
     topK?: number;
   }): Promise<InterviewResponsePayload> {
+    if (connectionCheck.test(params.question.trim())) return acknowledgeConnection(params);
     const context = buildQuestionContext(params);
     const base = buildResponseBase(config, context.role, context.evidence, context.topK);
     const llmInput: LlmGenerationInput = {
@@ -990,6 +1042,7 @@ export function createInterviewService(config: AppConfig, llmService: LlmService
     },
     emit: (event: InterviewStreamEvent) => Promise<void> | void
   ): Promise<InterviewResponsePayload> {
+    if (connectionCheck.test(params.question.trim())) return acknowledgeConnection(params, emit);
     const context = buildQuestionContext(params);
     const base = buildResponseBase(config, context.role, context.evidence, context.topK);
     const llmInput: LlmGenerationInput = {

@@ -72,6 +72,10 @@
           </div>
         </form>
       </div>
+      <div class="recruiter-actions" id="recruiter-actions" hidden>
+        <button type="button" data-request="Show me your projects">Show projects</button>
+        <button type="button" data-request="Can I see your résumé?">View résumé</button>
+      </div>
       <div id="composer-tools" class="composer-tools" hidden>
         <details class="role-settings">
           <summary id="role-summary">Role focus: AI Engineer</summary>
@@ -93,6 +97,49 @@
       <section id="dev-panel" class="dev-panel" aria-label="Developer controls" hidden><strong>Developer</strong><div id="dev-status"></div></section>
     </main>
   </div>
+  <template id="projects-reply">
+    <section class="artifact-panel" aria-label="Selected projects">
+      <h3>Selected projects</h3>
+      <ul class="artifact-projects">
+        <li>
+          <a class="artifact-thumb method-thumb" href="/assets/projects/Combination_Outlier_Detection.pdf#page=4" aria-label="Read the worked example in the method note"><small>Example rate</small><b>0.16%</b><img src="/assets/projects/previews/chanel-method.webp" width="500" height="143" alt=""></a>
+          <div><h4>CHANEL Europe</h4>
+            <p>Two anomaly detectors flag unusual transactions for finance teams to investigate.</p>
+            <div class="artifact-links"><a href="/case-study-chanel.html">Case study</a><a href="/assets/projects/Combination_Outlier_Detection.pdf#page=4">Worked example · p. 4</a></div>
+          </div>
+        </li>
+        <li>
+          <a class="artifact-thumb schema-thumb" href="https://github.com/alexandre-sdd/zeit-project/blob/main/app/output/zeit_schema_2026-04-13_19-25-51.png" aria-label="View Zeit’s database diagram"><img src="/assets/projects/previews/zeit-schema.webp" alt=""></a>
+          <div><h4>Zeit</h4>
+            <p>A weekly planner that schedules tasks around fixed events and explains why a task couldn’t fit.</p>
+            <div class="artifact-links"><a href="https://github.com/alexandre-sdd/zeit-project/blob/main/README.md">Scheduling guide</a><a href="https://github.com/alexandre-sdd/zeit-project">Code</a></div>
+          </div>
+        </li>
+        <li>
+          <div class="artifact-award"><small>ElevenLabs · NYC</small>Best Use of Voice AI</div>
+          <div><h4>Tomorrow You</h4>
+            <p>A voice interview turns your answers into possible future selves you can talk to.</p>
+            <div class="artifact-links"><a href="https://github.com/alexandre-sdd/tomorrow-you/blob/main/architecture.md">Architecture</a><a href="https://github.com/alexandre-sdd/tomorrow-you">Code</a></div>
+          </div>
+        </li>
+      </ul>
+      <div class="artifact-links">
+        <a href="/work/#appointment-scheduling-dynamics">CUIMC scheduling research</a>
+        <a href="/work/#emerging-market-fx-forecasting">Exchange-rate forecasting</a>
+        <a href="/work/#projects">Browse all work →</a>
+      </div>
+    </section>
+  </template>
+  <template id="resume-reply">
+    <section class="artifact-panel resume-panel" aria-label="Résumé">
+      <div class="resume-cover"><img src="/assets/projects/previews/resume.webp" width="985" height="1274" alt="">
+        <div><h3>Alexandre’s résumé</h3><p>For my summer 2026 work at Tiffany, see my <a href="/work/#experience-0">internship summary</a>.</p>
+          <div class="artifact-links"><a href="/assets/resume/resume_april.pdf">Open PDF</a><a href="/assets/resume/resume_april.pdf" download>Download</a></div>
+        </div>
+      </div>
+      <details class="resume-preview"><summary>Preview résumé</summary><img loading="lazy" src="/assets/projects/previews/resume.webp" width="985" height="1274" alt="First page of Alexandre’s résumé. Open the PDF above for selectable text."></details>
+    </section>
+  </template>
   <script src="/interview/config.js"></script>
   <script type="module" src="/interview/app.js"></script>
 </body>

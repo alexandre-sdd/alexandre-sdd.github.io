@@ -197,6 +197,7 @@ test("classifyIntent: 'anything else?' → follow-up", () => {
 test("classifyIntent: role-fit question → role-fit", () => {
   const intent = classifyIntent("could you do something outside AI engineering?", [], [], "");
   assert.equal(intent, "role-fit");
+  assert.equal(classifyIntent("Would you be a good fit for this team?", [], [], ""), "role-fit");
 });
 
 test("classifyIntent: technical depth question → technical-depth", () => {

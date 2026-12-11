@@ -29,6 +29,8 @@ const PROJECT_ROLE_TAGS: Record<string, string[]> = {
   "childcare-deserts-nyc": ["optimization-analytics", "research-engineer", "product-data-scientist"],
   "codebase-analyzer": ["ai-engineer", "ml-engineer", "research-engineer"],
   "appointment-scheduling-dynamics": ["optimization-analytics", "research-engineer"],
+  "emerging-market-fx-forecasting": ["ml-engineer", "research-engineer", "product-data-scientist"],
+  "nba-scheduling": ["optimization-analytics", "research-engineer"],
   "linkedin-note-copilot": ["ai-engineer", "product-data-scientist"],
   "zeit-project": ["optimization-analytics", "product-data-scientist", "ai-engineer"],
   "dna-plasmid-closure": ["research-engineer", "optimization-analytics"],

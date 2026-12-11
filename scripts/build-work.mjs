@@ -10,8 +10,14 @@ const link=(href,text,cls='')=>href?`<a${cls?` class="${cls}"`:''} href="${escap
 const list=items=>`<ul>${(items || []).map(s=>`<li>${escape(s)}</li>`).join('')}</ul>`;
 const projects=content.projects;
 const project=id=>projects.find(p=>p.id===id);
+const writeupLabels={
+ 'appointment-scheduling-dynamics':'Two-class simulation note',
+ 'emerging-market-fx-forecasting':'Three-month results notebook',
+ 'tomorrow-you':'Tomorrow You architecture',
+ 'zeit-project':'Zeit scheduling documentation'
+};
 const artifactLinks=(p)=>{
- const names={code:`${p.title} repository`,demo:p.id==='ai-lexandre'?'Try the interview':p.id==='tomorrow-you'?'Demo availability':`Open ${p.title}`,writeup:p.id==='tomorrow-you'?'Tomorrow You architecture':p.id==='zeit-project'?'Zeit scheduling documentation':`${p.title} report`,slides:`${p.title} presentation`};
+ const names={code:`${p.title} repository`,demo:p.id==='ai-lexandre'?'Try the interview':p.id==='tomorrow-you'?'Demo availability':`Open ${p.title}`,writeup:writeupLabels[p.id]??`${p.title} report`,slides:`${p.title} presentation`};
  return Object.entries(p.artifacts || {}).filter(([,v])=>v).map(([k,v])=>link(v,names[k])).join('');
 };
 const detailedProject=(id,heading,context)=>{
@@ -44,7 +50,7 @@ const html=`<!doctype html>
   <header class="site-header"><a class="brand-name" href="/">Alexandre Sepulveda de Dietrich</a><nav class="site-nav" aria-label="Primary"><a href="/" data-interview-return>Back to interview</a>${link(content.links.resume,'Résumé')}<a href="#contact">Contact</a></nav></header>
   <main id="home">
     <section class="work-intro" aria-labelledby="work-title"><div><h1 id="work-title">The work behind<br>the answers.</h1><p class="work-lead">I turn commercial, financial, and operational data into decision tools.</p><p class="availability">Full-time from January 2027. United States &amp; Europe.</p></div><figure><img src="/assets/portrait.jpg" width="160" height="200" alt="Alexandre Sepulveda de Dietrich"></figure></section>
-    <nav class="section-nav" aria-label="Work sections"><a href="#projects">Selected work</a><a href="#experience">Experience</a><a href="#education">Education</a><a href="#skills">Skills</a></nav>
+    <nav class="section-nav" aria-label="Work sections"><a href="#projects">Selected work</a><a href="#case-studies">More projects</a><a href="#experience">Experience</a><a href="#education">Education</a><a href="#skills">Skills</a></nav>
     <section id="projects" class="work-section" aria-labelledby="projects-title"><div class="section-heading"><h2 id="projects-title">Selected work</h2><p>Working systems, research, and public method notes.</p></div>
       ${detailedProject('ai-lexandre','An interview you can question.','AI engineering')}
       <article class="project-feature" id="chanel"><div class="project-context">Applied machine learning</div><div class="project-story"><h3>Two ways a transaction can look wrong.</h3><p class="project-title">CHANEL Europe</p><p>Amount anomalies depend on business context. Unusual categorical combinations are a different signal. I combined both into ranked, interpretable candidates for finance review.</p><p class="scope-note">The method is public. Company data, source code, and internal dashboards are confidential.</p><div class="project-links">${link('/case-study-chanel.html','Read the CHANEL case study')}${link('/assets/projects/Combination_Outlier_Detection.pdf','Combination Outlier Detection')}</div></div></article>

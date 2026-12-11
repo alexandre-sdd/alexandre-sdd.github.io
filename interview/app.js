@@ -1,4 +1,5 @@
 import { evidenceUrl } from './urls.js';
+import { recruiterReplies, requestedArtifact } from './recruiter-replies.js';
 
 const MAX_HISTORY_MESSAGES = 8;
 const SUMMARY_SOURCE_LIMIT = 5;
@@ -16,12 +17,13 @@ const $ = (id) => document.getElementById(id);
 const els = Object.fromEntries(['interview','conversation','interview-form','question-input','question-label','submit-status','submit-button','submit-label','clear-thread','undo-clear','suggest-reply','suggested-replies','role-picker','role-summary','role-description','composer-tools','starter-prompts','service-notice','reconnect','dev-panel','dev-status'].map(id=>[id,$(id)]));
 const devMode = params.has('dev') || Boolean(window.INTERVIEW_CONFIG?.showDevControls);
 let streamRender = 0;
+let visibleCharacters = 0;
 
 function storeSession() {
   try {
     sessionStorage.setItem('ai-lexandre-return-url',location.pathname+location.search);
-    state.details=[...document.querySelectorAll('.message-details[open]')].map(el=>el.id);
-    sessionStorage.setItem(STORAGE_KEY,JSON.stringify({version:1,messages:state.messages,selectedRoleId:state.selectedRoleId,messageCounter:state.messageCounter,draft:els['question-input'].value,scrollY:window.scrollY,apiOverride:state.apiOverride,details:[...document.querySelectorAll('.message-details[open]')].map(el=>el.id)}));
+    state.details=[...els.conversation.querySelectorAll('details[id][open]')].map(el=>el.id);
+    sessionStorage.setItem(STORAGE_KEY,JSON.stringify({version:1,messages:state.messages,selectedRoleId:state.selectedRoleId,messageCounter:state.messageCounter,draft:els['question-input'].value,scrollY:window.scrollY,apiOverride:state.apiOverride,details:state.details}));
   } catch { /* The interview still works with storage blocked or full. */ }
 }
 
@@ -58,6 +60,7 @@ function renderControls() {
   els['undo-clear'].hidden = !state.undo;
   els['role-picker'].disabled = state.isStreaming;
   els['starter-prompts'].hidden = state.messages.length>0;
+  $('recruiter-actions').hidden = inChat;
   els['service-notice'].hidden = state.isConnected || state.mode==='unknown';
   els['dev-panel'].hidden = !devMode;
   els['dev-status'].textContent = `API: ${state.apiBaseUrl} · mode: ${state.mode}`;
@@ -159,10 +162,10 @@ function renderSuggestedReplies() {
   const latest = state.messages.at(-1);
   const suggestions = latest?.role === 'assistant' && !latest.isStreaming ? latest.followUps || [] : [];
   const list = els['suggested-replies'];
-  list.hidden = true;
+  list.hidden = !latest?.artifact || !suggestions.length;
   list.replaceChildren();
   els['suggest-reply'].hidden = !suggestions.length;
-  els['suggest-reply'].setAttribute('aria-expanded', 'false');
+  els['suggest-reply'].setAttribute('aria-expanded', String(!list.hidden));
   for (const text of suggestions.slice(0, 2)) {
     const button = element('button', 'starter-button', text);
     button.type = 'button';
@@ -199,6 +202,17 @@ function appendExchange(question, answer) {
 }
 
 function finishReplyView(article, answer) {
+  if (answer.artifact === 'projects' || answer.artifact === 'resume') {
+    const fragment = $(answer.artifact + '-reply').content.cloneNode(true);
+    for (const link of fragment.querySelectorAll('a')) link.addEventListener('click', storeSession);
+    const preview = fragment.querySelector('.resume-preview');
+    if (preview) {
+      preview.id = 'resume-preview-' + answer.id;
+      preview.open = state.details.includes(preview.id);
+      preview.addEventListener('toggle',storeSession);
+    }
+    article.append(fragment);
+  }
   if (answer.interrupted) {
     article.append(element('p', 'reply-note', 'Reply interrupted. You can send the question again.'));
   }
@@ -219,7 +233,13 @@ function renderStream(message) {
   streamRender=requestAnimationFrame(()=>{
     streamRender=0;
     const article=$(message.id);if(!article)return;
-    setAnswer(article.querySelector('.answer'),message.content);
+    const remaining = message.content.length - visibleCharacters;
+    // Show small deltas on arrival. Spread a burst across a handful of paint
+    // frames and catch up immediately on completion or with reduced motion.
+    visibleCharacters += matchMedia('(prefers-reduced-motion: reduce)').matches
+      ? remaining : Math.min(remaining, Math.max(16, Math.ceil(remaining / 2)));
+    setAnswer(article.querySelector('.answer'),message.content.slice(0,visibleCharacters));
+    if (visibleCharacters < message.content.length) renderStream(message);
     // Never scroll on token arrival. The reader owns the page position.
   });
 }
@@ -287,6 +307,24 @@ async function submitQuestion(question) {
   const memory=buildConversationMemory();
   const user={id:nextMessageId(),role:'user',content:question};
   const assistant={id:nextMessageId(),role:'assistant',content:'',citations:[],projectsUsed:[],followUps:[],isStreaming:true};
+  const artifact = requestedArtifact(question);
+  if (artifact) {
+    Object.assign(assistant, recruiterReplies[artifact], {artifact, isStreaming:false});
+    if (artifact === 'projects') {
+      assistant.memoryState = {
+        activeTopic:'projects', lastIntent:'project-list', askedEntities:memory.memoryState?.askedEntities || [],
+        recentSources:[{title:'Chanel Europe Analytics Pipeline',sourceType:'case-study'},{title:'Zeit',sourceType:'project'},{title:'Tomorrow You',sourceType:'project'}]
+      };
+    }
+    state.messages.push(user,assistant);
+    state.undo=null;
+    appendExchange(user,assistant);renderSuggestedReplies();renderControls();
+    status('Answer ready.');els['question-input'].focus({preventScroll:true});
+    $(user.id).scrollIntoView({block:'start',behavior:'instant'});
+    storeSession();
+    return;
+  }
+  visibleCharacters = 0;
   state.messages.push(user,assistant);state.isStreaming=true;state.undo=null;
   appendExchange(user,assistant);renderSuggestedReplies();renderControls();status('Answering…');storeSession();
   // One movement in direct response to submitting, never on later tokens.
@@ -318,6 +356,11 @@ async function submitQuestion(question) {
 }
 
 function bindEvents() {
+  for (const button of $('recruiter-actions').querySelectorAll('[data-request]')) {
+    button.addEventListener('click', () => {
+      if (!state.isStreaming) void submitQuestion(button.dataset.request);
+    });
+  }
   els['interview-form'].addEventListener('submit',event=>{
     event.preventDefault();if(state.isStreaming)return;
     const input = els['question-input'];

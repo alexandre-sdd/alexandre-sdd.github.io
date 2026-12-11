@@ -35,10 +35,10 @@
     {
       "id": "ai-lexandre",
       "title": "AI-lexandre",
-      "summary": "Recruiter-facing interview assistant that answers in first person from my published portfolio, streams responses live, and shows source-backed evidence.",
+      "summary": "An interactive interview that answers from my published portfolio, takes short follow-up questions, and links to the work behind its answers.",
       "result": "Built a GitHub Pages frontend plus a Railway-ready Fastify API with role-aware retrieval, streaming responses, and grounded citations over my own project corpus.",
       "highlights": [
-        "Turns the portfolio into an interactive interview product instead of a static list of project cards.",
+        "Uses the current conversation and recent evidence to resolve short follow-up questions.",
         "Builds a local corpus from portfolio projects, case studies, experience, education, and skills, then retrieves role-relevant evidence before answering.",
         "Streams answers live in the UI while keeping links back to the source projects and writeups visible."
       ],
@@ -92,6 +92,15 @@
         ]
       },
       "sourceKnowledge": [
+        {
+          "source": "AI-lexandre conversation update",
+          "url": "https://github.com/alexandre-sdd/alexandre-sdd.github.io/commit/62da45648f7fe3575e8153b89b4b982b352b3406",
+          "facts": [
+            "The interview opens as a conversation with an invitation to ask about the work.",
+            "Short follow-ups can be submitted without repeating the project name.",
+            "The application carries conversation context into follow-up requests."
+          ]
+        },
         {
           "source": "Local AI-lexandre system page",
           "url": "./ai-lexandre-system.html",
@@ -393,12 +402,12 @@
     {
       "id": "appointment-scheduling-dynamics",
       "title": "CUIMC Appointment Scheduling Research",
-      "summary": "Research project with Columbia University Irving Medical Center under Prof. Carri Chan on delay-sensitive appointment scheduling, cancellations, no-shows, and policy tradeoffs.",
+      "summary": "With Prof. Carri Chan at Columbia University Irving Medical Center, used a two-patient-class simulator to study how booking delays, cancellations, and no-shows affect scheduling policies.",
       "result": "Built a reusable simulation package, formal modeling note, and policy-comparison notebooks for healthcare scheduling research.",
       "highlights": [
         "Developed a rolling-horizon simulator for delay-sensitive booking, cancellation, and no-show behavior.",
         "Compared FCFS, reserved-capacity, and booking-window policies in a healthcare operations setting.",
-        "Research project with Prof. Carri Chan at CUIMC, with calibration to Columbia Doctors workflows and data planned."
+        "The latest simulator revision separates cancellations of future bookings from same-day no-shows. Calibration to Columbia Doctors workflows and data was identified as future work."
       ],
       "tags": [
         "Simulation",
@@ -409,7 +418,7 @@
       "artifacts": {
         "code": "https://github.com/alexandre-sdd/research_cuimc_queuing",
         "demo": "",
-        "writeup": "https://github.com/alexandre-sdd/research_cuimc_queuing/blob/main/Documents/generated_notes/knowledge_appointment_dynamics.md",
+        "writeup": "https://github.com/alexandre-sdd/research_cuimc_queuing/blob/main/Documents/generated_notes/first_two_class_simulation_note_v2.pdf",
         "slides": ""
       },
       "learning": {
@@ -447,6 +456,15 @@
         ]
       },
       "sourceKnowledge": [
+        {
+          "source": "CUIMC simulator revision",
+          "url": "https://github.com/alexandre-sdd/research_cuimc_queuing/commit/e122e1d4dc3b04ea09ba4be7387a29ce6ff6974c",
+          "facts": [
+            "The simulation releases future slots when booked patients cancel.",
+            "Same-day attendance is resolved separately from cancellations of future bookings.",
+            "The revision adds a regression test for the distinction and updates the two-class modeling note."
+          ]
+        },
         {
           "source": "GitHub appointment dynamics knowledge file",
           "url": "https://github.com/alexandre-sdd/research_cuimc_queuing/blob/main/Documents/generated_notes/knowledge_appointment_dynamics.md",
@@ -533,12 +551,12 @@
     {
       "id": "zeit-project",
       "title": "Zeit",
-      "summary": "FastAPI scheduling assistant prototype with a live demo, seeded weekly planning flow, and generated work blocks from tasks plus hard events.",
-      "result": "Built and deployed an end-to-end planning demo with seeded data, schedule generation, persisted blocks, and tests across API, solver, and UI flows.",
+      "summary": "A FastAPI scheduling prototype that fits tasks into a seeded week around fixed events and shows which tasks could not be placed.",
+      "result": "Built schedule generation, persistence, and tests across the API, solver, and UI. The November 2026 update fixed a PostgreSQL driver mismatch at startup.",
       "highlights": [
         "Added a server-rendered demo UI plus JSON endpoints for tasks, events, blocks, demo reset, and schedule generation.",
         "Implemented a weekday scheduler that respects hard events, due dates, and work-window limits while surfacing unscheduled tasks clearly.",
-        "Made the project interview-ready with deterministic seed/reset flows, automated tests, and a public Railway deployment."
+        "Added deterministic seed and reset flows so reviewers can reproduce a schedule locally."
       ],
       "tags": [
         "FastAPI",
@@ -550,7 +568,7 @@
       "thumbnail": "./assets/projects/zeit-thumb.svg",
       "artifacts": {
         "code": "https://github.com/alexandre-sdd/zeit-project",
-        "demo": "https://zeit-project-production.up.railway.app/",
+        "demo": "",
         "writeup": "https://github.com/alexandre-sdd/zeit-project/blob/main/README.md",
         "slides": ""
       },
@@ -591,14 +609,103 @@
       },
       "sourceKnowledge": [
         {
+          "source": "Zeit PostgreSQL startup fix",
+          "url": "https://github.com/alexandre-sdd/zeit-project/pull/1",
+          "facts": [
+            "The update addresses a PostgreSQL driver mismatch that could crash the app on startup.",
+            "Deployment URLs using postgres:// or bare postgresql:// are normalized to the installed psycopg2 driver.",
+            "The fix was merged on November 30, 2026."
+          ]
+        },
+        {
           "source": "GitHub README.md",
           "url": "https://github.com/alexandre-sdd/zeit-project/blob/main/README.md",
           "facts": [
             "Zeit is a FastAPI scheduling assistant with a server-rendered demo page, JSON endpoints, SQLAlchemy data model, and Alembic migrations.",
             "The scheduler plans Monday-Friday 9-5 in 30-minute slots, respects hard events and hard due dates, persists planned blocks, and reports unscheduled work.",
             "ScheduleRun records persisted solver diagnostics so placement decisions and raw technical traces can be audited after a run.",
-            "The app falls back to a deterministic greedy scheduler when OR-Tools is not usable in the current runtime.",
+            "Zeit reports a task that cannot fit as unscheduled. That is a scheduling result and does not trigger a solver switch. The deterministic greedy scheduler is a runtime fallback used when OR-Tools is unavailable or unusable.",
             "The demo includes reset and seeded data flows so reviewers can return the system to a deterministic baseline."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "emerging-market-fx-forecasting",
+      "title": "Emerging-Market FX Forecasting",
+      "summary": "A team study comparing neural networks and economic baselines for forecasting dollar exchange rates across 39 currencies using BIS data.",
+      "result": "The repository includes a December 2026 results notebook for the three-month forecast horizon.",
+      "tags": ["Forecasting", "Machine Learning", "Econometrics", "Python"],
+      "artifacts": {
+        "code": "https://github.com/alexandre-sdd/emerging-market-fx-neural-network",
+        "writeup": "https://github.com/alexandre-sdd/emerging-market-fx-neural-network/blob/b4875cfcefc9384fbb46c0fb76f490bb56ab82a9/notebooks/3mo_fx_results.ipynb"
+      },
+      "learning": {
+        "role": "Contributor to a team project on exchange-rate forecasting.",
+        "decisions": [
+          "The team defined the currency sample and treatment of pegs before comparing forecasts.",
+          "The study compares shared, currency-embedding, and per-currency networks against economic baselines and a no-change benchmark."
+        ],
+        "tradeoffs": ["The pseudo-out-of-sample design uses revised historical data with conservative lags. A real-time vintage study would require the data as originally released."],
+        "failures": [],
+        "lessons": ["Keep the currency sample and input rules consistent when comparing model designs."],
+        "skills": ["Time-series evaluation", "Forecasting", "Python"],
+        "evidenceLevel": "public",
+        "evidenceNotes": "The design and notebook describe team results. The repository credits Nicolas Nèble for the political and Fed context study.",
+        "nextImprovements": []
+      },
+      "sourceKnowledge": [
+        {
+          "source": "FX forecasting repository documentation",
+          "url": "https://github.com/alexandre-sdd/emerging-market-fx-neural-network/blob/main/README.md",
+          "facts": [
+            "The primary sample consists of 39 currencies, including 23 emerging-market and developing economies.",
+            "The research design covers one-, three-, and twelve-month forecast horizons.",
+            "The design uses BIS data and compares forecasts against a random walk and statistical baselines."
+          ]
+        },
+        {
+          "source": "Three-month FX results notebook commit",
+          "url": "https://github.com/alexandre-sdd/emerging-market-fx-neural-network/commit/b4875cfcefc9384fbb46c0fb76f490bb56ab82a9",
+          "facts": [
+            "The December 8, 2026 update adds a results notebook for the three-month horizon.",
+            "The notebook is published as notebooks/3mo_fx_results.ipynb.",
+            "The notebook is an empirical research artifact within the team project."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "nba-scheduling",
+      "title": "NBA Scheduling Optimization",
+      "summary": "A Columbia team project that rebuilt a disrupted NBA schedule and compared the tradeoff between retaining game dates and limiting team travel.",
+      "result": "The repository includes the team report and notebook, schedule outputs, and a sensitivity analysis.",
+      "tags": ["Scheduling", "Optimization", "Operations Research"],
+      "artifacts": {
+        "code": "https://github.com/alexandre-sdd/opt_project_2_grp_47",
+        "writeup": "https://github.com/alexandre-sdd/opt_project_2_grp_47/blob/main/writups/report_template/report_project_2_grp_47.pdf"
+      },
+      "learning": {
+        "role": "Collaborated on a Columbia Optimization Models and Methods course project.",
+        "decisions": [
+          "The team compared a disruption-aware objective with an objective that minimized the maximum travel for any team."
+        ],
+        "tradeoffs": ["Preserving more of the original schedule can conflict with limiting team travel."],
+        "failures": [],
+        "lessons": ["Compare candidate schedules against both the travel objective and the number of games moved."],
+        "skills": ["Scheduling", "Mathematical optimization", "Sensitivity analysis"],
+        "evidenceLevel": "public",
+        "evidenceNotes": "The report and exported schedules describe a team course project.",
+        "nextImprovements": []
+      },
+      "sourceKnowledge": [
+        {
+          "source": "NBA scheduling team report and repository",
+          "url": "https://github.com/alexandre-sdd/opt_project_2_grp_47",
+          "facts": [
+            "This was a team project for Columbia's Optimization Models and Methods course.",
+            "The outputs include feasible, relaxed, disruption-aware, and minimum-maximum-travel schedules.",
+            "The team published per-date and per-team-travel comparisons and a sensitivity analysis."
           ]
         }
       ]
@@ -732,7 +839,9 @@
       "learning": {
         "role": "Led the method design and implementation for a hierarchy-aware anomaly detection workflow during the CHANEL Europe data science internship.",
         "decisions": [
-          "Separated amount anomalies from categorical-combination anomalies so finance users could inspect different risk signals.",
+          "The amount detector assessed a transaction amount in its accounting context. The public case study describes its purpose; the estimator, score formula and production cutoff for amounts are undocumented.",
+          "For the categorical detector, the public Combination Outlier Detection note (sections 3–4) builds a contingency table. For an observed pair (a,b), divide its joint count by the count of a and separately by the count of b. Flag the pair if either conditional proportion falls below T.",
+          "For a triple (a,b,c), divide the triple count by each of the three corresponding pair counts. Flag the triple when at least two of those three proportions fall below T. The note illustrates T = 1% using 6 ambient-hub shipments out of 3,746 frozen shipments (0.16%); this is a teaching example, not a CHANEL production setting.",
           "Used hierarchy-aware categorical representations to preserve parent-child business structure.",
           "Designed ranked outputs with interpretable reason signals for analyst review."
         ],
