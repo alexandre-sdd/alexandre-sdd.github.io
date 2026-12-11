@@ -50,7 +50,7 @@ export const recruiterReplies = {
     followUps: ['Walk me through your experience.', 'What did you work on at Tiffany?']
   },
   'tomorrow-you-demo': {
-    content: 'Here’s how Tomorrow You goes from your interview to personalized futures, a conversation, and a branch based on your decision. The walkthrough shows a fictional test case and links to the live interview for visitors with an invite code.',
+    content: 'Here’s how Tomorrow You goes from your interview to personalized futures, a conversation, and a branch based on your decision. The walkthrough shows a fictional test case and links to the live interview.',
     followUps: ['How does Tomorrow You work?', 'What did you build for Tomorrow You?']
   },
   'zeit-demo': {
