@@ -402,12 +402,12 @@
     {
       "id": "appointment-scheduling-dynamics",
       "title": "CUIMC Appointment Scheduling Research",
-      "summary": "With Prof. Carri Chan at Columbia University Irving Medical Center, used a two-patient-class simulator to study how booking delays, cancellations, and no-shows affect scheduling policies.",
+      "summary": "With Prof. Carri Chan at Columbia University Irving Medical Center, used a two-patient-class simulator to study how booking delays, cancellations, and no-shows affect scheduling policies. Calibration with clinic data was planned for future work.",
       "result": "Built a reusable simulation package, formal modeling note, and policy-comparison notebooks for healthcare scheduling research.",
       "highlights": [
         "Developed a rolling-horizon simulator for delay-sensitive booking, cancellation, and no-show behavior.",
         "Compared FCFS, reserved-capacity, and booking-window policies in a healthcare operations setting.",
-        "The latest simulator revision separates cancellations of future bookings from same-day no-shows. Calibration to Columbia Doctors workflows and data was identified as future work."
+        "The simulator releases slots from cancellations before the scheduled visit and handles same-day no-shows separately. Calibration with clinic data was planned for future work."
       ],
       "tags": [
         "Simulation",
@@ -1014,8 +1014,9 @@
       "location": "New York, NY",
       "dates": "Mar 2026 - Jul 2026",
       "highlights": [
-        "Developing a discrete-event simulation of outpatient appointment scheduling to study the link between delays, no-shows, cancellations, and patient access.",
-        "Evaluating policies such as FCFS, reserved capacity, booking windows, and overbooking across utilization and financial metrics."
+        "Built a discrete-event simulator for outpatient appointment scheduling. A cancellation frees the slot before the visit. A no-show is recorded on the appointment day.",
+        "Calibration with clinic data was planned for future work and was not completed during the research described here.",
+        "Compared FCFS, reserved capacity, booking windows, and overbooking across utilization and financial metrics."
       ],
       "learning": {
         "role": "Research assistant developing simulation and policy-comparison tools for outpatient appointment scheduling research.",
@@ -1024,7 +1025,7 @@
           "Compared policy families rather than optimizing one isolated metric."
         ],
         "tradeoffs": [
-          "Used simulation to represent operational behavior while keeping calibration limits explicit.",
+          "Used simulation to compare scheduling policies. Calibration to Columbia Doctors workflows and clinic data remained future work.",
           "Balanced utilization, access, and financial metrics instead of treating one as sufficient."
         ],
         "failures": [

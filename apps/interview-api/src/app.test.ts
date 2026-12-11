@@ -589,6 +589,32 @@ test("quant citations distinguish CentraleSupélec coursework from Nantes consul
   }
 });
 
+test("CUIMC calibration question supplies the planned status to the model", async () => {
+  const question = "In your CUIMC appointment scheduling research, how did you distinguish cancellations and no-shows? Was the simulator calibrated on clinic data?";
+  const app = buildApp({ useMockResponses: false, openaiApiKey: "test-key" }, {
+    async generate({ evidence }) {
+      const cuimc = evidence
+        .filter(({ chunk }) => /CUIMC/.test(chunk.title))
+        .map(({ chunk }) => chunk.text)
+        .join(" ");
+      assert.match(cuimc, /Calibration with clinic data was planned for future work/);
+      assert.match(cuimc, /cancellation frees the slot before the visit.*no-show is recorded on the appointment day/i);
+      return { answer: "Calibration with clinic data was planned for future work.", confidence: "high" as const };
+    }
+  });
+  try {
+    const response = await app.inject({
+      method: "POST",
+      url: "/v1/interview/respond",
+      payload: { roleId: "optimization-analytics", question }
+    });
+    assert.equal(response.statusCode, 200);
+    assert.equal(response.json().answer, "Calibration with clinic data was planned for future work.");
+  } finally {
+    await app.close();
+  }
+});
+
 test("medical field questions use direct healthcare evidence", async () => {
   const app = buildApp({
     useMockResponses: true,
