@@ -121,7 +121,7 @@
       "highlights": [
         "Built an end-to-end agent workflow that generates future scenarios from structured interviews and supports conversations with simulated future selves.",
         "Designed multi-step reasoning and voice interaction pipelines with Mistral AI, ElevenLabs, FastAPI, and Next.js.",
-        "The live public guided demo uses scripted replies to show the interview, future-self conversations, and branching outcomes. The AI-generated experience is private."
+        "The portfolio walkthrough follows a fictional test from interview and profile through personalized futures, a conversation, and a branch tied to one decision."
       ],
       "tags": [
         "FastAPI",
@@ -133,7 +133,7 @@
       "thumbnail": "./assets/projects/tomorrow-you-thumb.svg",
       "artifacts": {
         "code": "https://github.com/alexandre-sdd/tomorrow-you",
-        "demo": "https://tomorrow-you-production.up.railway.app/#demo",
+        "demo": "/tomorrow-you-maintenance.html",
         "writeup": "https://github.com/alexandre-sdd/tomorrow-you/blob/main/architecture.md",
         "slides": ""
       },
@@ -184,13 +184,13 @@
           ]
         },
         {
-          "source": "Scripted guided demo",
-          "url": "https://tomorrow-you-production.up.railway.app/#demo",
-          "retrievalKeywords": ["scripted guided demo", "public demo", "live demo"],
+          "source": "Interview-first walkthrough",
+          "url": "https://alexandre-sdd.github.io/tomorrow-you-maintenance.html",
+          "retrievalKeywords": ["interview-first walkthrough", "public demo", "live demo"],
           "facts": [
-            "The public guided demo uses scripted replies and fixed branches. Visitors can try a fictional interview, choose a future self, and explore two branching outcomes.",
-            "No account or personal information is needed for the guided demo. Its optional audio uses the visitor's on-device voice when available.",
-            "The full AI-generated interview and branching experience requires private access."
+            "The portfolio walkthrough shows a fictional test from interview intake to profile, personalized futures, and a decision-linked branch.",
+            "The public page describes how Mara's family obligations and preservation work influenced the generated scenarios and how two outcomes shared one decision.",
+            "Live AI-generated interviews, voice conversations, and branching require private access."
           ]
         }
       ]

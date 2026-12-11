@@ -12,7 +12,7 @@ const projects=content.projects;
 const project=id=>projects.find(p=>p.id===id);
 const demoLabels={
  'ai-lexandre':'Try the interview',
- 'tomorrow-you':'Try the scripted guided demo',
+ 'tomorrow-you':'See the interview-first journey',
  'zeit-project':'Try the Zeit demo'
 };
 const writeupLabels={

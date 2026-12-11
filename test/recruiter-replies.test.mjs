@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {requestedArtifact} from '../interview/recruiter-replies.js';
+import {portfolioDemos, recruiterReplies, requestedArtifact} from '../interview/recruiter-replies.js';
 
 test('direct portfolio requests can open published artifacts', () => {
   for (const text of ['Show projects', 'What have you built?', 'Can I see his projects?']) {
@@ -17,7 +17,7 @@ test('substantive questions stay in the interview', () => {
   }
 });
 
-test('direct Tomorrow You link requests open the scripted demo reply', () => {
+test('direct Tomorrow You link requests open the interview-first walkthrough', () => {
   for (const text of [
     "Can I get the Tomorrow’s You link?",
     "Can I have the Tomorrow's You link?",
@@ -30,6 +30,8 @@ test('direct Tomorrow You link requests open the scripted demo reply', () => {
     assert.equal(requestedArtifact(text), 'tomorrow-you-demo', text);
   }
   assert.equal(requestedArtifact('Could you send me the link?', 'Tomorrow You'), 'tomorrow-you-demo');
+  assert.equal(new URL(portfolioDemos['tomorrow-you-demo'].url).pathname, '/tomorrow-you-maintenance.html');
+  assert.match(recruiterReplies['tomorrow-you-demo'].content, /Live sessions use private access/);
   assert.equal(requestedArtifact('Could you send me the link?', 'CHANEL'), null);
 });
 

@@ -3,8 +3,8 @@
 export const portfolioDemos = {
   'tomorrow-you-demo': {
     title: 'Tomorrow You',
-    url: 'https://tomorrow-you-production.up.railway.app/#demo',
-    label: 'Open the scripted Tomorrow You demo'
+    url: 'https://alexandre-sdd.github.io/tomorrow-you-maintenance.html',
+    label: 'See the interview-first journey'
   },
   'zeit-demo': {
     title: 'Zeit',
@@ -50,7 +50,7 @@ export const recruiterReplies = {
     followUps: ['Walk me through your experience.', 'What did you work on at Tiffany?']
   },
   'tomorrow-you-demo': {
-    content: 'Here’s the public Tomorrow You demo. It uses scripted replies and branching outcomes.',
+    content: 'Here’s how Tomorrow You goes from your interview to personalized futures, a conversation, and a branch based on your decision. The walkthrough shows a fictional test case. Live sessions use private access.',
     followUps: ['How does Tomorrow You work?', 'What did you build for Tomorrow You?']
   },
   'zeit-demo': {
