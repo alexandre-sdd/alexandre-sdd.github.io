@@ -10,6 +10,11 @@ const link=(href,text,cls='')=>href?`<a${cls?` class="${cls}"`:''} href="${escap
 const list=items=>`<ul>${(items || []).map(s=>`<li>${escape(s)}</li>`).join('')}</ul>`;
 const projects=content.projects;
 const project=id=>projects.find(p=>p.id===id);
+const demoLabels={
+ 'ai-lexandre':'Try the interview',
+ 'tomorrow-you':'Try the scripted guided demo',
+ 'zeit-project':'Try the Zeit demo'
+};
 const writeupLabels={
  'appointment-scheduling-dynamics':'Two-class simulation note',
  'emerging-market-fx-forecasting':'Three-month results notebook',
@@ -17,7 +22,7 @@ const writeupLabels={
  'zeit-project':'Zeit scheduling documentation'
 };
 const artifactLinks=(p)=>{
- const names={code:`${p.title} repository`,demo:p.id==='ai-lexandre'?'Try the interview':p.id==='tomorrow-you'?'Try the scripted guided demo':`Open ${p.title}`,writeup:writeupLabels[p.id]??`${p.title} report`,slides:`${p.title} presentation`};
+ const names={code:`${p.title} repository`,demo:demoLabels[p.id]??`Open ${p.title}`,writeup:writeupLabels[p.id]??`${p.title} report`,slides:`${p.title} presentation`};
  return Object.entries(p.artifacts || {}).filter(([,v])=>v).map(([k,v])=>link(v,names[k])).join('');
 };
 const detailedProject=(id,heading,context)=>{

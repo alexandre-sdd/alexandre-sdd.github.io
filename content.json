@@ -577,7 +577,7 @@
       "thumbnail": "./assets/projects/zeit-thumb.svg",
       "artifacts": {
         "code": "https://github.com/alexandre-sdd/zeit-project",
-        "demo": "",
+        "demo": "https://zeit-project-production.up.railway.app/",
         "writeup": "https://github.com/alexandre-sdd/zeit-project/blob/main/README.md",
         "slides": ""
       },
