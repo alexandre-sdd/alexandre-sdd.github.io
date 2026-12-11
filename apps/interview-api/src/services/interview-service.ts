@@ -315,7 +315,7 @@ function displayEvidenceForAnswer(answer: string, evidence: RetrievalMatch[], in
 }
 
 function questionEvidenceFilter(question: string, plan: PlannedInterviewTurn): ((chunk: CorpusChunk) => boolean) | undefined {
-  if (/\btomorrow(?:['’]s)?[\s-]+you\b/i.test(question) && /\b(demo|try|link|online)\b/i.test(question)) {
+  if (/\btomorrow(?:['’]?s)?[\s-]+you\b/i.test(question) && /\b(demo|try|link|online)\b/i.test(question)) {
     return (chunk) => chunk.projectId === "tomorrow-you" && chunk.keywords.includes("scripted guided demo");
   }
 

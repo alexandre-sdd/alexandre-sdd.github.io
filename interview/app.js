@@ -1,5 +1,5 @@
 import { evidenceUrl } from './urls.js';
-import { recruiterReplies, requestedArtifact } from './recruiter-replies.js';
+import { recruiterReplies, requestedArtifact, tomorrowYouDemoUrl } from './recruiter-replies.js';
 
 const MAX_HISTORY_MESSAGES = 8;
 const SUMMARY_SOURCE_LIMIT = 5;
@@ -213,6 +213,12 @@ function finishReplyView(article, answer) {
     }
     article.append(fragment);
   }
+  if (answer.artifact === 'tomorrow-you-demo' ||
+      answer.citations?.some(({publicUrl}) => publicUrl === tomorrowYouDemoUrl)) {
+    const links = element('div', 'artifact-links');
+    links.append(sourceLink(tomorrowYouDemoUrl, 'Open the scripted Tomorrow You demo'));
+    article.append(links);
+  }
   if (answer.interrupted) {
     article.append(element('p', 'reply-note', 'Reply interrupted. You can send the question again.'));
   }
@@ -307,13 +313,18 @@ async function submitQuestion(question) {
   const memory=buildConversationMemory();
   const user={id:nextMessageId(),role:'user',content:question};
   const assistant={id:nextMessageId(),role:'assistant',content:'',citations:[],projectsUsed:[],followUps:[],isStreaming:true};
-  const artifact = requestedArtifact(question);
+  const artifact = requestedArtifact(question, memory.memoryState?.recentSources?.[0]?.title);
   if (artifact) {
     Object.assign(assistant, recruiterReplies[artifact], {artifact, isStreaming:false});
     if (artifact === 'projects') {
       assistant.memoryState = {
         activeTopic:'projects', lastIntent:'project-list', askedEntities:memory.memoryState?.askedEntities || [],
         recentSources:[{title:'Chanel Europe Analytics Pipeline',sourceType:'case-study'},{title:'Zeit',sourceType:'project'},{title:'Tomorrow You',sourceType:'project'}]
+      };
+    } else if (artifact === 'tomorrow-you-demo') {
+      assistant.memoryState = {
+        activeTopic:'projects', lastIntent:'project-specific', askedEntities:memory.memoryState?.askedEntities || [],
+        recentSources:[{title:'Tomorrow You',sourceType:'project'}]
       };
     }
     state.messages.push(user,assistant);

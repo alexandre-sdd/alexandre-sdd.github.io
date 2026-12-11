@@ -1,6 +1,8 @@
 // Direct requests for existing portfolio material can be answered even when
 // the interview service is asleep. Keep analytical and mixed questions on the API.
-export function requestedArtifact(question) {
+export const tomorrowYouDemoUrl = 'https://tomorrow-you-production.up.railway.app/#demo';
+
+export function requestedArtifact(question, activeSourceTitle) {
   const text = question.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .toLowerCase().replace(/[’']/g, "'").trim().replace(/[?.!]+$/g, '')
     .replace(/^please\s+|[, ]+please$/g, '').trim();
@@ -8,12 +10,24 @@ export function requestedArtifact(question) {
   if (/^what projects (?:have you|has he) (?:built|worked on)$/.test(text)) return 'projects';
 
   const subject = text
-    .replace(/^(?:(?:can|could|may) i |i(?:'d like| want) to )(?:see|view|read|get|browse|download) /, '')
-    .replace(/^(?:(?:can|could|would) you )?(?:show|send|give|share)(?: me)? /, '')
+    .replace(/^(?:(?:can|could|may) i |i(?:'d like| want) to )(?:see|view|read|get|have|browse|download) /, '')
+    .replace(/^(?:(?:can|could|would) you )?(?:show|send|give|share|provide)(?: me)? /, '')
     .replace(/^(?:open|download|view|browse) /, '')
     .replace(/^(?:some of |a few of )?(?:your|his|the|a|alexandre's) /, '');
   if (/^(?:resume|cv)$/.test(subject)) return 'resume';
   if (/^(?:(?:selected|featured|some) )?projects$/.test(subject)) return 'projects';
+
+  const demoSubject = subject
+    .replace(/^(?:what(?:'s| is)|where(?:'s| is)) (?:the )?/, '')
+    .replace(/^(?:(?:how|where) )?(?:(?:can|could|may) i |(?:can|could|would) you )?(?:try|play|open|visit|access|see|get|find|link me to) (?:the )?/, '')
+    .replace(/\btomorrow(?:'?s)?[\s-]+you\b/g, 'tomorrow you');
+  const namedDemo = /^(?:(?:demo )?(?:link|url) (?:(?:to|for|of) )?(?:the )?)?(?:(?:public|live|scripted|guided) )*tomorrow you(?: (?:(?:public|live|scripted|guided) )*demo)?(?: (?:link|url))?$/.test(demoSubject);
+  const asksForDemo = /\b(?:demo|link|url|try|play|open|visit|access)\b/.test(text) ||
+    /^(?:can|could|may) i (?:see|get|find|view)\b/.test(text);
+  if (namedDemo && asksForDemo) return 'tomorrow-you-demo';
+  if (activeSourceTitle === 'Tomorrow You' && /^(?:demo )?(?:link|url)(?: (?:to|for) (?:it|that|the demo))?$/.test(demoSubject)) {
+    return 'tomorrow-you-demo';
+  }
   return null;
 }
 
@@ -25,5 +39,9 @@ export const recruiterReplies = {
   resume: {
     content: 'Here’s my résumé. You can read it here or save the PDF.',
     followUps: ['Walk me through your experience.', 'What did you work on at Tiffany?']
+  },
+  'tomorrow-you-demo': {
+    content: 'Here’s the public Tomorrow You demo. It uses scripted replies and branching outcomes.',
+    followUps: ['How does Tomorrow You work?', 'What did you build for Tomorrow You?']
   }
 };

@@ -12,7 +12,23 @@ test('direct portfolio requests can open published artifacts', () => {
 });
 
 test('substantive questions stay in the interview', () => {
-  for (const text of ['Explain the second project', 'Show me your projects using NLP', 'Resume the interview', 'Can you review my résumé?', 'Can I see your résumé and discuss CHANEL?']) {
+  for (const text of ['Explain the second project', 'Show me your projects using NLP', 'Resume the interview', 'Can you review my résumé?', 'Can I see your résumé and discuss CHANEL?', 'Tomorrow You', 'What did you build for Tomorrow You?', 'Can I see the Tomorrow You demo and ask about its architecture?']) {
     assert.equal(requestedArtifact(text), null);
   }
+});
+
+test('direct Tomorrow You link requests open the scripted demo reply', () => {
+  for (const text of [
+    "Can I get the Tomorrow’s You link?",
+    "Can I have the Tomorrow's You link?",
+    "What's the link to Tomorrow You?",
+    'Could you send me the link for the Tomorrow You demo, please?',
+    'Can I try the scripted Tomorrow You demo?',
+    'Where can I find the Tomorrow You demo?',
+    'Tomorrow-you demo URL'
+  ]) {
+    assert.equal(requestedArtifact(text), 'tomorrow-you-demo', text);
+  }
+  assert.equal(requestedArtifact('Could you send me the link?', 'Tomorrow You'), 'tomorrow-you-demo');
+  assert.equal(requestedArtifact('Could you send me the link?', 'Zeit'), null);
 });
