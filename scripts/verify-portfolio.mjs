@@ -202,7 +202,14 @@ try {
   assert.equal(await latest.getByRole('link',{name:'Open repository'}).getAttribute('href'), 'https://github.com/alexandre-sdd/zeit-project');
   assert.equal(await latest.locator('.artifact-panel').count(),0);
   await page.goto(`${site}/work/#career-crm`);
-  await page.getByRole('heading',{name:'A job search with a clear next step.'}).waitFor();
+  await page.locator('#case-studies').getByRole('heading',{name:'Career CRM',exact:true}).waitFor();
+  for (const id of ['childcare-deserts-nyc','appointment-scheduling-dynamics','emerging-market-fx-forecasting','dna-plasmid-closure','luma']) {
+    assert.equal(await page.locator(`#case-studies #${id}`).count(),1);
+  }
+  assert.equal(await page.locator('#academic-work #deep-learning-evaluation').count(),1);
+  const fx = page.locator('#emerging-market-fx-forecasting');
+  assert.match(await fx.innerText(), /Private · Work in progress/);
+  assert.equal(await fx.locator('a').count(),0);
   assert.equal(await page.locator('#zeit-project a[href*="README.md"]').count(),0);
   await page.close();
  });

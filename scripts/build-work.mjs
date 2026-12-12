@@ -16,7 +16,6 @@ const demoLabels={
  'zeit-project':'Try the Zeit demo'
 };
 const writeupLabels={
- 'emerging-market-fx-forecasting':'Three-month results notebook',
  'tomorrow-you':'Tomorrow You architecture',
  'ai-lexandre':'How AI-lexandre works',
  'codebase-analyzer':'Product brief'
@@ -30,12 +29,12 @@ const artifactLinks=(p)=>{
  const names={code:`${p.title} repository`,demo:demoLabels[p.id]??`Open ${p.title}`,writeup:writeupLabels[p.id]??'Project documentation',report:reportTitles[p.id]??`${p.title} report`,slides:`${p.title} presentation`};
  return Object.entries(p.artifacts || {}).filter(([,v])=>v).map(([k,v])=>link(v,names[k])).join('');
 };
-const detailedProject=(id,heading,context,showHighlights=false)=>{
+const detailedProject=(id,heading,context)=>{
  const p=project(id);
  const links = artifactLinks(p);
- return `<article class="project-feature" id="${escape(p.id)}"><div class="project-context">${escape(context)}</div><div class="project-story"><h3>${escape(heading)}</h3><p class="project-title">${escape(p.title)}</p><p>${escape(p.summary)}</p><p>${escape(p.result || '')}</p>${showHighlights ? list(p.highlights) : ''}${links ? `<div class="project-links">${links}</div>` : ''}</div></article>`;
+ return `<article class="project-feature" id="${escape(p.id)}"><div class="project-context">${escape(context)}</div><div class="project-story"><h3>${escape(heading)}</h3><p class="project-title">${escape(p.title)}</p><p>${escape(p.summary)}</p><p>${escape(p.result || '')}</p>${links ? `<div class="project-links">${links}</div>` : ''}</div></article>`;
 };
-const featuredIds=new Set(['ai-lexandre','career-crm','zeit-project','tomorrow-you','luma']);
+const featuredIds=new Set(['ai-lexandre','zeit-project','tomorrow-you']);
 const projectCard=(p,includeResult=false)=>{
  const links=artifactLinks(p);
  return `<article id="${escape(p.id)}"><h3>${escape(p.title)}</h3><p>${escape(p.summary)}</p>${includeResult && p.result ? `<p>${escape(p.result)}</p>` : ''}${links ? `<div class="project-links">${links}</div>` : ''}</article>`;
@@ -68,11 +67,9 @@ const html=`<!doctype html>
     <nav class="section-nav" aria-label="Work sections"><a href="#projects">Selected work</a><a href="#case-studies">More projects</a><a href="#experience">Experience</a><a href="#academic-work">Academic work</a><a href="#education">Education</a><a href="#skills">Skills</a></nav>
     <section id="projects" class="work-section" aria-labelledby="projects-title"><div class="section-heading"><h2 id="projects-title">Selected work</h2><p>Working systems, research, and public method notes.</p></div>
       ${detailedProject('ai-lexandre','An interview you can question.','AI engineering')}
-      ${detailedProject('career-crm','A job search with a clear next step.','Workflow automation',true)}
       <article class="project-feature" id="chanel"><div class="project-context">Applied machine learning</div><div class="project-story"><h3>Two ways a transaction can look wrong.</h3><p class="project-title">CHANEL Europe</p><p>Amount anomalies depend on business context. Unusual categorical combinations are a different signal. I combined both into ranked, interpretable candidates for finance review.</p><p class="scope-note">The method is public. Company data, source code, and internal dashboards are confidential.</p><div class="project-links">${link('/case-study-chanel.html','Read the CHANEL case study')}${link('/assets/projects/Combination_Outlier_Detection.pdf','Combination Outlier Detection')}</div></div></article>
       ${detailedProject('zeit-project','A schedule that admits what won’t fit.','Operations research')}
       ${detailedProject('tomorrow-you','A conversation with a possible future.','Voice & agent systems')}
-      ${detailedProject('luma','Lighting control on a home network.','Local software',true)}
     </section>
     <section id="case-studies" class="work-section" aria-labelledby="research-title"><div class="section-heading"><h2 id="research-title">More projects</h2></div><div class="project-index">${projects.filter(p=>!p.academic && !featuredIds.has(p.id)).map(p=>projectCard(p)).join('')}<article id="forvia"><h3>Forvia multi-sensor localization</h3><p>Research into combining camera and radar for 3D positioning, using optimal transport, graph methods, and triangulation.</p><div class="project-links">${link('/case-study-forvia.html','Read the Forvia research case study')}${link('/assets/projects/Forvia_Tracking.pdf','Multi-sensor localization research report')}${link('https://github.com/alexandre-sdd/Forvia_OT_tracking','Forvia tracking repository')}</div></article></div></section>
     <section id="impact" class="work-section compact-section" aria-labelledby="impact-title"><h2 id="impact-title">Selected outcomes</h2>${list(content.impactHighlights)}</section>

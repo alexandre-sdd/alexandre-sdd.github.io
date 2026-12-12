@@ -270,7 +270,6 @@
     },
     {
       "id": "childcare-deserts-nyc",
-      "academic": true,
       "title": "Childcare Deserts NYC",
       "summary": "Optimization project for reducing NYC childcare deserts by combining facility expansions with new-site planning under cost and spacing constraints.",
       "result": "Built a seven-stage notebook pipeline with ideal and realistic planning scenarios and exported report-ready tables and figures.",
@@ -412,7 +411,6 @@
     },
     {
       "id": "appointment-scheduling-dynamics",
-      "academic": true,
       "title": "CUIMC Appointment Scheduling Research",
       "summary": "With Prof. Carri Chan at Columbia University Irving Medical Center, used a two-patient-class simulator to study how booking delays, cancellations, and no-shows affect scheduling policies. Calibration with clinic data was planned for future work.",
       "result": "Built a reusable simulation package, formal modeling note, and policy-comparison notebooks for healthcare scheduling research.",
@@ -820,15 +818,10 @@
     },
     {
       "id": "emerging-market-fx-forecasting",
-      "academic": true,
       "title": "Emerging-Market FX Forecasting",
-      "summary": "A team study comparing neural networks and economic baselines for forecasting dollar exchange rates across 39 currencies using BIS data.",
-      "result": "The December 2026 notebook reports three-month results, including evidence of outperformance for one early-stopped neural network in a pooled test.",
+      "summary": "Private · Work in progress. A team study comparing neural networks and economic baselines for forecasting dollar exchange rates using BIS data.",
+      "result": "The team is evaluating performance against a random-walk benchmark across multiple forecast horizons.",
       "tags": ["Forecasting", "Machine Learning", "Econometrics", "Python"],
-      "artifacts": {
-        "code": "https://github.com/alexandre-sdd/emerging-market-fx-neural-network",
-        "writeup": "https://github.com/alexandre-sdd/emerging-market-fx-neural-network/blob/b4875cfcefc9384fbb46c0fb76f490bb56ab82a9/notebooks/3mo_fx_results.ipynb"
-      },
       "learning": {
         "role": "Contributor to a team project on exchange-rate forecasting.",
         "decisions": [
@@ -839,14 +832,14 @@
         "failures": [],
         "lessons": ["Keep the currency sample and input rules consistent when comparing model designs."],
         "skills": ["Time-series evaluation", "Forecasting", "Python"],
-        "evidenceLevel": "public",
-        "evidenceNotes": "The design and notebook describe team results. The repository credits Nicolas Nèble for the political and Fed context study.",
+        "evidenceLevel": "sanitized",
+        "evidenceNotes": "This private team project is in progress. The public portfolio describes the study design and benchmark.",
         "nextImprovements": []
       },
       "sourceKnowledge": [
         {
-          "source": "FX forecasting repository documentation",
-          "url": "https://github.com/alexandre-sdd/emerging-market-fx-neural-network/blob/main/README.md",
+          "source": "FX forecasting project summary",
+          "url": "/work/#emerging-market-fx-forecasting",
           "facts": [
             "The primary sample consists of 39 currencies, including 23 emerging-market and developing economies.",
             "The research design covers one-, three-, and twelve-month forecast horizons.",
@@ -854,14 +847,13 @@
           ]
         },
         {
-          "source": "Three-month FX results notebook",
-          "url": "https://github.com/alexandre-sdd/emerging-market-fx-neural-network/blob/b4875cfcefc9384fbb46c0fb76f490bb56ab82a9/notebooks/3mo_fx_results.ipynb",
+          "source": "FX forecasting benchmark summary",
+          "url": "/work/#emerging-market-fx-forecasting",
           "retrievalKeywords": ["three-month results", "random walk", "clark west", "outperformance"],
           "facts": [
-            "At the three-month horizon, one early-stopped 16-8-4 neural network showed evidence of outperformance versus the random walk in the pooled Clark-West test (one-sided p = 0.011 across 35 currencies with usable test observations).",
-            "The December 8, 2026 update adds a results notebook for the three-month horizon.",
-            "The notebook is published as notebooks/3mo_fx_results.ipynb.",
-            "The result applies to that model, evaluated sample, and horizon. It does not establish a universal win across architectures, currencies, or horizons."
+            "The three-month evaluation compares neural-network forecasts against a no-change random-walk benchmark.",
+            "The no-change baseline uses the last observed exchange rate as the forecast for the evaluation horizon.",
+            "The study is private and in progress. The public summary describes the test design and does not establish benchmark outperformance."
           ]
         }
       ]
@@ -906,7 +898,6 @@
     },
     {
       "id": "dna-plasmid-closure",
-      "academic": true,
       "title": "DNA Plasmid Closure with Genetic Algorithms",
       "summary": "Evolutionary computation project that learns dinucleotide rotation parameters so 3D DNA trajectories close into plasmid loops.",
       "result": "Implemented the genetic algorithm, 3D trajectory model, visualization tooling, and packaged docs/tests.",

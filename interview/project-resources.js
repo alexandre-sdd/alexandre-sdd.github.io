@@ -81,8 +81,7 @@ export const projectResources = [
   {
     "id": "emerging-market-fx-forecasting",
     "title": "Emerging-Market FX Forecasting",
-    "page": "/work/#emerging-market-fx-forecasting",
-    "repository": "https://github.com/alexandre-sdd/emerging-market-fx-neural-network"
+    "page": "/work/#emerging-market-fx-forecasting"
   },
   {
     "id": "nba-scheduling",

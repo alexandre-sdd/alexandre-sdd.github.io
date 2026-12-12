@@ -550,7 +550,7 @@ test("FX benchmark follow-up cites the prior project even when the answer omits 
 
     assert.equal(response.statusCode, 200);
     assert.deepEqual(response.json().citations.map((citation: { title: string }) => citation.title), [title]);
-    assert.match(response.json().citations[0].publicUrl, /notebooks\/3mo_fx_results\.ipynb$/);
+    assert.equal(response.json().citations[0].publicUrl, "/work/#emerging-market-fx-forecasting");
   } finally {
     await app.close();
   }

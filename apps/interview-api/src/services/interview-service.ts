@@ -114,8 +114,8 @@ const PORTFOLIO_GROUPS = [
     projectIds: ["chanel-europe-analytics-pipeline", "forvia-camera-radar-fusion-prototype"]
   },
   {
-    label: "scheduling tools",
-    projectIds: ["zeit-project"]
+    label: "optimization, simulation, and forecasting",
+    projectIds: ["zeit-project", "childcare-deserts-nyc", "appointment-scheduling-dynamics", "emerging-market-fx-forecasting", "dna-plasmid-closure"]
   }
 ];
 
