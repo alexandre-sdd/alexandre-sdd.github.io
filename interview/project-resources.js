@@ -69,6 +69,16 @@ export const projectResources = [
     "page": "/work/#career-crm"
   },
   {
+    "id": "luma",
+    "title": "Luma",
+    "page": "/work/#luma"
+  },
+  {
+    "id": "deep-learning-evaluation",
+    "title": "Deep Learning Evaluation Studies",
+    "page": "/work/#deep-learning-evaluation"
+  },
+  {
     "id": "emerging-market-fx-forecasting",
     "title": "Emerging-Market FX Forecasting",
     "page": "/work/#emerging-market-fx-forecasting",

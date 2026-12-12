@@ -466,20 +466,26 @@ test("interview response can cite internship and experience evidence", async () 
   await app.close();
 });
 
-test("a named Career CRM question uses the public project evidence", async () => {
+test("named projects with public summaries use their own evidence", async () => {
   const app = buildApp({ useMockResponses: true });
   try {
-    const response = await app.inject({
-      method: "POST",
-      url: "/v1/interview/respond",
-      payload: {question: "How does Career CRM prioritize follow-ups?"}
-    });
-    assert.equal(response.statusCode, 200);
-    const {answer, citations, retrieval} = response.json();
-    assert.match(answer, /Career CRM/i);
-    assert.equal(citations[0]?.publicUrl, "/work/#career-crm");
-    assert.ok(retrieval.results.length > 0);
-    assert.ok(retrieval.results.every(({title}: {title: string}) => title === "Career CRM"));
+    for (const [question, projectId, expectedTitle] of [
+      ["How does Career CRM prioritize follow-ups?", "career-crm", "Career CRM"],
+      ["How does Luma handle offline bulbs?", "luma", "Luma"],
+      ["How did you check memorization in the GAN case study?", "deep-learning-evaluation", "Deep Learning Evaluation Studies"]
+    ]) {
+      const response = await app.inject({
+        method: "POST",
+        url: "/v1/interview/respond",
+        payload: {question}
+      });
+      assert.equal(response.statusCode, 200);
+      const {answer, citations, retrieval} = response.json();
+      assert.ok(answer.includes(expectedTitle));
+      assert.equal(citations[0]?.publicUrl, `/work/#${projectId}`);
+      assert.ok(retrieval.results.length > 0);
+      assert.ok(retrieval.results.every(({title}: {title: string}) => title === expectedTitle));
+    }
   } finally {
     await app.close();
   }

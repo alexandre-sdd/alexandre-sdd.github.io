@@ -25,6 +25,8 @@ const generatedCorpusPath = path.join(repoRoot, "packages/interview-core/generat
 const PROJECT_ROLE_TAGS: Record<string, string[]> = {
   "ai-lexandre": ["ai-engineer", "ml-engineer", "product-data-scientist"],
   "career-crm": ["ai-engineer", "product-data-scientist"],
+  luma: ["ai-engineer", "product-data-scientist"],
+  "deep-learning-evaluation": ["ml-engineer", "research-engineer"],
   "tomorrow-you": ["ai-engineer", "ml-engineer", "product-data-scientist"],
   helpfullens: ["ml-engineer", "product-data-scientist"],
   "childcare-deserts-nyc": ["optimization-analytics", "research-engineer", "product-data-scientist"],

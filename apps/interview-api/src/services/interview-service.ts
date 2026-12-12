@@ -9,7 +9,7 @@ import {
 import type { CorpusChunk, InterviewTurn, RetrievalMatch, RolePreset } from "@portfolio/interview-core";
 
 import type { AppConfig } from "../config.js";
-import { asksAboutCareerFit, planInterviewTurn } from "./intent-planner.js";
+import { asksAboutCareerFit, namedSummaryProjectIds, planInterviewTurn } from "./intent-planner.js";
 import type { MemoryState, PlannedInterviewTurn } from "./intent-planner.js";
 import { buildRetrievalPolicy } from "./retrieval-policy.js";
 import { chipSourceTypeFilter } from "./answer-policy.js";
@@ -106,12 +106,12 @@ type InterviewFocus = "coursework" | "other-project" | "standard";
 
 const PORTFOLIO_GROUPS = [
   {
-    label: "AI product systems",
-    projectIds: ["ai-lexandre", "career-crm", "tomorrow-you", "codebase-analyzer", "linkedin-note-copilot"]
+    label: "software and AI products",
+    projectIds: ["ai-lexandre", "career-crm", "tomorrow-you", "codebase-analyzer", "linkedin-note-copilot", "luma"]
   },
   {
     label: "applied ML and data quality",
-    projectIds: ["chanel-europe-analytics-pipeline", "helpfullens"]
+    projectIds: ["chanel-europe-analytics-pipeline", "helpfullens", "deep-learning-evaluation"]
   },
   {
     label: "optimization and research",
@@ -315,8 +315,9 @@ function displayEvidenceForAnswer(answer: string, evidence: RetrievalMatch[], in
 }
 
 function questionEvidenceFilter(question: string, plan: PlannedInterviewTurn): ((chunk: CorpusChunk) => boolean) | undefined {
-  if (/\bcareer crm\b/i.test(question) && !/\b(compare|comparison|versus|vs|difference|differ)\b/i.test(question)) {
-    return (chunk) => chunk.projectId === "career-crm";
+  const projects = namedSummaryProjectIds(question);
+  if (projects.length === 1 && !/\b(compare|comparison|versus|vs|difference|differ)\b/i.test(question)) {
+    return (chunk) => chunk.projectId === projects[0];
   }
 
   if (/\btomorrow(?:['’]?s)?[\s-]+you\b/i.test(question) && /\b(demo|try|link|online)\b/i.test(question)) {
@@ -921,6 +922,7 @@ function buildMemoryState(
 
 export function createInterviewService(config: AppConfig, llmService: LlmService) {
   const corpus = loadGeneratedCorpus();
+  const projectCount = new Set(corpus.chunks.flatMap(chunk => chunk.projectId ? [chunk.projectId] : [])).size;
 
   // Match the whole utterance so questions like “How did you test it?” still use retrieval.
   const connectionCheck = /^(?:test|testing|just testing|ping)[.!?]*$/i;
@@ -970,7 +972,8 @@ export function createInterviewService(config: AppConfig, llmService: LlmService
 
     const policy = buildRetrievalPolicy(plan, config.retrievalTopK, params.question, history);
     const retrievalRoleId = effectiveRetrievalRoleId(role.id, params.question, history, conversationSummary);
-    const topK = params.topK ?? policy.retrievalOptions.topK ?? config.retrievalTopK;
+    const defaultTopK = policy.retrievalOptions.topK ?? config.retrievalTopK;
+    const topK = params.topK ?? (plan.intent === "inventory" ? Math.max(defaultTopK, projectCount) : defaultTopK);
 
     const evidenceFilter = questionEvidenceFilter(params.question, plan);
     const focusedChunks = evidenceFilter ? corpus.chunks.filter(evidenceFilter) : [];

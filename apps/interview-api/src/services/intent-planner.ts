@@ -174,6 +174,16 @@ export function asksAboutCareerFit(question: string): boolean {
     /\b(?:where|how) (?:do|does|would|could) (?:i|you|alexandre) fit\b/.test(text);
 }
 
+export function namedSummaryProjectIds(question: string): string[] {
+  const text = normalizeText(question);
+  const projects = [
+    {id: "career-crm", name: /\bcareer crm\b/},
+    {id: "luma", name: /\bluma\b/},
+    {id: "deep-learning-evaluation", name: /\b(?:deep learning (?:evaluation|case studies)|(?:cnn|lstm|gan|cifar 10|mnist gan) (?:case study|study|experiments?))\b/}
+  ];
+  return projects.filter(project => project.name.test(text)).map(project => project.id);
+}
+
 function asksAboutQuantRoleFit(question: string): boolean {
   return /\bquants?\b/.test(question) &&
     (asksAboutCareerFit(question) || /\b(suited|suitable|quant (?:role|job|position))\b/.test(question));
@@ -311,7 +321,7 @@ export function classifyIntent(
   }
 
   // 9. Project patterns (specific or list, but not broad inventory)
-  if (/\bcareer crm\b/.test(lowerQ)) return "project-specific";
+  if (namedSummaryProjectIds(question).length) return "project-specific";
   if (/\b(project|projects|portfolio|case stud|work sample|demo|built|build)\b/.test(lowerQ)) {
     if (/\b(list|what|which|have you|tell me about)\b/.test(lowerQ)) {
       return "project-list";

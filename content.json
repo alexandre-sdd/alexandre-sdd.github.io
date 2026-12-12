@@ -695,6 +695,126 @@
       ]
     },
     {
+      "id": "luma",
+      "title": "Luma",
+      "summary": "A local Matter lighting controller for Mac and phone. It puts room controls, saved scenes, and live device status in one browser app.",
+      "result": "A Node.js controller and a macOS widget let me apply scenes on my home network. A preview mode uses sample lights.",
+      "tags": [
+        "Matter",
+        "Node.js",
+        "Swift",
+        "Local-first",
+        "IoT"
+      ],
+      "highlights": [
+        "Matter subscriptions keep the interface up to date. Offline bulbs and errors are shown per device so a partial scene failure is visible.",
+        "The browser preview uses simulated lights, and a separate protocol test exercises pairing and commands against a virtual light."
+      ],
+      "learning": {
+        "role": "I built a personal Matter lighting controller and a macOS widget for scene shortcuts.",
+        "decisions": [
+          "Keep everyday control on the local network.",
+          "Use device subscriptions as the source of live status and report command failures per light."
+        ],
+        "tradeoffs": [
+          "The Mac must remain available for phone access. The controller supports pairing over IP, so initial Bluetooth provisioning happens elsewhere."
+        ],
+        "failures": [],
+        "lessons": [
+          "Show which devices actually responded when a room or scene control affects multiple lights."
+        ],
+        "skills": [
+          "Node.js",
+          "Matter",
+          "Swift",
+          "Event-driven interfaces"
+        ],
+        "evidenceLevel": "sanitized",
+        "evidenceNotes": "The portfolio summarizes a personal implementation. The app and device setup stay local.",
+        "nextImprovements": []
+      },
+      "sourceKnowledge": [
+        {
+          "source": "Luma implementation summary",
+          "url": "/work/#luma",
+          "retrievalKeywords": [
+            "luma",
+            "smart lighting",
+            "matter controller",
+            "local network",
+            "light scenes",
+            "macos widget",
+            "virtual matter light"
+          ],
+          "facts": [
+            "The Node.js Matter controller communicates with lights on the local network. The browser dashboard provides room controls, saved scenes, and live state.",
+            "Matter subscriptions drive device status. Room and scene actions surface failures per light.",
+            "A macOS widget provides scene shortcuts. Browser preview uses sample lights, and an isolated protocol test pairs with a virtual light."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "deep-learning-evaluation",
+      "title": "Deep Learning Evaluation Studies",
+      "summary": "Fall 2026 Columbia coursework evaluating image classifiers, character-level text generation, and handwritten-digit GANs.",
+      "result": "The studies used CNN ablations, inspected actual LSTM continuations, and compared joint and digit-specific GAN training across multiple seeds.",
+      "tags": [
+        "PyTorch",
+        "CNN",
+        "LSTM",
+        "GAN",
+        "Model Evaluation"
+      ],
+      "highlights": [
+        "The CIFAR-10 study compared network depth and batch normalization while tracking validation error, training time, and robustness to image changes.",
+        "The LSTM study compared generated continuations with training scores. The GAN study examined within-digit variation and compared generated samples with nearest training images."
+      ],
+      "learning": {
+        "role": "I ran and documented the experiments for Columbia deep-learning coursework.",
+        "decisions": [
+          "Keep model settings fixed where possible when testing individual architecture changes.",
+          "Use generated samples and nearest-neighbor comparisons alongside aggregate metrics."
+        ],
+        "tradeoffs": [
+          "The LSTM grid used training scores, which limits conclusions about generalization. Digit-specific GANs also change the combined training budget."
+        ],
+        "failures": [],
+        "lessons": [
+          "Models with the highest LSTM training accuracy still generated incomplete or incoherent continuations.",
+          "Balanced digit coverage alone gives little information about variation within each digit."
+        ],
+        "skills": [
+          "PyTorch",
+          "Experimental Design",
+          "Generative Model Evaluation",
+          "Robustness Testing"
+        ],
+        "evidenceLevel": "sanitized",
+        "evidenceNotes": "This is a public summary of course experiments.",
+        "nextImprovements": []
+      },
+      "sourceKnowledge": [
+        {
+          "source": "Deep-learning evaluation coursework summary",
+          "url": "/work/#deep-learning-evaluation",
+          "retrievalKeywords": [
+            "deep learning evaluation",
+            "cifar-10 case study",
+            "lstm case study",
+            "gan case study",
+            "digit-specific training",
+            "nearest neighbors"
+          ],
+          "facts": [
+            "The CIFAR-10 experiments compared CNN depth and batch normalization using fixed data splits and documented training speed and robustness.",
+            "The character-level LSTM grid reported training scores. Inspection of generated continuations showed quality problems even in runs with the highest training accuracy.",
+            "The MNIST GAN study compared joint and digit-specific training across multiple seeds and inspected within-digit variation and nearest neighbors from the training set."
+          ]
+        }
+      ]
+    },
+    {
       "id": "emerging-market-fx-forecasting",
       "title": "Emerging-Market FX Forecasting",
       "summary": "A team study comparing neural networks and economic baselines for forecasting dollar exchange rates across 39 currencies using BIS data.",
