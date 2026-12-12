@@ -38,6 +38,7 @@ export interface SourceKnowledgeNote {
 
 export interface ProjectRecord {
   id: string;
+  academic?: boolean;
   title: string;
   summary: string;
   result?: string;
@@ -124,6 +125,7 @@ export interface CorpusChunk {
   sourceType: SourceType;
   sourceId: string;
   projectId?: string;
+  academic?: boolean;
   title: string;
   section: string;
   text: string;
@@ -169,6 +171,7 @@ export interface RetrievalOptions {
   roleId?: string;
   topK?: number;
   maxPerSource?: number;
+  preferAppliedProjects?: boolean;
   /**
    * Restrict retrieval to these source types before scoring.
    * When set, chunks outside this list are excluded entirely.

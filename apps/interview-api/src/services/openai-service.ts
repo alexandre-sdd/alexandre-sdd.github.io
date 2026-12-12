@@ -13,6 +13,7 @@ function buildEvidenceBlock(evidence: RetrievalMatch[]): string {
         `sourceType=${match.chunk.sourceType}\n` +
         `section=${match.chunk.section}\n` +
         `projectId=${match.chunk.projectId ?? "n/a"}\n` +
+        (match.chunk.academic ? "projectContext=coursework or university research\n" : "") +
         `citation=${match.chunk.citationLabel}\n` +
         `text=${match.chunk.text}`
     )
@@ -55,6 +56,7 @@ function systemPrompt(role: RolePreset): string {
     "For role-fit questions, connect the evidence directly to the target role.",
     "Prefer project, case-study, and experience evidence as the main proof in most answers.",
     "Use supplied education/coursework evidence as supporting context for technical foundation, unless the interviewer directly asks about classes, coursework, school, or degree.",
+    "For broad portfolio and role-fit questions, lead with professional work and built products. Use academic projects as brief supporting examples when relevant. For an explicit request about an academic project or research topic, give it the detail needed to answer the question.",
     "For quant, quantitative, or technical-background questions, lead with relevant projects or experience when supplied, then use coursework as foundation.",
     "For quant questions, distinguish classical trading/pricing quant roles from quantitative AI, data science, optimization, simulation, and research engineering roles.",
     "If the interviewer states a role such as junior quant, use that interviewer role in framing instead of reverting to the selected preset label.",

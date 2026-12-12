@@ -197,6 +197,7 @@
     },
     {
       "id": "helpfullens",
+      "academic": true,
       "title": "HelpfulLens",
       "summary": "Yelp review helpfulness modeling pipeline with sentiment-enriched features, reproducible data prep, and exploratory analysis helpers.",
       "result": "Built an end-to-end Python workflow from raw Yelp dumps through feature engineering, EDA, and modeling artifacts.",
@@ -269,6 +270,7 @@
     },
     {
       "id": "childcare-deserts-nyc",
+      "academic": true,
       "title": "Childcare Deserts NYC",
       "summary": "Optimization project for reducing NYC childcare deserts by combining facility expansions with new-site planning under cost and spacing constraints.",
       "result": "Built a seven-stage notebook pipeline with ideal and realistic planning scenarios and exported report-ready tables and figures.",
@@ -410,6 +412,7 @@
     },
     {
       "id": "appointment-scheduling-dynamics",
+      "academic": true,
       "title": "CUIMC Appointment Scheduling Research",
       "summary": "With Prof. Carri Chan at Columbia University Irving Medical Center, used a two-patient-class simulator to study how booking delays, cancellations, and no-shows affect scheduling policies. Calibration with clinic data was planned for future work.",
       "result": "Built a reusable simulation package, formal modeling note, and policy-comparison notebooks for healthcare scheduling research.",
@@ -756,6 +759,7 @@
     },
     {
       "id": "deep-learning-evaluation",
+      "academic": true,
       "title": "Deep Learning Evaluation Studies",
       "summary": "Fall 2026 Columbia coursework evaluating image classifiers, character-level text generation, and handwritten-digit GANs.",
       "result": "The studies used CNN ablations, inspected actual LSTM continuations, and compared joint and digit-specific GAN training across multiple seeds.",
@@ -816,6 +820,7 @@
     },
     {
       "id": "emerging-market-fx-forecasting",
+      "academic": true,
       "title": "Emerging-Market FX Forecasting",
       "summary": "A team study comparing neural networks and economic baselines for forecasting dollar exchange rates across 39 currencies using BIS data.",
       "result": "The December 2026 notebook reports three-month results, including evidence of outperformance for one early-stopped neural network in a pooled test.",
@@ -863,6 +868,7 @@
     },
     {
       "id": "nba-scheduling",
+      "academic": true,
       "title": "NBA Scheduling Optimization",
       "summary": "A Columbia team project that rebuilt a disrupted NBA schedule and compared the tradeoff between retaining game dates and limiting team travel.",
       "result": "The repository includes the team report and notebook, schedule outputs, and a sensitivity analysis.",
@@ -900,6 +906,7 @@
     },
     {
       "id": "dna-plasmid-closure",
+      "academic": true,
       "title": "DNA Plasmid Closure with Genetic Algorithms",
       "summary": "Evolutionary computation project that learns dinucleotide rotation parameters so 3D DNA trajectories close into plasmid loops.",
       "result": "Implemented the genetic algorithm, 3D trajectory model, visualization tooling, and packaged docs/tests.",

@@ -111,17 +111,11 @@ const PORTFOLIO_GROUPS = [
   },
   {
     label: "applied ML and data quality",
-    projectIds: ["chanel-europe-analytics-pipeline", "helpfullens", "deep-learning-evaluation"]
+    projectIds: ["chanel-europe-analytics-pipeline", "forvia-camera-radar-fusion-prototype"]
   },
   {
-    label: "optimization and research",
-    projectIds: [
-      "zeit-project",
-      "childcare-deserts-nyc",
-      "appointment-scheduling-dynamics",
-      "dna-plasmid-closure",
-      "forvia-camera-radar-fusion-prototype"
-    ]
+    label: "scheduling tools",
+    projectIds: ["zeit-project"]
   }
 ];
 
@@ -307,8 +301,13 @@ function displayEvidenceForAnswer(answer: string, evidence: RetrievalMatch[], in
     const cited = distinctEvidence(referencedEvidence, referencedEvidence.length);
     const coursework = cited.filter(({ chunk }) => chunk.sourceType === "education").slice(0, 2);
     if (coursework.length > 0) {
-      const work = cited.filter(({ chunk }) => chunk.sourceType !== "education").slice(0, 4 - coursework.length);
-      return [...work, ...coursework];
+      const workLimit = 4 - coursework.length;
+      const work = cited.filter(({ chunk }) => chunk.sourceType !== "education");
+      const citedProject = work.find(({ chunk }) => chunk.sourceType === "project" || chunk.sourceType === "case-study");
+      if (citedProject && !work.slice(0, workLimit).includes(citedProject)) {
+        work.splice(workLimit - 1, 0, citedProject);
+      }
+      return [...work.slice(0, workLimit), ...coursework];
     }
   }
   return distinctEvidence(displayEvidence, referencedEvidence.length > 0 ? 4 : 1);
@@ -569,13 +568,15 @@ function buildInventoryAnswer(role: RolePreset, evidence: RetrievalMatch[]): str
     const titles = group.projectIds.map((id) => byProjectId.get(id)).filter((title): title is string => Boolean(title));
     return titles.length > 0 ? `${group.label}: ${formatList(titles)}` : "";
   }).filter(Boolean);
+  const academicTitles = [...new Set(projectEvidence.filter(({chunk}) => chunk.academic).map(({chunk}) => chunk.title))];
+  if (academicTitles.length) grouped.push(`course projects and university research: ${formatList(academicTitles)}`);
 
   if (grouped.length === 0) {
     return "I would frame the portfolio by the role requirements first, then use the strongest available evidence for the interviewer instead of listing unrelated work.";
   }
 
   return [
-    `I would frame my portfolio in three interviewer-friendly buckets for a ${role.label} conversation.`,
+    `I would frame my portfolio around these areas for a ${role.label} conversation.`,
     `${grouped.join("; ")}.`,
     "The throughline is that I can move from ambiguous technical problems to usable systems, while explaining the tradeoffs and evidence behind each project."
   ].join(" ");
@@ -923,6 +924,7 @@ function buildMemoryState(
 export function createInterviewService(config: AppConfig, llmService: LlmService) {
   const corpus = loadGeneratedCorpus();
   const projectCount = new Set(corpus.chunks.flatMap(chunk => chunk.projectId ? [chunk.projectId] : [])).size;
+  const academicTitles = new Set(corpus.chunks.filter(chunk => chunk.academic).map(chunk => chunk.title.toLowerCase()));
 
   // Match the whole utterance so questions like “How did you test it?” still use retrieval.
   const connectionCheck = /^(?:test|testing|just testing|ping)[.!?]*$/i;
@@ -977,9 +979,15 @@ export function createInterviewService(config: AppConfig, llmService: LlmService
 
     const evidenceFilter = questionEvidenceFilter(params.question, plan);
     const focusedChunks = evidenceFilter ? corpus.chunks.filter(evidenceFilter) : [];
+    const question = params.question.toLowerCase();
+    const preferAppliedProjects = !focusedChunks.length && !plan.referencedProjectTitle &&
+      ["inventory", "project-list", "role-fit"].includes(plan.intent) &&
+      !/\b(academic|coursework|classes|university research)\b/.test(question) &&
+      ![...academicTitles].some(title => question.includes(title));
     const rawEvidence = retrieveEvidence(focusedChunks.length ? { ...corpus, chunks: focusedChunks } : corpus, plan.retrievalQuery, {
       ...policy.retrievalOptions,
       ...(focusedChunks.length ? { sourceTypes: undefined } : {}),
+      preferAppliedProjects,
       // Caller-supplied topK overrides the policy when explicitly set
       topK,
       roleId: retrievalRoleId

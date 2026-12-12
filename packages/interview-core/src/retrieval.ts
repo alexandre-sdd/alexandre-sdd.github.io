@@ -310,7 +310,14 @@ export function retrieveEvidence(
   });
 
   const scored = candidates
-    .map((chunk) => scoreChunk(chunk, query, options.roleId))
+    .map((chunk) => {
+      const match = scoreChunk(chunk, query, options.roleId);
+      if (chunk.academic && options.preferAppliedProjects) {
+        match.score *= 0.8;
+        match.reasons.push("academic project weighted as supporting evidence");
+      }
+      return match;
+    })
     .filter((match) => match.score > 0)
     .sort((a, b) => b.score - a.score);
 

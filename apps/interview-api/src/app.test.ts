@@ -827,7 +827,7 @@ test("functional interview scenarios cover recruiter-facing behavior", async () 
       citations: Array<{ title: string; sourceType: string }>;
       followUps: string[];
       projectsUsed: Array<{ title: string; sourceType: string }>;
-      retrieval: { topK: number; results: Array<{ title: string; section: string }> };
+      retrieval: { topK: number; results: Array<{ title: string; section: string; reasons: string[] }> };
     }) => void;
   }> = [
     {
@@ -1041,6 +1041,9 @@ test("functional interview scenarios cover recruiter-facing behavior", async () 
       assertResult(json) {
         const retrievedTitles = new Set(json.retrieval.results.map((item) => item.title));
         assert.ok(json.retrieval.topK >= 14);
+        const academic = json.retrieval.results.find((item) => item.title === "Deep Learning Evaluation Studies");
+        assert.ok(academic?.reasons.includes("academic project weighted as supporting evidence"));
+        assert.notEqual(json.retrieval.results[0]?.title, "Deep Learning Evaluation Studies");
         [...content.projects, ...content.caseStudies].forEach((item) => {
           assert.ok(retrievedTitles.has(item.title), `Expected broad project overview to retrieve ${item.title}`);
         });

@@ -324,6 +324,7 @@ function addProjectSourceKnowledgeChunk(chunks: CorpusChunk[], project: ProjectR
 }
 
 function addProjectChunks(chunks: CorpusChunk[], project: ProjectRecord): void {
+  const start = chunks.length;
   const roleTags = PROJECT_ROLE_TAGS[project.id] ?? [DEFAULT_ROLE_ID];
   const baseKeywords = [...(project.tags ?? []), project.id, project.title];
 
@@ -372,6 +373,9 @@ function addProjectChunks(chunks: CorpusChunk[], project: ProjectRecord): void {
   });
 
   addProjectSourceKnowledgeChunk(chunks, project, roleTags, baseKeywords);
+  if (project.academic) {
+    for (const chunk of chunks.slice(start)) chunk.academic = true;
+  }
 }
 
 function addCaseStudyChunks(chunks: CorpusChunk[], caseStudy: CaseStudyRecord): void {
