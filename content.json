@@ -215,7 +215,7 @@
       "artifacts": {
         "code": "https://github.com/alexandre-sdd/HelpfulLens",
         "demo": "",
-        "writeup": "https://github.com/alexandre-sdd/HelpfulLens/blob/main/final_report/latex_skeleton_team.pdf",
+        "report": "https://github.com/alexandre-sdd/HelpfulLens/blob/main/final_report/latex_skeleton_team.pdf",
         "slides": ""
       },
       "learning": {
@@ -288,7 +288,7 @@
       "artifacts": {
         "code": "https://github.com/alexandre-sdd/childcare_deserts_nyc",
         "demo": "",
-        "writeup": "https://github.com/alexandre-sdd/childcare_deserts_nyc/blob/main/report/opti_group_8_report.pdf",
+        "report": "https://github.com/alexandre-sdd/childcare_deserts_nyc/blob/main/report/opti_group_8_report.pdf",
         "slides": ""
       },
       "learning": {
@@ -427,7 +427,7 @@
       "artifacts": {
         "code": "https://github.com/alexandre-sdd/research_cuimc_queuing",
         "demo": "",
-        "writeup": "https://github.com/alexandre-sdd/research_cuimc_queuing/blob/main/Documents/generated_notes/first_two_class_simulation_note_v2.pdf",
+        "report": "https://github.com/alexandre-sdd/research_cuimc_queuing/blob/main/Documents/generated_notes/first_two_class_simulation_note_v2.pdf",
         "slides": ""
       },
       "learning": {
@@ -506,7 +506,6 @@
       "artifacts": {
         "code": "https://github.com/alexandre-sdd/organisation_tools/tree/main/Linkedin_cold_msg_extenstion",
         "demo": "",
-        "writeup": "https://github.com/alexandre-sdd/organisation_tools/blob/main/Linkedin_cold_msg_extenstion/README.md",
         "slides": ""
       },
       "learning": {
@@ -578,7 +577,6 @@
       "artifacts": {
         "code": "https://github.com/alexandre-sdd/zeit-project",
         "demo": "https://zeit-project-production.up.railway.app/",
-        "writeup": "https://github.com/alexandre-sdd/zeit-project/blob/main/README.md",
         "slides": ""
       },
       "learning": {
@@ -643,6 +641,60 @@
       ]
     },
     {
+      "id": "career-crm",
+      "title": "Career CRM",
+      "summary": "A local job-search workspace that brings applications, contacts, conversations, and follow-ups into one review queue.",
+      "result": "A FastAPI and SQLite app with an MCP bridge for reviewing opportunities and applying evidence-backed priorities and next actions.",
+      "tags": [
+        "FastAPI",
+        "SQLite",
+        "MCP",
+        "Workflow automation",
+        "Data provenance"
+      ],
+      "highlights": [
+        "The daily queue explains why each action is due. It prioritizes urgent replies and deadlines and preserves manual decisions, snoozes, and waiting states.",
+        "Imported evidence retains its provenance. Application status and confirmed actions stay separate from pipeline stages, draft messages, and suggested actions.",
+        "The Codex MCP bridge reads local records and applies recommendations with supporting evidence and batch deduplication."
+      ],
+      "learning": {
+        "role": "I built a local tool to manage my own career search.",
+        "decisions": [
+          "Keep application state and relationship progress separate so a workflow suggestion cannot record a message, application, or meeting as completed.",
+          "Preserve source references and an audit history during import and reconciliation."
+        ],
+        "tradeoffs": [
+          "Keep the app and its records on one Mac. Connected sources can have incomplete history, so ambiguous matches require review."
+        ],
+        "failures": [],
+        "lessons": [
+          "A useful follow-up queue needs to explain why an item is due and respect the user’s existing decisions."
+        ],
+        "skills": [
+          "Python",
+          "FastAPI",
+          "SQLite",
+          "MCP",
+          "Data integration"
+        ],
+        "evidenceLevel": "sanitized",
+        "evidenceNotes": "This public summary describes the implementation. The app, source code, and personal records stay local.",
+        "nextImprovements": []
+      },
+      "sourceKnowledge": [
+        {
+          "source": "Career CRM public implementation summary",
+          "url": "/work/#career-crm",
+          "retrievalKeywords": ["career crm", "application tracking", "daily queue", "source provenance", "follow-ups", "mcp bridge"],
+          "facts": [
+            "Career CRM uses FastAPI and SQLite and runs locally. Imported records retain source references, and changes are auditable.",
+            "The daily queue ranks urgent replies and deadlines ahead of routine follow-ups. It keeps manually chosen priorities, waiting states, and snoozes.",
+            "The MCP bridge can apply evidence-backed priorities and next steps with batch deduplication. A recommendation never records a message, application, or meeting as completed."
+          ]
+        }
+      ]
+    },
+    {
       "id": "emerging-market-fx-forecasting",
       "title": "Emerging-Market FX Forecasting",
       "summary": "A team study comparing neural networks and economic baselines for forecasting dollar exchange rates across 39 currencies using BIS data.",
@@ -697,7 +749,7 @@
       "tags": ["Scheduling", "Optimization", "Operations Research"],
       "artifacts": {
         "code": "https://github.com/alexandre-sdd/opt_project_2_grp_47",
-        "writeup": "https://github.com/alexandre-sdd/opt_project_2_grp_47/blob/main/writups/report_template/report_project_2_grp_47.pdf"
+        "report": "https://github.com/alexandre-sdd/opt_project_2_grp_47/blob/main/writups/report_template/report_project_2_grp_47.pdf"
       },
       "learning": {
         "role": "Collaborated on a Columbia Optimization Models and Methods course project.",
@@ -745,7 +797,7 @@
       "artifacts": {
         "code": "https://github.com/alexandre-sdd/EI_evolutionary_games",
         "demo": "",
-        "writeup": "https://github.com/alexandre-sdd/EI_evolutionary_games/blob/main/docs/project_report.md",
+        "report": "https://github.com/alexandre-sdd/EI_evolutionary_games/blob/main/docs/project_report.md",
         "slides": ""
       },
       "learning": {
@@ -836,7 +888,7 @@
       "artifacts": {
         "code": "",
         "demo": "",
-        "writeup": "./assets/projects/Combination_Outlier_Detection.pdf",
+        "report": "./assets/projects/Combination_Outlier_Detection.pdf",
         "slides": ""
       },
       "showArtifactTodos": false,
@@ -927,7 +979,7 @@
       "artifacts": {
         "code": "https://github.com/alexandre-sdd/Forvia_OT_tracking",
         "demo": "",
-        "writeup": "./assets/projects/Forvia_Tracking.pdf",
+        "report": "./assets/projects/Forvia_Tracking.pdf",
         "slides": ""
       },
       "media": [

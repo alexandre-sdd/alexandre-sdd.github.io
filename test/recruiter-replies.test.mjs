@@ -31,6 +31,7 @@ test('direct Tomorrow You link requests open the interview-first walkthrough', (
   }
   assert.equal(requestedArtifact('Could you send me the link?', 'Tomorrow You'), 'tomorrow-you-demo');
   assert.equal(new URL(portfolioDemos['tomorrow-you-demo'].url).pathname, '/tomorrow-you-maintenance.html');
+  assert.equal(portfolioDemos['tomorrow-you-demo'].tryUrl, 'https://tomorrow-you-production.up.railway.app/');
   assert.match(recruiterReplies['tomorrow-you-demo'].content, /links to the live interview/);
   assert.equal(requestedArtifact('Could you send me the link?', 'CHANEL'), null);
 });
@@ -40,12 +41,28 @@ test('Zeit demo link requests work by name and in a Zeit follow-up', () => {
     'Can I get the Zeit demo link?',
     'Could you send me the link to Zeit?',
     'Where can I try the live Zeit demo?',
-    'Zeit scheduling demo URL'
+    'Zeit scheduling demo URL',
+    'link me t zeit',
+    'Can I try Zeit out?'
   ]) {
     assert.equal(requestedArtifact(text), 'zeit-demo', text);
   }
   assert.equal(requestedArtifact('Could you send me the link?', 'Zeit'), 'zeit-demo');
-  assert.equal(requestedArtifact('Could you send me the link?'), null);
   assert.equal(requestedArtifact('How does Zeit handle an unscheduled task?', 'Zeit'), null);
   assert.equal(requestedArtifact('Can I see the Zeit demo and ask how the solver works?', 'Zeit'), null);
+});
+
+test('the reported project discovery and link follow-ups select real demos', () => {
+  assert.equal(requestedArtifact('Can you talk about your projects ?'), 'projects');
+  assert.equal(requestedArtifact('what about project i could tryout myself'), 'demos');
+  assert.equal(requestedArtifact('give me a link'), 'demos');
+  assert.equal(requestedArtifact('i wanna try it out', 'Zeit'), 'zeit-demo');
+  assert.equal(requestedArtifact('you only give me the generic page', 'Zeit'), 'zeit-demo');
+  assert.equal(requestedArtifact('yes', undefined, {
+    question: 'link me t zeit',
+    answer: 'If you want, I can also point you to the specific project page from that site.'
+  }), 'zeit-demo');
+  assert.equal(requestedArtifact('yes', 'Zeit', {
+    answer: 'Would you like to hear more about the solver?'
+  }), null);
 });

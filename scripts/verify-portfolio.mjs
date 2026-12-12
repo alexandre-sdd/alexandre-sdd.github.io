@@ -138,8 +138,36 @@ try {
    await page.waitForFunction(()=>document.getElementById('submit-status').textContent==='Answer ready.');
    assert.equal(requests.length,1);
    assert.equal(requests[0].postDataJSON().history.length,4);
-   assert.equal(await page.locator('.exchange').last().locator('.artifact-panel').count(),0);
+   const projectReport = page.locator('.exchange').last().getByRole('region',{name:'Combination Outlier Detection'});
+   assert.equal(await projectReport.getByRole('link',{name:'Open PDF'}).getAttribute('href'),'/assets/projects/Combination_Outlier_Detection.pdf');
    await page.close();
+ });
+
+ await check('project demo requests link directly from both interview entry points', async () => {
+  const page = await browser.newPage();
+  const requests = [];
+  page.on('request', request => {
+    if (request.url().includes('/v1/interview/')) requests.push(request);
+  });
+  const tryZeit = {name:'Open the live Zeit demo', exact:true};
+  const tryTomorrow = {name:'Try Tomorrow You', exact:true};
+  for (const path of ['/', '/interview/']) {
+    await page.goto(`${site}${path}?api=${api}`);
+    await ready(page);
+    if (await page.locator('#clear-thread').isVisible()) await page.locator('#clear-thread').click();
+    await page.getByRole('button',{name:'Try a demo',exact:true}).click();
+    const latestReply = page.locator('.exchange').last();
+    assert.equal(await latestReply.getByRole('link', tryZeit).getAttribute('href'), 'https://zeit-project-production.up.railway.app/');
+    assert.equal(await latestReply.getByRole('link', tryTomorrow).getAttribute('href'), 'https://tomorrow-you-production.up.railway.app/');
+    for (const question of ['link me t zeit', 'i wanna try it out']) {
+      await page.locator('#question-input').fill(question);
+      await page.locator('#submit-button').click();
+      await latestReply.getByRole('link', tryZeit).waitFor();
+      assert.equal(await latestReply.getByRole('link', tryTomorrow).count(), 0);
+    }
+  }
+  assert.equal(requests.length, 0, 'demo links should work without a model request');
+  await page.close();
  });
 
  await check('stream failure uses actual local non-streaming fallback',async()=>{
@@ -147,7 +175,36 @@ try {
   await page.route('**/v1/interview/stream',route=>route.fulfill({status:503,body:'Unavailable'}));
   await page.goto(`${site}/?api=${api}`);await ready(page);await page.locator('#question-input').fill('What happens when Zeit cannot fit a task?');await page.locator('#submit-button').click();
   await page.waitForFunction(()=>document.getElementById('submit-status').textContent.startsWith('Answer ready'));
-  assert.equal(await page.locator('.exchange').count(),1);assert.ok((await page.locator('.answer').innerText()).length>100);await page.close();
+  assert.equal(await page.locator('.exchange').count(),1);assert.ok((await page.locator('.answer').innerText()).length>100);
+  assert.equal(await page.getByRole('link',{name:'Open the live Zeit demo',exact:true}).getAttribute('href'),'https://zeit-project-production.up.railway.app/');
+  await page.close();
+ });
+
+ await check('project reports preview in chat and repository-only projects stay honest', async () => {
+  const page = await browser.newPage({viewport:{width:390,height:844}});
+  await page.goto(`${site}/?api=${api}`);
+  await ready(page);
+  await page.locator('#question-input').fill('Can I see the CHANEL report?');
+  await page.locator('#submit-button').click();
+  const report = page.getByRole('region',{name:'Combination Outlier Detection'});
+  assert.equal(await report.getByRole('link',{name:'Open PDF'}).getAttribute('href'), '/assets/projects/Combination_Outlier_Detection.pdf');
+  await report.getByText('Preview report',{exact:true}).click();
+  await report.getByRole('img',{name:'First page of Combination Outlier Detection'}).waitFor();
+  await overflow(page);
+  await accessibility(page);
+  await screenshot(page,'chat-project-report-mobile');
+  await page.reload();
+  await ready(page);
+  assert.equal(await report.locator('details').getAttribute('open'),'');
+  await page.locator('#question-input').fill('Can I see the Zeit report?');
+  await page.locator('#submit-button').click();
+  const latest = page.locator('.exchange').last();
+  assert.equal(await latest.getByRole('link',{name:'Open repository'}).getAttribute('href'), 'https://github.com/alexandre-sdd/zeit-project');
+  assert.equal(await latest.locator('.artifact-panel').count(),0);
+  await page.goto(`${site}/work/#career-crm`);
+  await page.getByRole('heading',{name:'A job search with a clear next step.'}).waitFor();
+  assert.equal(await page.locator('#zeit-project a[href*="README.md"]').count(),0);
+  await page.close();
  });
 
  for(const width of [1280,390,320]) await check(`unavailable service at ${width}px`,async()=>{

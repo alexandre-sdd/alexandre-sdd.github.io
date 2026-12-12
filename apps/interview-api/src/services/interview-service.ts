@@ -107,7 +107,7 @@ type InterviewFocus = "coursework" | "other-project" | "standard";
 const PORTFOLIO_GROUPS = [
   {
     label: "AI product systems",
-    projectIds: ["ai-lexandre", "tomorrow-you", "codebase-analyzer", "linkedin-note-copilot"]
+    projectIds: ["ai-lexandre", "career-crm", "tomorrow-you", "codebase-analyzer", "linkedin-note-copilot"]
   },
   {
     label: "applied ML and data quality",

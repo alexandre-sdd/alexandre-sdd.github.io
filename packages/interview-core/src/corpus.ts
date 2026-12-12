@@ -24,6 +24,7 @@ const generatedCorpusPath = path.join(repoRoot, "packages/interview-core/generat
 
 const PROJECT_ROLE_TAGS: Record<string, string[]> = {
   "ai-lexandre": ["ai-engineer", "ml-engineer", "product-data-scientist"],
+  "career-crm": ["ai-engineer", "product-data-scientist"],
   "tomorrow-you": ["ai-engineer", "ml-engineer", "product-data-scientist"],
   helpfullens: ["ml-engineer", "product-data-scientist"],
   "childcare-deserts-nyc": ["optimization-analytics", "research-engineer", "product-data-scientist"],
@@ -288,8 +289,8 @@ function addOverviewChunks(chunks: CorpusChunk[], content: PortfolioContent): vo
 
 function projectEvidenceUrl(project: ProjectRecord): string {
   return toPublicUrl(
-    project.artifacts?.writeup || project.artifacts?.code || project.artifacts?.demo,
-    "/work/#projects"
+    project.artifacts?.report || project.artifacts?.writeup || project.artifacts?.code || project.artifacts?.demo,
+    `/work/#${project.id}`
   );
 }
 

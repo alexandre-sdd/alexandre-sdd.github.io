@@ -16,20 +16,26 @@ const demoLabels={
  'zeit-project':'Try the Zeit demo'
 };
 const writeupLabels={
- 'appointment-scheduling-dynamics':'Two-class simulation note',
  'emerging-market-fx-forecasting':'Three-month results notebook',
  'tomorrow-you':'Tomorrow You architecture',
- 'zeit-project':'Zeit scheduling documentation'
+ 'ai-lexandre':'How AI-lexandre works',
+ 'codebase-analyzer':'Product brief'
+};
+const reportTitles={
+ 'appointment-scheduling-dynamics':'Two-class simulation note',
+ 'chanel-europe-analytics-pipeline':'Combination Outlier Detection',
+ 'forvia-camera-radar-fusion-prototype':'Multi-sensor localization research report'
 };
 const artifactLinks=(p)=>{
- const names={code:`${p.title} repository`,demo:demoLabels[p.id]??`Open ${p.title}`,writeup:writeupLabels[p.id]??`${p.title} report`,slides:`${p.title} presentation`};
+ const names={code:`${p.title} repository`,demo:demoLabels[p.id]??`Open ${p.title}`,writeup:writeupLabels[p.id]??'Project documentation',report:reportTitles[p.id]??`${p.title} report`,slides:`${p.title} presentation`};
  return Object.entries(p.artifacts || {}).filter(([,v])=>v).map(([k,v])=>link(v,names[k])).join('');
 };
-const detailedProject=(id,heading,context)=>{
+const detailedProject=(id,heading,context,showHighlights=false)=>{
  const p=project(id);
- return `<article class="project-feature" id="${escape(p.id)}"><div class="project-context">${escape(context)}</div><div class="project-story"><h3>${escape(heading)}</h3><p class="project-title">${escape(p.title)}</p><p>${escape(p.summary)}</p><p>${escape(p.result || '')}</p><div class="project-links">${artifactLinks(p)}</div></div></article>`;
+ const links = artifactLinks(p);
+ return `<article class="project-feature" id="${escape(p.id)}"><div class="project-context">${escape(context)}</div><div class="project-story"><h3>${escape(heading)}</h3><p class="project-title">${escape(p.title)}</p><p>${escape(p.summary)}</p><p>${escape(p.result || '')}</p>${showHighlights ? list(p.highlights) : ''}${links ? `<div class="project-links">${links}</div>` : ''}</div></article>`;
 };
-const featuredIds=new Set(['ai-lexandre','zeit-project','tomorrow-you']);
+const featuredIds=new Set(['ai-lexandre','career-crm','zeit-project','tomorrow-you']);
 const experience=content.experience.map((e,i)=>`<article class="career-entry" id="experience-${i}"><div class="career-period"><p>${escape(e.dates)}</p><p>${escape(e.location)}</p></div><div><h3>${escape(e.company)}</h3><p class="career-role">${escape(e.role)}</p>${list(e.highlights)}${e.learning?.evidenceNotes?`<p class="scope-note">${escape(e.learning.evidenceNotes)}</p>`:''}${e.company.includes('CHANEL')?`<div class="project-links">${link('/case-study-chanel.html','CHANEL method and case study')}${link('/assets/projects/Combination_Outlier_Detection.pdf','Combination Outlier Detection')}</div>`:''}</div></article>`).join('');
 const education=content.education.map((e,i)=>`<article class="career-entry" id="education-${i}"><div class="career-period"><p>${escape(e.dates)}</p><p>${escape(e.location)}</p></div><div><h3>${escape(e.school)}</h3><p class="career-role">${escape(e.degree)}</p>${list(e.details)}</div></article>`).join('');
 
@@ -58,6 +64,7 @@ const html=`<!doctype html>
     <nav class="section-nav" aria-label="Work sections"><a href="#projects">Selected work</a><a href="#case-studies">More projects</a><a href="#experience">Experience</a><a href="#education">Education</a><a href="#skills">Skills</a></nav>
     <section id="projects" class="work-section" aria-labelledby="projects-title"><div class="section-heading"><h2 id="projects-title">Selected work</h2><p>Working systems, research, and public method notes.</p></div>
       ${detailedProject('ai-lexandre','An interview you can question.','AI engineering')}
+      ${detailedProject('career-crm','A job search with a clear next step.','Workflow automation',true)}
       <article class="project-feature" id="chanel"><div class="project-context">Applied machine learning</div><div class="project-story"><h3>Two ways a transaction can look wrong.</h3><p class="project-title">CHANEL Europe</p><p>Amount anomalies depend on business context. Unusual categorical combinations are a different signal. I combined both into ranked, interpretable candidates for finance review.</p><p class="scope-note">The method is public. Company data, source code, and internal dashboards are confidential.</p><div class="project-links">${link('/case-study-chanel.html','Read the CHANEL case study')}${link('/assets/projects/Combination_Outlier_Detection.pdf','Combination Outlier Detection')}</div></div></article>
       ${detailedProject('zeit-project','A schedule that admits what won’t fit.','Operations research')}
       ${detailedProject('tomorrow-you','A conversation with a possible future.','Voice & agent systems')}
@@ -78,6 +85,21 @@ const html=`<!doctype html>
 `;
 fs.mkdirSync(path.join(root,'work'),{recursive:true});
 fs.writeFileSync(path.join(root,'work/index.html'),html);
+const projectResources = [...projects, ...content.caseStudies].map(({id, title, artifacts, page}) => {
+ const projectPage = page ? url(page) : `/work/#${id}`;
+ const resource = {id, title, page:projectPage};
+ if (artifacts?.code) resource.repository = url(artifacts.code);
+ if (artifacts?.report) {
+   const preview = `/assets/projects/previews/${id}-report.webp`;
+   resource.report = {
+     title:reportTitles[id] ?? `${title} report`,
+     url:url(artifacts.report),
+     ...(fs.existsSync(path.join(root,preview.slice(1))) ? {preview} : {})
+   };
+ }
+ return resource;
+});
+fs.writeFileSync(path.join(root,'interview/project-resources.js'),`// Generated from content.json by npm run build:portfolio.\nexport const projectResources = ${JSON.stringify(projectResources,null,2)};\n`);
 // Both URLs share the same static shell and the same client implementation.
 fs.copyFileSync(path.join(root,'interview/index.html'),path.join(root,'index.html'));
 console.log('Built static Work page and synchronized interview entry points.');

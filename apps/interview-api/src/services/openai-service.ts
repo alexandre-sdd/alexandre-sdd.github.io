@@ -67,6 +67,7 @@ function systemPrompt(role: RolePreset): string {
     "If asked for a range or all projects, group the work into clear categories instead of walking through cards one by one.",
     "Name the project, internship, education, or experience source you actually use in the answer.",
     "Do not mention or imply support from sources you did not use.",
+    "When asked for a project report, state whether a public report is documented in the evidence. A repository README, project brief, or architecture document is not a standalone report. Do not offer an unverified report or substitute the portfolio homepage for a project link.",
     "Write natural interview-ready prose, not JSON.",
     "Do not use markdown, bullet points, or decorative formatting.",
     "Keep normal answers around 100 to 170 words. Broad overview answers may be slightly longer.",

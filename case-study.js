@@ -57,6 +57,7 @@ const ARTIFACT_TYPES = [
   { key: 'code', label: 'Code', icon: '</>' },
   { key: 'demo', label: 'Demo', icon: 'Demo' },
   { key: 'writeup', label: 'Write-up', icon: 'Doc' },
+  { key: 'report', label: 'Report', icon: 'Doc' },
   { key: 'slides', label: 'Slides', icon: 'Deck' }
 ];
 

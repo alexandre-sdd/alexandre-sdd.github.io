@@ -2,23 +2,31 @@
 // the interview service is asleep. Keep analytical and mixed questions on the API.
 export const portfolioDemos = {
   'tomorrow-you-demo': {
+    projectId: 'tomorrow-you',
     title: 'Tomorrow You',
     url: 'https://alexandre-sdd.github.io/tomorrow-you-maintenance.html',
-    label: 'See the interview-first journey'
+    label: 'See the interview-first journey',
+    tryUrl: 'https://tomorrow-you-production.up.railway.app/'
   },
   'zeit-demo': {
+    projectId: 'zeit-project',
     title: 'Zeit',
     url: 'https://zeit-project-production.up.railway.app/',
     label: 'Open the live Zeit demo'
   }
 };
 
-export function requestedArtifact(question, activeSourceTitle) {
+function demoIdForTitle(title) {
+  return Object.keys(portfolioDemos).find(id => portfolioDemos[id].title.toLowerCase() === title?.toLowerCase());
+}
+
+export function requestedArtifact(question, activeSourceTitle, lastExchange = {}) {
   const text = question.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .toLowerCase().replace(/[’']/g, "'").trim().replace(/[?.!]+$/g, '')
-    .replace(/^please\s+|[, ]+please$/g, '').trim();
+    .replace(/^please\s+|[, ]+please$/g, '').trim().replace(/\s+/g, ' ');
   if (/^what (?:have you|has (?:he|alexandre)) (?:built|made)$/.test(text)) return 'projects';
   if (/^what projects (?:have you|has he) (?:built|worked on)$/.test(text)) return 'projects';
+  if (/^(?:can|could) you (?:talk|tell me) about (?:your|his) projects$/.test(text)) return 'projects';
 
   const subject = text
     .replace(/^(?:(?:can|could|may) i |i(?:'d like| want) to )(?:see|view|read|get|have|browse|download) /, '')
@@ -30,17 +38,38 @@ export function requestedArtifact(question, activeSourceTitle) {
 
   const demoSubject = subject
     .replace(/^(?:what(?:'s| is)|where(?:'s| is)) (?:the )?/, '')
-    .replace(/^(?:(?:how|where) )?(?:(?:can|could|may) i |(?:can|could|would) you )?(?:try|play|open|visit|access|see|get|find|link me to) (?:the )?/, '')
-    .replace(/\btomorrow(?:'?s)?[\s-]+you\b/g, 'tomorrow you');
-  const namedDemo = demoSubject.match(/^(?:(?:demo )?(?:link|url) (?:(?:to|for|of) )?(?:the )?)?(?:(?:public|live|scripted|guided|scheduling) )*(tomorrow you|zeit)(?: (?:(?:public|live|scripted|guided|scheduling) )*demo)?(?: (?:link|url))?$/);
+    .replace(/^(?:(?:how|where) )?(?:(?:can|could|may) i |(?:can|could|would) you |i (?:wanna|want to) )?(?:try(?: out)?|play|open|visit|access|see|get|find|link me (?:to|t)) (?:the )?/, '')
+    .replace(/\btomorrow(?:'?s)?[\s-]+you\b/g, 'tomorrow you')
+    .replace(/\btryout\b/g, 'try out');
+  const namedDemo = demoSubject.match(/^(?:(?:demo )?(?:link|url) (?:(?:to|for|of) )?(?:the )?)?(?:(?:public|live|scripted|guided|scheduling) )*(tomorrow you|zeit)(?: (?:(?:public|live|scripted|guided|scheduling) )*demo)?(?: (?:link|url|out))?$/);
   const asksForDemo = /\b(?:demo|link|url|try|play|open|visit|access)\b/.test(text) ||
     /^(?:can|could|may) i (?:see|get|find|view)\b/.test(text);
-  const contextualLink = /^(?:demo )?(?:link|url)(?: (?:to|for) (?:it|that|the demo))?$/.test(demoSubject);
-  const demoTitle = namedDemo && asksForDemo ? namedDemo[1] : contextualLink && activeSourceTitle?.toLowerCase();
-  return Object.keys(portfolioDemos).find(id => portfolioDemos[id].title.toLowerCase() === demoTitle) ?? null;
+  if (namedDemo && asksForDemo) return demoIdForTitle(namedDemo[1]) ?? null;
+
+  const previousDemo = lastExchange.question && requestedArtifact(lastExchange.question);
+  const contextualDemo = portfolioDemos[previousDemo] ? previousDemo : demoIdForTitle(activeSourceTitle);
+  const acceptsOffer = /^(?:yes|yeah|sure|yes please)$/.test(text) &&
+    /\b(?:can|could|want me to)\b[^.!?\n]{0,75}\b(?:link|point you|send you|share)\b[^.!?\n]{0,75}\b(?:demo|project page|zeit|tomorrow you)\b/i.test(lastExchange.answer ?? '');
+  if (acceptsOffer) return contextualDemo ?? null;
+
+  if (/^(?:demo )?(?:link|url)(?: (?:to|for) (?:it|that|the demo))?$/.test(demoSubject)) {
+    return contextualDemo ?? (activeSourceTitle ? null : 'demos');
+  }
+  if (/^(?:(?:how|where) )?(?:(?:can|could|may) i |i (?:wanna|want to) )?try(?: out)? (?:it(?: out)?|that|this|the demo)$/.test(text) ||
+      /^you only (?:give|gave|sent) me the (?:generic page|homepage)$/.test(text)) {
+    return contextualDemo ?? 'demos';
+  }
+  if (/^(?:(?:show me|can i see) (?:the |some )?)?(?:demos|(?:project |live )?demos i can try)$/.test(text) ||
+      /^(?:(?:what|how) about |is there |show me )?(?:a |any )?projects? (?:that )?i (?:can|could) try(?: out)?(?: myself)?$/.test(demoSubject) ||
+      /^(?:what )?(?:can|could) i try(?: out)?$|^try a demo$/.test(text)) return 'demos';
+  return null;
 }
 
 export const recruiterReplies = {
+  demos: {
+    content: 'You can try Zeit, a weekly scheduling tool, or Tomorrow You, a conversation with a possible future self.',
+    followUps: ['How does Zeit generate a schedule?', 'How does Tomorrow You work?']
+  },
   projects: {
     content: 'Here are three examples of my work: anomaly detection at CHANEL, scheduling with Zeit, and voice AI in Tomorrow You.',
     followUps: ['Why did CHANEL need two anomaly detectors?', 'What happens when Zeit can’t fit a task?']

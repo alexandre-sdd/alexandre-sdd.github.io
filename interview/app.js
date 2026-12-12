@@ -1,5 +1,6 @@
 import { evidenceUrl } from './urls.js';
 import { portfolioDemos, recruiterReplies, requestedArtifact } from './recruiter-replies.js';
+import { projectResources } from './project-resources.js';
 
 const MAX_HISTORY_MESSAGES = 8;
 const SUMMARY_SOURCE_LIMIT = 5;
@@ -103,6 +104,62 @@ function sourceLink(url,title) {
   return link;
 }
 
+function connectPreview(preview, id) {
+  preview.id = id;
+  preview.open = state.details.includes(id);
+  preview.addEventListener('toggle', storeSession);
+}
+
+function appendProjectReport(article, answer, project) {
+  const {report} = project;
+  const panel = element('section', 'artifact-panel');
+  panel.setAttribute('aria-label', report.title);
+  const heading = element('h3', '', report.title);
+  const links = element('div', 'artifact-links');
+  const isPdf = new URL(report.url, location.origin).pathname.endsWith('.pdf');
+  links.append(sourceLink(report.url, isPdf ? 'Open PDF' : 'Read report'));
+  if (isPdf && report.url.startsWith('/')) {
+    const download = sourceLink(report.url, 'Download');
+    download.download = '';
+    links.append(download);
+  }
+  if (report.preview) {
+    const cover = element('div', 'resume-cover');
+    const thumbnail = element('img');
+    thumbnail.src = report.preview;
+    thumbnail.alt = '';
+    thumbnail.loading = 'lazy';
+    const body = element('div');
+    body.append(heading, links);
+    cover.append(thumbnail, body);
+    const preview = element('details', 'resume-preview');
+    const image = element('img');
+    image.src = report.preview;
+    image.alt = `First page of ${report.title}`;
+    image.loading = 'lazy';
+    preview.append(element('summary', '', 'Preview report'), image);
+    connectPreview(preview, `report-preview-${answer.id}-${project.id}`);
+    panel.append(cover, preview);
+  } else {
+    panel.append(heading, links);
+  }
+  article.append(panel);
+}
+
+function projectForReportRequest(question, titles) {
+  const text = question.toLowerCase().trim().replace(/[?.!]+$/, '').trim();
+  const request = text.match(/^(?:(?:can|could) (?:i (?:see|read|get)|you (?:show|send|give)(?: me)?) |(?:show|send|give)(?: me)? |is there )?(?:the |a )?(?:(.+?) )?report(?: (?:for|on|about|of) (.+))?$/);
+  if (!request) return undefined;
+  const subject = request[2] ?? request[1];
+  if (!subject) return titles.length === 1 ? projectResources.find(project => project.title === titles[0]) : undefined;
+  const matches = projectResources.filter(({title, id, report}) => {
+    const name = title.toLowerCase();
+    return subject === name || (subject.length >= 3 && name.startsWith(subject + ' ')) ||
+      subject === id || subject === report?.title.toLowerCase();
+  });
+  if (matches.length === 1) return matches[0];
+}
+
 function evidenceFor(message) {
   const entries=[];
   for(const source of message.projectsUsed || []) {
@@ -189,7 +246,7 @@ function appendExchange(question, answer) {
     article.id = answer.id;
     article.setAttribute('aria-busy', String(answer.isStreaming));
     const avatar = element('img', 'chat-avatar');
-    avatar.src = '/assets/portrait.jpg';
+    avatar.src = '/assets/ai-lexandre-avatar.webp';
     avatar.alt = '';
     const author = element('p', 'answer-label', 'AI-lexandre');
     const body = element('div', 'answer');
@@ -206,20 +263,35 @@ function finishReplyView(article, answer) {
     const fragment = $(answer.artifact + '-reply').content.cloneNode(true);
     for (const link of fragment.querySelectorAll('a')) link.addEventListener('click', storeSession);
     const preview = fragment.querySelector('.resume-preview');
-    if (preview) {
-      preview.id = 'resume-preview-' + answer.id;
-      preview.open = state.details.includes(preview.id);
-      preview.addEventListener('toggle',storeSession);
-    }
+    if (preview) connectPreview(preview, 'resume-preview-' + answer.id);
     article.append(fragment);
   }
-  const demo = Object.entries(portfolioDemos).find(([id, {url}]) =>
-    answer.artifact === id || answer.citations?.some(({publicUrl}) => publicUrl === url)
-  )?.[1];
-  if (demo) {
+  const demos = Object.entries(portfolioDemos).filter(([id, demo]) => {
+    if (answer.artifact) return answer.artifact === 'demos' || answer.artifact === id;
+    return answer.citations?.some(citation =>
+      citation.projectId === demo.projectId || citation.publicUrl === demo.url ||
+      citation.title?.toLowerCase() === demo.title.toLowerCase()
+    );
+  });
+  if (demos.length) {
     const links = element('div', 'artifact-links');
-    links.append(sourceLink(demo.url, demo.label));
+    for (const [, demo] of demos) {
+      if (demo.tryUrl) links.append(sourceLink(demo.tryUrl, `Try ${demo.title}`));
+      links.append(sourceLink(demo.url, demo.label));
+    }
     article.append(links);
+  }
+  const projects = projectResources.filter(project => answer.reportProjectId === project.id ||
+    (!answer.artifact && answer.citations?.some(citation =>
+      citation.projectId ? citation.projectId === project.id : citation.title === project.title
+    )));
+  for (const project of projects) {
+    if (project.report) appendProjectReport(article, answer, project);
+    else if (answer.reportProjectId === project.id) {
+      const links = element('div', 'artifact-links');
+      links.append(project.repository ? sourceLink(project.repository, 'Open repository') : sourceLink(project.page, 'Open project summary'));
+      article.append(links);
+    }
   }
   if (answer.interrupted) {
     article.append(element('p', 'reply-note', 'Reply interrupted. You can send the question again.'));
@@ -315,19 +387,39 @@ async function submitQuestion(question) {
   const memory=buildConversationMemory();
   const user={id:nextMessageId(),role:'user',content:question};
   const assistant={id:nextMessageId(),role:'assistant',content:'',citations:[],projectsUsed:[],followUps:[],isStreaming:true};
-  const artifact = requestedArtifact(question, memory.memoryState?.recentSources?.[0]?.title);
-  if (artifact) {
+  const lastAnswer = state.messages.at(-1);
+  const recentSources = lastAnswer?.memoryState?.recentSources ?? lastAnswer?.projectsUsed ?? [];
+  const titles = [...new Set(recentSources.map(source => source.title))];
+  const artifact = requestedArtifact(question, titles.length === 1 ? titles[0] : undefined, {
+    question: state.messages.at(-2)?.content,
+    answer: lastAnswer?.content
+  });
+  const reportProject = artifact ? undefined : projectForReportRequest(question, titles);
+  if (artifact || reportProject) {
     const demo = portfolioDemos[artifact];
-    Object.assign(assistant, recruiterReplies[artifact], {artifact, isStreaming:false});
+    if (reportProject) {
+      assistant.artifact = 'report';
+      assistant.reportProjectId = reportProject.id;
+      assistant.content = reportProject.report
+        ? `Here’s the published report for ${reportProject.title}.`
+        : `There’s no standalone public report for ${reportProject.title}. You can ${reportProject.repository ? 'visit the repository' : 'read the project summary'} below.`;
+      assistant.isStreaming = false;
+      assistant.memoryState = {
+        activeTopic:'projects', lastIntent:'project-specific', askedEntities:memory.memoryState?.askedEntities || [],
+        recentSources:[{title:reportProject.title,sourceType:'project'}]
+      };
+    } else {
+      Object.assign(assistant, recruiterReplies[artifact], {artifact, isStreaming:false});
+    }
     if (artifact === 'projects') {
       assistant.memoryState = {
         activeTopic:'projects', lastIntent:'project-list', askedEntities:memory.memoryState?.askedEntities || [],
         recentSources:[{title:'Chanel Europe Analytics Pipeline',sourceType:'case-study'},{title:'Zeit',sourceType:'project'},{title:'Tomorrow You',sourceType:'project'}]
       };
-    } else if (demo) {
+    } else if (demo || artifact === 'demos') {
       assistant.memoryState = {
-        activeTopic:'projects', lastIntent:'project-specific', askedEntities:memory.memoryState?.askedEntities || [],
-        recentSources:[{title:demo.title,sourceType:'project'}]
+        activeTopic:'projects', lastIntent:demo ? 'project-specific' : 'project-list', askedEntities:memory.memoryState?.askedEntities || [],
+        recentSources:(demo ? [demo] : Object.values(portfolioDemos)).map(({title}) => ({title,sourceType:'project'}))
       };
     }
     state.messages.push(user,assistant);
