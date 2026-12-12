@@ -466,6 +466,25 @@ test("interview response can cite internship and experience evidence", async () 
   await app.close();
 });
 
+test("a named Career CRM question uses the public project evidence", async () => {
+  const app = buildApp({ useMockResponses: true });
+  try {
+    const response = await app.inject({
+      method: "POST",
+      url: "/v1/interview/respond",
+      payload: {question: "How does Career CRM prioritize follow-ups?"}
+    });
+    assert.equal(response.statusCode, 200);
+    const {answer, citations, retrieval} = response.json();
+    assert.match(answer, /Career CRM/i);
+    assert.equal(citations[0]?.publicUrl, "/work/#career-crm");
+    assert.ok(retrieval.results.length > 0);
+    assert.ok(retrieval.results.every(({title}: {title: string}) => title === "Career CRM"));
+  } finally {
+    await app.close();
+  }
+});
+
 test("Zeit questions about a task that cannot fit retrieve scheduling evidence", async () => {
   const app = buildApp({ useMockResponses: true });
   try {

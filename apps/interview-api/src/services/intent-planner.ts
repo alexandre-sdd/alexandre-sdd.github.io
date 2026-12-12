@@ -311,6 +311,7 @@ export function classifyIntent(
   }
 
   // 9. Project patterns (specific or list, but not broad inventory)
+  if (/\bcareer crm\b/.test(lowerQ)) return "project-specific";
   if (/\b(project|projects|portfolio|case stud|work sample|demo|built|build)\b/.test(lowerQ)) {
     if (/\b(list|what|which|have you|tell me about)\b/.test(lowerQ)) {
       return "project-list";

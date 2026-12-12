@@ -315,6 +315,10 @@ function displayEvidenceForAnswer(answer: string, evidence: RetrievalMatch[], in
 }
 
 function questionEvidenceFilter(question: string, plan: PlannedInterviewTurn): ((chunk: CorpusChunk) => boolean) | undefined {
+  if (/\bcareer crm\b/i.test(question) && !/\b(compare|comparison|versus|vs|difference|differ)\b/i.test(question)) {
+    return (chunk) => chunk.projectId === "career-crm";
+  }
+
   if (/\btomorrow(?:['’]?s)?[\s-]+you\b/i.test(question) && /\b(demo|try|link|online)\b/i.test(question)) {
     return (chunk) => chunk.projectId === "tomorrow-you" && chunk.keywords.includes("interview-first walkthrough");
   }
