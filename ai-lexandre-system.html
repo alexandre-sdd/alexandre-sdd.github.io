@@ -19,6 +19,33 @@
   <link rel="preload" href="/assets/fonts/plex-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/base.css" />
   <link rel="stylesheet" href="./styles.css" />
+  <style>
+    #architecture { scroll-margin-top: 24px }
+    .turn-flow { margin: 0 0 36px; color: var(--accent) }
+    .turn-flow ol { display: grid; grid-template-columns: repeat(5, 1fr); gap: 32px; margin: 0; padding: 0; list-style: none }
+    .turn-flow ol > li { margin: 0; position: relative; padding: 18px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; font-size: .94rem; line-height: 1.45; color: var(--muted) }
+    .turn-flow li:first-child, .turn-flow li:last-child { background: var(--quiet) }
+    .turn-flow strong { display: block; font-size: 1.05rem; color: var(--ink); margin-bottom: 6px; font-weight: 600 }
+    .turn-flow li + li::before, .turn-flow figcaption::before {
+      content: ""; position: absolute; width: 20px; height: 12px; background: var(--accent);
+      clip-path: polygon(0 43%, 82% 43%, 60% 9%, 67% 0, 100% 50%, 67% 100%, 60% 91%, 82% 57%, 0 57%);
+    }
+    .turn-flow li + li::before { left: -27px; top: calc(50% - 6px) }
+    .turn-flow figcaption { position: relative; margin: 0 9%; padding-top: 20px; text-align: center; font-size: .94rem; line-height: 1.4 }
+    .turn-flow figcaption::after { content: ""; position: absolute; inset: 0 0 50%; border: solid currentColor; border-width: 0 1.5px 1.5px; border-radius: 0 0 8px 8px }
+    .turn-flow figcaption::before { left: -9px; top: 4px; transform: rotate(-90deg) }
+    .turn-flow span { position: relative; z-index: 1; padding: 0 12px; background: var(--paper); bottom: 10px }
+    @media (max-width: 960px) {
+      .turn-flow ol { grid-template-columns: 1fr; gap: 26px }
+      .turn-flow ol > li { padding: 10px 14px }
+      .turn-flow strong { margin: 0 }
+      .turn-flow li + li::before { left: 17px; top: -20px; transform: rotate(90deg) }
+      .turn-flow figcaption { text-align: left; margin: 12px 0 0; padding: 0 0 0 32px }
+      .turn-flow figcaption::after { display: none }
+      .turn-flow figcaption::before { left: 0; transform: rotate(180deg) }
+      .turn-flow span { padding: 0; bottom: 0 }
+    }
+  </style>
 </head>
 <body class="case-page system-page">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -55,11 +82,22 @@
         </div>
       </section>
 
-      <section class="section">
+      <section class="section" id="architecture">
         <div class="section-header">
           <h2>Architecture</h2>
-          <p>The system separates the static portfolio from the interview runtime. V2 adds a routing layer between the request and retrieval so intent drives source-type selection before any evidence is scored.</p>
+          <p>When someone asks why CHANEL needed two anomaly detectors, the API identifies the project and retrieves the relevant passages before the model writes an answer.</p>
         </div>
+
+        <figure class="turn-flow" aria-label="How AI-lexandre answers a question">
+          <ol role="list">
+            <li><strong>GitHub Pages</strong>The browser sends the question, chat history and saved context.</li>
+            <li><strong>Fastify on Railway</strong>The planner identifies the topic and decides which sources to search.</li>
+            <li><strong>Local retrieval</strong>The API ranks passages from the portfolio and selects evidence.</li>
+            <li><strong>OpenAI Responses</strong>The model drafts an answer using the evidence and instructions.</li>
+            <li><strong>Answer in chat</strong>The API filters citations and returns the answer, sources and updated context.</li>
+          </ol>
+          <figcaption><span>For follow-ups, the browser sends the active topic and recent sources back to the API.</span></figcaption>
+        </figure>
 
         <div class="system-map" aria-label="AI-lexandre system architecture map">
           <article class="system-node">
