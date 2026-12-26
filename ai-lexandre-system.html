@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="description" content="AI-lexandre V2 system architecture: intent planner, retrieval policy, structured memory, and how the V2 routing layer fixed V1's source-type failures." />
+  <meta name="description" content="Follow a recruiter’s question through AI-lexandre, from portfolio search and ranking to a streamed answer with source links." />
   <meta property="og:type" content="article" />
   <meta property="og:title" content="AI-lexandre System Architecture" />
-  <meta property="og:description" content="How the interview assistant works across GitHub Pages, Fastify, retrieval, OpenAI, and source-backed citations." />
+  <meta property="og:description" content="Follow a recruiter’s question through AI-lexandre, from portfolio search and ranking to a streamed answer with source links." />
   <meta property="og:url" content="https://alexandre-sdd.github.io/ai-lexandre-system.html" />
   <meta property="og:image" content="https://alexandre-sdd.github.io/assets/og/og-image.png" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="AI-lexandre System Architecture" />
-  <meta name="twitter:description" content="How the interview assistant works across GitHub Pages, Fastify, retrieval, OpenAI, and source-backed citations." />
+  <meta name="twitter:description" content="Follow a recruiter’s question through AI-lexandre, from portfolio search and ranking to a streamed answer with source links." />
   <meta name="twitter:image" content="https://alexandre-sdd.github.io/assets/og/og-image.png" />
   <link rel="canonical" href="https://alexandre-sdd.github.io/ai-lexandre-system.html" />
   <title>AI-lexandre System Architecture</title>
@@ -20,6 +20,17 @@
   <link rel="stylesheet" href="/base.css" />
   <link rel="stylesheet" href="./styles.css" />
   <style>
+    .system-hero p {margin-top:14px}
+    .system-page .turn-flow ol {grid-template-columns:repeat(5,minmax(0,1fr))}
+    .turn-flow li {overflow-wrap:anywhere}
+    .trace {display:grid;grid-template-columns:1fr 1.15fr;gap:32px;align-items:start}
+    .trace table {width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+    .trace th,.trace td {padding:9px 10px;text-align:left;border-bottom:1px solid var(--line)}
+    .trace tr > :last-child {text-align:right}
+    .trace tbody tr:last-child {background:var(--quiet)}
+    .trace p + p,.case-block p + p {margin-top:12px}
+    .trace h3 {margin-bottom:8px}
+    .system-page .project-details {border-top:1px solid var(--line);padding-top:10px}
     #architecture { scroll-margin-top: 24px }
     .turn-flow { margin: 0 0 36px; color: var(--accent) }
     .turn-flow ol { display: grid; grid-template-columns: repeat(5, 1fr); gap: 32px; margin: 0; padding: 0; list-style: none }
@@ -36,7 +47,8 @@
     .turn-flow figcaption::before { left: -9px; top: 4px; transform: rotate(-90deg) }
     .turn-flow span { position: relative; z-index: 1; padding: 0 12px; background: var(--paper); bottom: 10px }
     @media (max-width: 960px) {
-      .turn-flow ol { grid-template-columns: 1fr; gap: 26px }
+      .trace {grid-template-columns:1fr;gap:22px}
+      .system-page .turn-flow ol { grid-template-columns: 1fr; gap: 26px }
       .turn-flow ol > li { padding: 10px 14px }
       .turn-flow strong { margin: 0 }
       .turn-flow li + li::before { left: 17px; top: -20px; transform: rotate(90deg) }
@@ -57,298 +69,83 @@
       </div>
       <nav class="site-nav" aria-label="Primary">
         <a href="/work/">Browse my work</a>
-        <a href="./interview/">Try AI-lexandre</a>
         <a href="https://github.com/alexandre-sdd/alexandre-sdd.github.io" target="_blank" rel="noreferrer">Code</a>
-      <a href="/" data-interview-return>Back to interview</a>
+        <a href="/" data-interview-return>Try the interview</a>
       </nav>
     </header>
 
     <main id="main">
       <section class="case-hero system-hero">
-        <div>
-          <h1>AI-lexandre</h1>
-          <p class="meta">Recruiter-facing interview assistant over my portfolio evidence.</p>
-          <p class="case-summary">AI-lexandre is a production-style RAG system: a static GitHub Pages frontend, a Railway-hosted Fastify API, a generated local evidence corpus, and a structured routing layer that classifies interview intent before retrieval. V2 replaced V1&rsquo;s ad-hoc intent branches with an explicit planner, retrieval policy, structured memory, and answer policy so each response uses the right source types and chips reflect the actual answer.</p>
-          <div class="case-top-links artifacts-row" aria-label="AI-lexandre links">
-            <a class="artifact-link" href="./interview/">
-              <span class="artifact-icon" aria-hidden="true">Demo</span>
-              <span>Interview</span>
-            </a>
-            <a class="artifact-link" href="https://github.com/alexandre-sdd/alexandre-sdd.github.io" target="_blank" rel="noreferrer">
-              <span class="artifact-icon" aria-hidden="true">&lt;/&gt;</span>
-              <span>Code</span>
-            </a>
-          </div>
-        </div>
+        <h1>How this interview works</h1>
+        <p class="case-summary">I built AI-lexandre so recruiters can ask about my experience, probe a technical decision and check the answer against my published work.</p>
+        <p class="case-summary">I used retrieval-augmented generation (RAG). My TypeScript API decides which passages to send to the language model. The model turns that evidence into a conversational answer.</p>
       </section>
 
       <section class="section" id="architecture">
         <div class="section-header">
-          <h2>Architecture</h2>
-          <p>When someone asks why CHANEL needed two anomaly detectors, the API identifies the project and retrieves the relevant passages before the model writes an answer.</p>
+          <h2>The whole loop</h2>
+          <p>“Why did CHANEL need two anomaly detectors?”</p>
         </div>
-
-        <figure class="turn-flow" aria-label="How AI-lexandre answers a question">
+        <figure class="turn-flow" aria-label="How AI-lexandre handles a live interview question">
           <ol role="list">
-            <li><strong>GitHub Pages</strong>The browser sends the question, chat history and saved context.</li>
-            <li><strong>Fastify on Railway</strong>The planner identifies the topic and decides which sources to search.</li>
-            <li><strong>Local retrieval</strong>The API ranks passages from the portfolio and selects evidence.</li>
-            <li><strong>OpenAI Responses</strong>The model drafts an answer using the evidence and instructions.</li>
-            <li><strong>Answer in chat</strong>The API filters citations and returns the answer, sources and updated context.</li>
+            <li><strong>Ask</strong>The JavaScript client on GitHub Pages sends your question, selected role and recent context.</li>
+            <li><strong>Route</strong>The Fastify API on Railway recognizes CHANEL as an employer and routes the question to work experience.</li>
+            <li><strong>Retrieve</strong>The API ranks passages from my work history and case studies, then selects a shortlist.</li>
+            <li><strong>Generate</strong>OpenAI drafts a reply from the question and evidence. The API streams the text as it arrives.</li>
+            <li><strong>Show sources</strong>The API matches the reply to retrieved sources and returns links and updated context.</li>
           </ol>
-          <figcaption><span>For follow-ups, the browser sends the active topic and recent sources back to the API.</span></figcaption>
+          <figcaption><span>Ask “How did the categorical detector work?” and the browser sends the topic and recent sources back.</span></figcaption>
         </figure>
-
-        <div class="system-map" aria-label="AI-lexandre system architecture map">
-          <article class="system-node">
-            <span class="system-node-label">Static Client</span>
-            <h3>GitHub Pages</h3>
-            <p><code>interview/index.html</code>, <code>app.js</code>, and <code>config.js</code> render the chat UI, role presets, streaming tokens, sources, follow-up chips, and now persist the structured <code>MemoryState</code> between turns.</p>
-          </article>
-          <article class="system-node">
-            <span class="system-node-label">API</span>
-            <h3>Fastify on Railway</h3>
-            <p><code>apps/interview-api</code> exposes health, config, evidence search, full response, and streaming response endpoints. V2 adds <code>memoryState</code> to both the request and response schemas.</p>
-          </article>
-          <article class="system-node">
-            <span class="system-node-label">Routing (V2)</span>
-            <h3>Intent Planner + Policy</h3>
-            <p><code>intent-planner.ts</code> classifies the question into a typed intent, extracts named entities, and derives source-type filters before any retrieval runs. <code>retrieval-policy.ts</code> converts the plan into evidence ordering rules and <code>answer-policy.ts</code> injects focused per-turn instructions into the model prompt.</p>
-          </article>
-          <article class="system-node">
-            <span class="system-node-label">Evidence</span>
-            <h3>Generated Corpus</h3>
-            <p><code>content.json</code> is converted into chunks from projects, case studies, internships, education, and skills. V2 applies source-type pre-filtering so school questions only score education chunks and experience questions only score experience chunks.</p>
-          </article>
-          <article class="system-node">
-            <span class="system-node-label">Model</span>
-            <h3>OpenAI Responses</h3>
-            <p>The API sends the selected evidence blocks, role preset, question, history, and a short per-turn answer guidance block derived from the plan intent.</p>
-          </article>
-        </div>
       </section>
 
-      <section class="case-grid case-standalone-grid" aria-label="System flow overview">
-        <article class="case-block">
-          <h2>V2 Request Flow</h2>
-          <ol class="system-steps">
-            <li>The client sends the question, history, and the <code>MemoryState</code> from the previous turn.</li>
-            <li><code>planInterviewTurn()</code> classifies intent, extracts entity names, and derives source-type filters and a targeted retrieval query.</li>
-            <li><code>buildRetrievalPolicy(plan)</code> converts the plan into retrieval options (topK, maxPerSource, sourceTypes) and a <code>refine()</code> function for post-scoring ordering.</li>
-            <li><code>retrieveEvidence()</code> scores only the candidate chunks allowed by <code>sourceTypes</code>. <code>policy.refine()</code> applies section ordering, entity boosting, and freshness filtering.</li>
-            <li>The answer is generated with focused per-intent instructions appended to the user prompt. <code>chipSourceTypeFilter()</code> hard-gates which source types can appear as citations.</li>
-            <li>The response includes the answer, citations, follow-ups, retrieval trace, and a new <code>MemoryState</code> for the client to persist.</li>
-          </ol>
-        </article>
-
-        <article class="case-block">
-          <h2>Evidence Flow</h2>
-          <ol class="system-steps">
-            <li><code>content.json</code> is the source of truth for all public portfolio evidence.</li>
-            <li><code>packages/interview-core</code> builds a corpus with source type, title, section, citation label, URL, keywords, and role tags.</li>
-            <li>The intent planner emits a <code>sourceTypes</code> allowlist. Chunks outside it are excluded before scoring, so they cannot compete for topK slots at all.</li>
-            <li>After scoring, the retrieval policy&rsquo;s <code>refine()</code> step handles section preferences (coursework vs base education records), entity boosting (CHANEL first for CHANEL questions), and source freshness (exclude recently cited sources when &ldquo;other/different&rdquo; is asked).</li>
-            <li>Chip display is filtered twice: once by answer-text reference matching, then by the answer policy type allowlist. Education-schools answers cannot show project chips even if retrieval returned them.</li>
-          </ol>
-        </article>
-      </section>
-
-      <section class="section">
+      <section class="section" id="retrieval">
         <div class="section-header">
-          <h2>V1 vs V2</h2>
-          <p>V1 accumulated intent detection as inline functions that could not see each other&rsquo;s outputs. This caused predictable routing failures. V2 replaces those branches with an explicit planner that runs once per turn.</p>
+          <h2>How retrieval picks evidence</h2>
+          <p>At build time, I turn the same <a href="https://github.com/alexandre-sdd/alexandre-sdd.github.io/blob/main/content.json">portfolio data</a> that powers the site into short passages. Each carries its source, section, keywords and link. Here’s how the API searches them for the CHANEL question.</p>
         </div>
-
-        <div class="system-test-table-wrap" tabindex="0" role="region" aria-label="API contract table, horizontally scrollable">
-          <table class="system-test-table">
-            <thead>
-              <tr>
-                <th scope="col">Failure in V1</th>
-                <th scope="col">V1 behavior</th>
-                <th scope="col">V2 fix</th>
-              </tr>
-            </thead>
+        <figure class="turn-flow" aria-label="Selecting passages for the CHANEL question">
+          <ol role="list">
+            <li><strong>Expand the query</strong>The planner adds related names such as CRAFT, CHANEL’s anomaly detection system.</li>
+            <li><strong>Filter sources</strong>Only experience records and case studies qualify here. A course on anomaly detection can’t take a slot.</li>
+            <li><strong>Score matches</strong>A matching term earns 6 points in a title, 4 in a section name, 3 in keywords and 2 in the text.</li>
+            <li><strong>Limit repeats</strong>After topic and role adjustments, the API takes up to six passages here, at most two per source.</li>
+            <li><strong>Prioritize CHANEL</strong>The API moves CHANEL passages to the front so the model sees the named employer first.</li>
+          </ol>
+        </figure>
+        <div class="section-header">
+          <h2>Why the third result matters</h2>
+          <p>I ran the question through the API in mock mode with the AI Engineer role. These are the first three of six results. Scores reflect word matches and ranking bonuses. They don’t measure confidence.</p>
+        </div>
+        <div class="trace">
+          <table aria-label="Top three CHANEL retrieval results">
+            <thead><tr><th scope="col">Source</th><th scope="col">Section</th><th scope="col">Score</th></tr></thead>
             <tbody>
-              <tr>
-                <td>School questions retrieved projects</td>
-                <td>&ldquo;What schools did you go to&rdquo; returned LinkedIn Note Copilot as the top result because all source types competed equally.</td>
-                <td><code>education-schools</code> intent sets <code>sourceTypes: [&quot;education&quot;]</code>. Only education chunks are scored.</td>
-              </tr>
-              <tr>
-                <td>Entity follow-ups had no routing</td>
-                <td>&ldquo;What about Columbia and CentraleSupelec?&rdquo; contained no explicit school keywords so it fell through to general retrieval and returned project evidence.</td>
-                <td>Entity extraction detects Columbia and CentraleSupelec as school entities and forces <code>education-schools</code> routing without needing keyword hints.</td>
-              </tr>
-              <tr>
-                <td>Work questions returned education chips</td>
-                <td>&ldquo;Do you have any work experience&rdquo; could return education alongside experience because the chip filter ran after the fact.</td>
-                <td><code>experience-list</code> intent sets <code>sourceTypes: [&quot;experience&quot;, &quot;case-study&quot;]</code>. Education is excluded before scoring.</td>
-              </tr>
-              <tr>
-                <td>Named experience had no direct routing</td>
-                <td>&ldquo;When were you at CHANEL?&rdquo; retrieved any analytics evidence because CHANEL was not treated as an entity with its own routing path.</td>
-                <td>CHANEL is a registered entity. <code>experience-specific</code> intent boosts CHANEL chunks to the front of results and includes date evidence from the experience highlight chunk.</td>
-              </tr>
-              <tr>
-                <td>Follow-ups lost topic context</td>
-                <td>&ldquo;What else&rdquo; after a work discussion could trigger fresh retrieval with no memory of the active topic, returning unrelated project evidence.</td>
-                <td>Every response returns a typed <code>MemoryState</code> with <code>activeTopic</code>. The planner inherits it on the next turn so &ldquo;what else&rdquo; stays in the experience topic.</td>
-              </tr>
-              <tr>
-                <td>&ldquo;Other&rdquo; questions repeated the same source</td>
-                <td>&ldquo;What other experiences&rdquo; had no mechanism to exclude the most recently cited source.</td>
-                <td>The planner parses <code>excludeSources</code> from memory and the retrieval policy filters them before scoring. Recently assistant-cited sources are also excluded via the <code>refineExcludeRecentAssistantMentions</code> step.</td>
-              </tr>
-              <tr>
-                <td>Education chips appeared on experience answers</td>
-                <td>Source chips were filtered by answer-text reference matching alone, which could include education sources that appeared adjacent to work evidence.</td>
-                <td>Phase 5 <code>chipSourceTypeFilter()</code> applies the answer policy as a hard gate. Experience answers cannot show education chips unless they are explicitly cited in the answer text.</td>
-              </tr>
+              <tr><td>Experience</td><td>Experience highlights</td><td>74</td></tr>
+              <tr><td>Experience</td><td>Failures and lessons</td><td>69</td></tr>
+              <tr><td>Case study</td><td>Approach and results</td><td>51</td></tr>
             </tbody>
           </table>
-        </div>
-      </section>
-
-      <section class="section">
-        <div class="section-header">
-          <h2>Routing Layer Design</h2>
-          <p>The V2 routing layer is three modules in sequence. Each module is pure, independently testable, and has no I/O.</p>
-        </div>
-
-        <div class="system-contract-grid">
-          <article class="case-block">
-            <h2>Intent Planner</h2>
-            <ul>
-              <li>Classifies the question into one of twelve typed intents: <code>education-schools</code>, <code>education-coursework</code>, <code>experience-list</code>, <code>experience-specific</code>, <code>project-list</code>, <code>project-specific</code>, <code>role-fit</code>, <code>technical-depth</code>, <code>behavioral</code>, <code>follow-up</code>, <code>inventory</code>, <code>general</code>.</li>
-              <li>Extracts named entities (Columbia, CentraleSupelec, CHANEL, SIGMA, CUIMC, Nantes) from the question. School entities trigger education routing; experience entities trigger experience routing.</li>
-              <li>Derives <code>sourceTypes</code>, <code>excludeSources</code>, <code>recentSourceTitles</code>, <code>topic</code>, <code>retrievalQuery</code>, and <code>answerPolicy</code> from a single pass over the question, history, and memory state.</li>
-              <li>Uses question-only entities for routing to prevent history contamination. History entities augment the retrieval query but do not override the current question&rsquo;s intent.</li>
-            </ul>
-          </article>
-
-          <article class="case-block">
-            <h2>Retrieval Policy</h2>
-            <ul>
-              <li>Translates the plan into concrete retrieval options: topK, maxPerSource, and the sourceTypes pre-filter. List intents (experience-list, project-list) use topK&nbsp;10 with maxPerSource&nbsp;1 for diversity; inventory uses topK&nbsp;14; role-fit uses topK&nbsp;18.</li>
-              <li>Applies post-scoring refinement: <code>refineEducationSchools</code> puts base school records before coursework; <code>refineEducationCoursework</code> puts coursework first, CentraleSupelec coursework first when that entity is present; <code>refineExperienceSpecific</code> moves named-entity chunks to the front; <code>refineRoleFit</code> orders experience before projects before education.</li>
-              <li>Healthcare questions override the sourceTypes restriction so evidence split across experience and case-study source types can compete together.</li>
-              <li>Optimization follow-ups use <code>refineOptimizationTechnical</code> to exclude the most-recently-cited source and surface fresh project evidence.</li>
-            </ul>
-          </article>
-
-          <article class="case-block">
-            <h2>Answer Policy</h2>
-            <ul>
-              <li><code>buildAnswerPolicyGuidance(plan)</code> produces a focused constraint block injected into the OpenAI user prompt each turn. Education-schools answers are told to stay on school names and dates; experience-specific answers are told to lead with the named entity and include the date range; role-fit answers are told to lead with work evidence before coursework.</li>
-              <li><code>chipSourceTypeFilter(plan)</code> returns the allowed source types for citation chips based on the answer policy. Education-schools and education-coursework answers cannot show project or case-study chips. Experience answers cannot show education chips unless the answer explicitly cites them.</li>
-              <li>Returns an empty string for intents where the static system prompt is sufficient (general, technical-depth, behavioral), so the prompt stays compact on most turns.</li>
-            </ul>
-          </article>
-
-          <article class="case-block">
-            <h2>Structured Memory</h2>
-            <ul>
-              <li>Every response returns a typed <code>MemoryState</code>: <code>activeTopic</code>, <code>recentSources</code>, <code>askedEntities</code>, and <code>lastIntent</code>. Clients persist it and send it back on the next request.</li>
-              <li>The planner uses <code>memoryState.activeTopic</code> directly for follow-up intent resolution instead of parsing it from the compact memory string. <code>recentSources</code> replaces the string-parsed source title list.</li>
-              <li>The old plain-string <code>conversationSummary</code> field is still accepted for backward compatibility. When only that is present, the planner falls back to keyword parsing.</li>
-            </ul>
+          <article>
+            <h3>What the answer should explain</h3>
+            <p>The highest score goes to my work history. The <a href="./case-study-chanel.html">CHANEL case study</a> adds the distinction that answers the question.</p>
+            <p>One detector flagged unusual amounts given the accounting context. The other flagged rare combinations of categories. An ordinary amount can still appear under an unexpected pair of categories, so the first check alone could miss it.</p>
           </article>
         </div>
       </section>
 
-      <section class="section">
-        <div class="section-header">
-          <h2>Runtime Contracts</h2>
-          <p>The behavior is encoded as contracts between the client, routing layer, retrieval package, and deployment environment.</p>
-        </div>
-
-        <div class="system-contract-grid">
-          <article class="case-block">
-            <h2>Frontend</h2>
-            <ul>
-              <li>Reads the deployed API base URL from <code>interview/config.js</code>.</li>
-              <li>Maintains local chat state and selected role.</li>
-              <li>Parses NDJSON stream events: <code>meta</code>, <code>token</code>, <code>done</code>, and <code>error</code>.</li>
-              <li>Persists the <code>memoryState</code> from each response and sends it back on the next request for accurate follow-up topic tracking.</li>
-            </ul>
-          </article>
-
-          <article class="case-block">
-            <h2>API</h2>
-            <ul>
-              <li>Uses Zod schemas to validate requests, including the optional structured <code>memoryState</code> field.</li>
-              <li>Runs the intent planner, retrieval policy, retrieval, and answer policy in sequence before generation.</li>
-              <li>Streams through the OpenAI Responses API when available.</li>
-              <li>Falls back to deterministic grounded answers if provider generation fails before tokens are emitted.</li>
-            </ul>
-          </article>
-
-          <article class="case-block">
-            <h2>Retrieval</h2>
-            <ul>
-              <li>Applies a source-type pre-filter from the planner before any chunk is scored, preventing out-of-category evidence from competing.</li>
-              <li>Lexical scoring applies intent-specific boosts: direct education matches, healthcare domain matches, experience intent signals, and role keyword overlap.</li>
-              <li>Post-scoring refinement handles section ordering, entity boosting, freshness, and assistant-mention exclusion.</li>
-              <li>Diversifies results for list, inventory, and healthcare-domain questions through maxPerSource&nbsp;1 and larger topK.</li>
-            </ul>
-          </article>
-
-          <article class="case-block">
-            <h2>Deployment</h2>
-            <ul>
-              <li>GitHub Pages serves the portfolio and interview client.</li>
-              <li>Railway runs the Fastify API with <code>OPENAI_API_KEY</code>, <code>OPENAI_MODEL</code>, and <code>CORS_ORIGIN</code>.</li>
-              <li><code>MOCK_INTERVIEW_RESPONSES</code> supports local deterministic mode used by the test suite.</li>
-              <li>The generated corpus is refreshed during the build path when <code>content.json</code> changes.</li>
-            </ul>
-          </article>
-        </div>
+      <section class="section case-block">
+        <h2>Why I chose word matching</h2>
+        <p class="case-summary">My portfolio is small and full of specific names. I can inspect which terms earned points and test why a passage won without running a vector database. The tradeoff is that a paraphrase can miss relevant work if it shares too few words with the source.</p>
+        <p class="case-summary">Source links help you check the reply. The API can fall back to a retrieved source when it finds no direct match. It doesn’t verify individual claims. For example, the public material describes the detectors but leaves out the production cutoff for amounts.</p>
+        <p><a href="https://github.com/alexandre-sdd/alexandre-sdd.github.io/blob/main/apps/interview-api/src/services/intent-planner.ts">Intent planner</a> · <a href="https://github.com/alexandre-sdd/alexandre-sdd.github.io/blob/main/packages/interview-core/src/retrieval.ts">Scoring code</a> · <a href="https://github.com/alexandre-sdd/alexandre-sdd.github.io/blob/main/apps/interview-api/src/services/interview-service.ts">Answer and citation logic</a></p>
       </section>
 
-      <section class="section">
-        <div class="section-header">
-          <h2>Architecture Judgment</h2>
-          <p>V1&rsquo;s risk was behavioral routing rather than infrastructure. V2 addressed that by making routing explicit and testable rather than by adding retrieval infrastructure.</p>
-        </div>
-
-        <div class="system-contract-grid">
-          <article class="case-block">
-            <h2>What V2 Changed</h2>
-            <ul>
-              <li>Replaced inline intent functions in <code>interview-service.ts</code> with a single <code>planInterviewTurn()</code> call that produces a typed plan. All downstream code reads the plan.</li>
-              <li>Replaced <code>refineEvidenceForFocus()</code> with <code>buildRetrievalPolicy()</code>, which owns both retrieval options and post-scoring ordering in one module.</li>
-              <li>Removed nine dead functions from the service layer after the policy absorbed their logic.</li>
-              <li>Added 114 passing tests across unit (planner, policy) and integration (full API scenario) levels.</li>
-            </ul>
-          </article>
-
-          <article class="case-block">
-            <h2>What Did Not Change</h2>
-            <ul>
-              <li>The deployment shape: static frontend plus a single Railway API is still the right size for this corpus.</li>
-              <li>The retrieval mechanism: lexical scoring with domain boosts is still sufficient for a curated portfolio corpus and is cheap to inspect and debug.</li>
-              <li><code>content.json</code> as the single source of truth for both the public portfolio pages and the interview evidence corpus.</li>
-              <li>The absence of a vector database. The structured source-type filter solves the routing failures without adding embedding infrastructure.</li>
-            </ul>
-          </article>
-
-          <article class="case-block">
-            <h2>Current Judgment</h2>
-            <ul>
-              <li>The system is now correctly sized at both layers: modest infrastructure and a routing layer that is explicit, testable, and easy to extend one intent at a time.</li>
-              <li>The main quality bar is still "does it answer like a natural interview while staying grounded," not "can it answer." The routing layer enforces the grounding constraint so the model can focus on wording.</li>
-              <li>The next meaningful improvement is not more routing rules but more evidence: richer per-experience interviewFacts, explicit date ranges surfaced as separate corpus chunks, and experienceType fields for routing analytics-specific and research-specific questions.</li>
-            </ul>
-          </article>
-        </div>
-      </section>
-
-      <section class="section">
+      <details class="section project-details">
+        <summary>Explore 19 interview test scenarios</summary>
         <div class="section-header">
           <h2>Functional Test Set</h2>
-          <p>These are end-to-end API scenarios run in deterministic mock mode. They test routing, source-type filtering, structured memory, and fallback answer structure. The V2 regression suite (bottom seven rows) directly covers the failures that motivated the rewrite.</p>
+          <p>These API tests use mock mode. They check routing, source selection and follow-up context. For example, a question about schools should return education sources even if a project mentions the same university. Live model accuracy needs separate evaluation.</p>
         </div>
-
         <div class="system-test-table-wrap" tabindex="0" role="region" aria-label="Functional test table, horizontally scrollable">
           <table class="system-test-table">
             <thead>
@@ -480,32 +277,7 @@
             </tbody>
           </table>
         </div>
-      </section>
-
-      <section class="case-grid case-grid-plain">
-        <article class="case-block">
-          <h2>Why This Structure</h2>
-          <ul>
-            <li>It keeps the public portfolio static and cheap to serve while the API evolves independently.</li>
-            <li>It makes interview answers auditable: every answer starts from structured local evidence and the routing decisions are logged in the retrieval trace.</li>
-            <li>The routing layer solves the source-selection problem without adding infrastructure. There is no vector database, no embedding pipeline, and no managed retrieval service.</li>
-            <li>Each module in the routing layer (planner, policy, memory) is a pure function with its own unit tests, so intent rules can be added or changed without touching the service layer.</li>
-          </ul>
-        </article>
-
-        <article class="case-block">
-          <h2>Files To Read</h2>
-          <ul>
-            <li><code>apps/interview-api/src/services/intent-planner.ts</code> for intent classification, entity extraction, and plan construction.</li>
-            <li><code>apps/interview-api/src/services/retrieval-policy.ts</code> for retrieval options and post-scoring evidence ordering.</li>
-            <li><code>apps/interview-api/src/services/answer-policy.ts</code> for per-intent prompt guidance and chip type filtering.</li>
-            <li><code>apps/interview-api/src/services/interview-service.ts</code> for the pipeline that connects planner, policy, retrieval, generation, and response assembly.</li>
-            <li><code>packages/interview-core/src/retrieval.ts</code> for evidence scoring, source-type pre-filtering, and domain-specific boosts.</li>
-            <li><code>packages/interview-core/src/entity-aliases.ts</code> for the named entity registry used by the planner.</li>
-            <li><code>interview/app.js</code> for the browser chat, streaming client, and memory state persistence.</li>
-          </ul>
-        </article>
-      </section>
+      </details>
     </main>
 
     <footer class="site-footer">
