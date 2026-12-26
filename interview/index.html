@@ -60,8 +60,10 @@
         <p>Your conversation is saved in this tab. Explore the work or try connecting again.</p>
         <a href="/work/">Browse my work</a><span aria-hidden="true"> · </span><button id="reconnect" class="text-button" type="button">Try again</button>
       </section>
-      <p class="welcome-message">Hi! What would you like to know about my work? You can ask me about a project, a decision I made, or what I’m looking for next.</p>
-      <div id="conversation" class="conversation" role="log" aria-label="Interview conversation" aria-live="off"></div>
+      <div id="thread-scroll" tabindex="0" role="region" aria-label="Message history">
+        <p class="welcome-message">Hi! What would you like to know about my work? You can ask me about a project, a decision I made, or what I’m looking for next.</p>
+        <div id="conversation" class="conversation" role="log" aria-label="Interview conversation" aria-live="off"></div>
+      </div>
       <div class="composer-dock">
         <form id="interview-form" class="composer" aria-label="Ask AI-lexandre">
           <label class="sr-only" id="question-label" for="question-input">Your question</label>

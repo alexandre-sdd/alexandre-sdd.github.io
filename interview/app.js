@@ -4,6 +4,12 @@ import { projectResources } from './project-resources.js';
 
 const MAX_HISTORY_MESSAGES = 8;
 const SUMMARY_SOURCE_LIMIT = 5;
+function showQuestion(id) {
+  const thread = $('thread-scroll');
+  thread.scrollTop += $(id).getBoundingClientRect().top - thread.getBoundingClientRect().top - 16;
+  els.interview.scrollIntoView({block:'nearest',behavior:'instant'});
+}
+
 const STORAGE_KEY = 'ai-lexandre-conversation-v1';
 const params = new URLSearchParams(location.search);
 const localRoles = [
@@ -24,7 +30,7 @@ function storeSession() {
   try {
     sessionStorage.setItem('ai-lexandre-return-url',location.pathname+location.search);
     state.details=[...els.conversation.querySelectorAll('details[id][open]')].map(el=>el.id);
-    sessionStorage.setItem(STORAGE_KEY,JSON.stringify({version:1,messages:state.messages,selectedRoleId:state.selectedRoleId,messageCounter:state.messageCounter,draft:els['question-input'].value,scrollY:window.scrollY,apiOverride:state.apiOverride,details:state.details}));
+    sessionStorage.setItem(STORAGE_KEY,JSON.stringify({version:1,messages:state.messages,selectedRoleId:state.selectedRoleId,messageCounter:state.messageCounter,draft:els['question-input'].value,scrollY:window.scrollY,threadTop:$('thread-scroll').scrollTop,apiOverride:state.apiOverride,details:state.details}));
   } catch { /* The interview still works with storage blocked or full. */ }
 }
 
@@ -36,6 +42,7 @@ function restoreSession() {
     state.selectedRoleId = saved.selectedRoleId || state.selectedRoleId;
     state.messageCounter = Number(saved.messageCounter) || state.messages.length;
     state.scrollY = Number(saved.scrollY) || 0;
+    state.threadTop = Number(saved.threadTop) || 0;
     state.details = Array.isArray(saved.details) ? saved.details : [];
     state.apiOverride = saved.apiOverride || '';
     els['question-input'].value = typeof saved.draft==='string' ? saved.draft : '';
@@ -426,7 +433,7 @@ async function submitQuestion(question) {
     state.undo=null;
     appendExchange(user,assistant);renderSuggestedReplies();renderControls();
     status('Answer ready.');els['question-input'].focus({preventScroll:true});
-    $(user.id).scrollIntoView({block:'start',behavior:'instant'});
+    showQuestion(user.id);
     storeSession();
     return;
   }
@@ -435,7 +442,7 @@ async function submitQuestion(question) {
   appendExchange(user,assistant);renderSuggestedReplies();renderControls();status('Answering…');storeSession();
   // One movement in direct response to submitting, never on later tokens.
   els['question-input'].focus({preventScroll:true});
-  $(user.id).scrollIntoView({block:'start',behavior:'instant'});
+  showQuestion(user.id);
   try {
     try {await streamQuestion(question,assistant,memory);}
     catch {
@@ -498,7 +505,7 @@ function bindEvents() {
   window.addEventListener('pagehide',storeSession);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)storeSession();});
   let savingScroll=false;
-  window.addEventListener('scroll',()=>{if(savingScroll)return;savingScroll=true;requestAnimationFrame(()=>{storeSession();savingScroll=false;});},{passive:true});
+  for (const target of [window, $('thread-scroll')]) target.addEventListener('scroll',()=>{if(savingScroll)return;savingScroll=true;requestAnimationFrame(()=>{storeSession();savingScroll=false;});},{passive:true});
 }
 
 function init() {
@@ -509,8 +516,8 @@ function init() {
   els['question-input'].disabled=false;els['composer-tools'].hidden=false;
   bindEvents();renderRoles();renderConversation();
   // Give restored text its final font metrics before restoring the reading position.
-  const restoreY=state.scrollY;
-  Promise.race([document.fonts.ready,new Promise(resolve=>setTimeout(resolve,800))]).then(()=>requestAnimationFrame(()=>window.scrollTo({top:restoreY,behavior:'instant'})));
+  const restoreY=state.scrollY, threadTop=state.threadTop || 0;
+  Promise.race([document.fonts.ready,new Promise(resolve=>setTimeout(resolve,800))]).then(()=>requestAnimationFrame(()=>{ $('thread-scroll').scrollTop=threadTop; window.scrollTo({top:restoreY,behavior:'instant'}); }));
   void reconnect();
 }
 
