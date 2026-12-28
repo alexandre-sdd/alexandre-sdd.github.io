@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {profileReply,interviewContext} from '../interview/interview-context.js';
+import {profileReply,interviewContext,modelQuestion} from '../interview/interview-context.js';
 import {conversationTurn} from '../interview/condorchito-chat.js';
 
 test('model scores match the published single-action matrix and never start playback',()=>{
@@ -47,4 +47,19 @@ test('career facts, ownership and outreach are scoped',()=>{
   assert.match(profileReply('Did you build the voice part yourself?', 'Tomorrow You').content,/ElevenLabs supplied/);
   assert.equal(profileReply('Did you build the voice part yourself?', 'CHANEL'),null);
   assert.ok(profileReply('Comment te contacter pour un entretien ?').contact);
+});
+
+test('mode takes precedence over calendar wording and never starts navigation',()=>{
+  const q='Is the booking demonstration on this page live right now?';
+  const after=conversationTurn('Why did it fail?',conversationTurn('Show me a failed Condorchito run'));
+  const local=conversationTurn(q,after,new Date(),true);
+  assert.match(local.content,/recording.*live/);
+  assert.equal(local.check,undefined);
+  assert.match(conversationTurn(q).content,/simulated/);
+});
+test('disclose AI and respect explicit length requests and API limits',()=>{
+  assert.match(profileReply('Is this a chatbot?').content,/AI.*mistakes/);
+  assert.match(modelQuestion('Which project would you pick?',{}),/just one/);
+  assert.equal(modelQuestion('Explain in detail',{}),'Explain in detail');
+  assert.equal(modelQuestion('a'.repeat(1999),{}).length,1999);
 });

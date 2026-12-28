@@ -1,4 +1,4 @@
-import {profileReply,interviewContext} from './interview-context.js';
+import {profileReply,interviewContext,modelQuestion} from './interview-context.js';
 import {liveView,runLive} from './live-review.js';
 import {weeksAhead} from './schedule.js';
 import {mountBob, addressedToBob, labLink} from './mini-bob.js';
@@ -382,7 +382,8 @@ function renderHandoff(article,answer){
     }
     if(!answer.proposal&&!answer.slot?.days?.length)button('Try Tuesday at 2 pm',()=>fillQuestion('Tuesday at 2 pm UTC'));
   }else if(answer.handoff==='about'){
-    button('Watch a missed time',()=>watchRun('time'));
+    if(privateReview)button('Check my calendars',()=>{if(!state.isStreaming&&!navigating)void submitQuestion('Check my calendars',{action:true})});
+    if(!answer.replay)button('Watch a missed time',()=>watchRun('time'));
     link('How I built it','/condorchito.html');
   }else{
     label.append(element('span','','Recorded run'));
@@ -581,7 +582,8 @@ async function submitQuestion(question, {action=false,week}={}) {
     storeSession();
     return;
   }
-  if(localRailway&&!window.confirm('Send this question and prior interview context to Railway for one potentially billable OpenAI reply? No automatic retry.\n\n'+question)){
+  const prompt=modelQuestion(question,memory);
+  if(localRailway&&!window.confirm('Send this question and prior interview context to Railway for one potentially billable OpenAI reply? No automatic retry.\n\n'+prompt)){
     els['question-input'].value=original;
     status('Question kept as a draft. Nothing sent.');
     storeSession();
@@ -592,11 +594,11 @@ async function submitQuestion(question, {action=false,week}={}) {
   appendExchange(user,assistant);renderSuggestedReplies();renderControls();status('Answering…');storeSession();
   focusReply(user);
   try {
-    try {await streamQuestion(question,assistant,memory);}
+    try {await streamQuestion(prompt,assistant,memory);}
     catch {
       if(localRailway)throw new Error('Railway stream interrupted. Automatic retry disabled.');
       status('Trying the standard response…');
-      const response=await fetch(`${state.apiBaseUrl}/v1/interview/respond`,{method:'POST',headers:{'Content-Type':'application/json'},body:requestBody(question,memory),signal:AbortSignal.timeout(90000)});
+      const response=await fetch(`${state.apiBaseUrl}/v1/interview/respond`,{method:'POST',headers:{'Content-Type':'application/json'},body:requestBody(prompt,memory),signal:AbortSignal.timeout(90000)});
       if(!response.ok)throw new Error('Interview unavailable');
       finishAnswer(assistant,await response.json());
     }

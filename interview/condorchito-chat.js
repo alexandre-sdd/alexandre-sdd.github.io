@@ -119,6 +119,9 @@ export function conversationTurn(input,prior,today=new Date(),live=false){
       return about('On five tasks with one action per turn, Holo 3.1 35B passed 3/5 with screenshots alone and 3/5 with numbered controls. The 4B went from 0/5 to 3/5 with numbers. Each setup ran once per task.');
     }
   }
+  if((context||agent||/booking demo/i.test(text))&&!/\b(?:private|personal|calendar)\b/i.test(text)&&/\b(?:live|recorded|recording|real time|running now)\b/i.test(text)&&!/^\s*(?:play|watch|show)\b/i.test(text)){
+    return about((replay?'That example is a recording. ':'')+(live?'On this Mac, choose “Check my calendars” to start a live check. Choose an open time to watch the local 4B fill a demo form up to review.':'The public demo plays recorded screenshots. Trying a different time uses a simulated calendar.'));
+  }
   if((context||/\b(?:booking|bookings|calendar|calendars|personal schedule|browser|appointment)\b/i.test(text))&&/\b(?:calendars?|personal schedule|bookings?|book something|book it|clicking confirm|click confirm|without asking|without permission|prevent.{0,12}confirm)\b/i.test(text)&&
     /^(?:what|how|why|can|could|does|do|is|will|would|who|are)\b/i.test(text)){
     if(live&&/unintended|protect/i.test(text))return about('Only requests for demo dates and available hours can reach the booking service. The browser blocks the request that would create an appointment. The chat has no calendar write endpoint.');
@@ -127,9 +130,6 @@ export function conversationTurn(input,prior,today=new Date(),live=false){
     }
     if(/personal schedule|my calendar/i.test(text))return about(live?'Only the Google and iCloud accounts synced on Alexandre’s Mac are checked for availability. The interview model receives no calendar results.':'No. This public page has no connection to personal calendars.');
     return about(live?'On this Mac, Condorchito checks free/busy on Alexandre’s synced Google and iCloud calendars when asked. It can’t read a visitor’s calendar or book anything.':'Visitors see saved runs and a demo calendar. This page can’t read personal calendars, send email or book anything.');
-  }
-  if((context||agent||/booking demo/i.test(text))&&/\b(?:live|recorded|recording|real time|running now)\b/i.test(text)&&!wantsPlayback){
-    return about((replay?'That example is a recording. ':'')+(live?'On this Mac, ask to check my calendars to start a live check. Choose an open time to watch the local 4B fill a demo form up to review.':'The public demo plays recorded screenshots. Trying a different time uses a simulated calendar.'));
   }
   if(replay==='time' && /^(?:why|why did (?:it|that|he) fail|what (?:happened|went wrong))$/i.test(text)){
     return about('The 10:30 slot was below the visible list. Holo 35B selected 10:00 instead of scrolling. My review check caught the wrong time before confirmation.');
