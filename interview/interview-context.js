@@ -77,7 +77,9 @@ export function interviewContext(messages,question,limit=8){
     focus=subject;
     if(focus){
       memoryState={activeTopic:'projects',lastIntent:'project-specific',recentSources:[{title:focus,sourceType:'project'}],askedEntities:[focus]};
+      const result=projectResources.find(p=>p.title===focus)?.result;
       summary.push('The visitor is returning to '+focus+'. Discuss that project only.');
+      if(result)summary.push('Published project result for '+focus+' — '+result.slice(0,800));
     }
   }
   return {history,memoryState,subject,focus,conversationSummary:summary.join(' ')};
@@ -93,7 +95,10 @@ export function modelQuestion(question,memory){
     preferences.push('Use plain language. Answer in at most 45 words, with no recap.');
   }
   if(/which (?:other )?project|one project|recommend a project/i.test(question))preferences.push('Name just one project.');
-  if(memory.focus)preferences.push('Stay with '+memory.focus+'.');
+  if(memory.focus){
+    const project=projectResources.find(p=>p.title===memory.focus);
+    if(project)preferences.push('Use only the evidence for '+project.title+'.');
+  }
   const prompt=question+'\n\n'+preferences.join(' ');
   return preferences.length&&prompt.length<=2000?prompt:question;
 }

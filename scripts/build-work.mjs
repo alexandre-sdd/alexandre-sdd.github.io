@@ -109,9 +109,9 @@ const html=`<!doctype html>
 `;
 fs.mkdirSync(path.join(root,'work'),{recursive:true});
 fs.writeFileSync(path.join(root,'work/index.html'),html);
-const projectResources = [...projects, ...content.caseStudies].map(({id, title, artifacts, page, learning}) => {
+const projectResources = [...projects, ...content.caseStudies].map(({id, title, artifacts, page, learning, result}) => {
  const projectPage = page ? url(page) : `/work/#${id}`;
- const resource = {id, title, page:projectPage, role:learning?.role};
+ const resource = {id, title, page:projectPage, role:learning?.role, result};
  if (artifacts?.code) resource.repository = url(artifacts.code);
  if (artifacts?.report) {
    const preview = `/assets/projects/previews/${id}-report.webp`;

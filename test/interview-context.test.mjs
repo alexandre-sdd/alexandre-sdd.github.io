@@ -70,7 +70,11 @@ test('ownership uses the explicit project when a reply omits its name',()=>{
   assert.match(profileReply(question,memory.subject).content,/ElevenLabs supplied/);
   const history=[{role:'assistant',content:'Start with AI-lexandre. Then Zeit.'},{role:'user',handoff:'live',content:'private'},{role:'assistant',handoff:'live',content:'private'}];
   const q='Back to the project you recommended — what did you personally build?';
-  const reply=profileReply(q,interviewContext(history,q).subject);
+  const context=interviewContext(history,q);
+  assert.match(context.conversationSummary,/Fastify/);
+  assert.doesNotMatch(context.conversationSummary,/FastAPI|private/);
+  assert.match(modelQuestion(q,context),/evidence for AI-lexandre/);
+  const reply=profileReply(q,context.subject);
   assert.match(reply.content,/AI-lexandre.*retrieval/);
   assert.equal(reply.projectsUsed[0].publicUrl,'/work/#ai-lexandre');
   assert.match(profileReply('When can you start?').content,/February 2027/);
