@@ -1604,3 +1604,24 @@ test("connection checks acknowledge delivery and preserve the active interview t
   assert.notEqual(technical.json().answer, result.answer);
   assert.ok(technical.json().retrieval.results.length > 0);
 });
+
+test('explicit portfolio scope is resolved against published chunks, including both comparison sources', async t => {
+  const app = buildApp({useMockResponses:true,requestLogging:false});
+  t.after(()=>app.close());
+  async function titles(question:string, recentSources:{title:string,sourceType:string}[]) {
+    const response = await app.inject({method:'POST',url:'/v1/interview/respond',payload:{
+      question,topK:3,roleId:'ai-engineer',memoryState:{
+        recentSources,activeTopic:'projects',lastIntent:'follow-up',askedEntities:[]
+      }
+    }});
+    assert.equal(response.statusCode,200);
+    return response.json().retrieval.results.map((r:{title:string})=>r.title) as string[];
+  }
+  const sources=[{title:'Tiffany & Co.',sourceType:'experience'}];
+  const experience=await titles('Could I refresh it? Focus on Tiffany & Co.',sources);
+  assert.ok(experience.length && experience.every(name=>name.includes('Tiffany')));
+  const compared=await titles('AI-lexandre and Tomorrow You',[{title:'AI-lexandre',sourceType:'project'},{title:'Tomorrow You',sourceType:'project'}]);
+  assert.deepEqual(new Set(compared),new Set(['AI-lexandre','Tomorrow You']));
+  assert.ok((await titles('How did Zeit work?',sources)).some(title=>title==='Zeit'));
+  assert.ok(!(await titles('Invented project',[{title:'Invented project',sourceType:'project'}])).includes('Invented project'));
+});

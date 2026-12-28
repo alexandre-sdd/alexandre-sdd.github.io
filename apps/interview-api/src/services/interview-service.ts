@@ -980,6 +980,37 @@ export function createInterviewService(config: AppConfig, llmService: LlmService
     const defaultTopK = policy.retrievalOptions.topK ?? config.retrievalTopK;
     const topK = params.topK ?? (plan.intent === "inventory" ? Math.max(defaultTopK, projectCount) : defaultTopK);
 
+    // Resolve the client's explicit topic against trusted corpus entries.
+    // Earlier memory alone cannot constrain a new question. A scope is only
+    // valid when every named source resolves and is present in this turn.
+    const scope = params.memoryState?.recentSources ?? [];
+    const named = scope.length > 0 && scope.length <= 2 && scope.every(source =>
+      source.title.length >= 3 && params.question.toLowerCase().includes(source.title.toLowerCase()));
+    if (named) {
+      const pools = scope.map(source => corpus.chunks.filter(chunk => {
+        if (source.title === "Profile") return chunk.id === "overview:availability";
+        if (source.sourceType === "experience") {
+          return chunk.sourceType === "experience" &&
+            (chunk.title === source.title || chunk.sourceId.startsWith(source.title + ",") ||
+             chunk.sourceId.startsWith(source.title + ":"));
+        }
+        return Boolean(chunk.projectId) && chunk.title === source.title;
+      }));
+      if (pools.every(pool => pool.length)) {
+        // Rank within each source and reserve at least one result per side
+        // of a comparison. Never treat a client-provided summary as a fact.
+        const ranked = pools.map(chunks => retrieveEvidence({ ...corpus, chunks }, params.question, {
+          topK, maxPerSource: topK, roleId: retrievalRoleId
+        }));
+        const evidence = ranked.flatMap(list => list.slice(0, 1));
+        const rest = ranked.flatMap(list => list.slice(1)).sort((a,b) => b.score - a.score);
+        if (evidence.length === pools.length) {
+          evidence.push(...rest.slice(0, Math.max(0, topK - evidence.length)));
+          return { role, topK, evidence, history, conversationSummary, plan };
+        }
+      }
+    }
+
     const evidenceFilter = questionEvidenceFilter(params.question, plan);
     const focusedChunks = evidenceFilter ? corpus.chunks.filter(evidenceFilter) : [];
     const question = params.question.toLowerCase();
