@@ -17,3 +17,6 @@ _site/
 .impeccable/config.local.json
 
 /docs/agent/
+
+/booking/local/
+/booking/__pycache__/

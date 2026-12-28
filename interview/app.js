@@ -1,3 +1,5 @@
+import {liveView,runLive} from './live-review.js';
+import {weeksAhead} from './schedule.js';
 import {mountBob, addressedToBob, labLink} from './mini-bob.js';
 import {conversationTurn} from './condorchito-chat.js';
 import { evidenceUrl } from './urls.js';
@@ -9,6 +11,8 @@ const SUMMARY_SOURCE_LIMIT = 5;
 const localRailway = window.INTERVIEW_CONFIG?.apiBaseUrl === '/railway';
 const STORAGE_KEY = 'ai-lexandre-conversation-v1' + (localRailway ? '-railway' : '');
 const params = new URLSearchParams(location.search);
+const privateReview=location.hostname==='127.0.0.1'&&window.INTERVIEW_CONFIG?.privateReview===true;
+let navigating=false;
 const loopback = ['localhost','127.0.0.1'].includes(location.hostname);
 const localRoles = [
   {id:'ai-engineer',label:'AI Engineer',summary:'Architecture, shipping, and reliable AI systems.'},
@@ -29,7 +33,7 @@ function storeSession() {
   try {
     sessionStorage.setItem('ai-lexandre-return-url',location.pathname+location.search);
     state.details=[...els.conversation.querySelectorAll('details[id][open]')].map(el=>el.id);
-    sessionStorage.setItem(STORAGE_KEY,JSON.stringify({version:1,messages:state.messages,selectedRoleId:state.selectedRoleId,messageCounter:state.messageCounter,draft:els['question-input'].value,scrollY:window.scrollY,threadTop:$('thread-scroll').scrollTop,apiOverride:state.apiOverride,details:state.details}));
+    sessionStorage.setItem(STORAGE_KEY,JSON.stringify({version:1,messages:state.messages.filter(m=>m.handoff!=='live'),selectedRoleId:state.selectedRoleId,messageCounter:state.messageCounter,draft:els['question-input'].value,scrollY:window.scrollY,threadTop:$('thread-scroll').scrollTop,apiOverride:state.apiOverride,details:state.details}));
   } catch { /* The interview still works with storage blocked or full. */ }
 }
 
@@ -61,7 +65,7 @@ function renderControls() {
   const trigger=document.querySelector('.bob-open');
   trigger.hidden=Boolean(last?.handoff||last?.artifact==='demos'||last?.offerReplay);
   trigger.disabled=state.isStreaming;
-  els['question-input'].placeholder = last?.handoff==='demo' ? 'Suggest a time or ask a question…' : inChat ? 'Reply to AI-lexandre…' : 'Ask AI‑lexandre…';
+  els['question-input'].placeholder = ['demo','live'].includes(last?.handoff) ? 'Suggest a time or ask a question…' : inChat ? 'Reply to AI-lexandre…' : 'Ask AI‑lexandre…';
   els['question-label'].textContent = inChat ? 'Your reply' : 'Your question';
   els['submit-button'].disabled = state.isStreaming;
   els['submit-button'].setAttribute('aria-busy',String(state.isStreaming));
@@ -340,6 +344,17 @@ function renderHandoff(article,answer){
     actions.append(node);
   }
   const body=article.querySelector('.answer');
+  if(answer.handoff==='live'&&privateReview){
+    label.append(element('span','','Local · Read only'));
+    card.append(label,body,actions);
+    article.append(card);
+    liveView(card,body,actions,answer,choice=>{
+      if(navigating||state.isStreaming)return;
+      if(choice.monday)void submitQuestion('Check my calendars',{action:true,week:choice.monday});
+      else void submitQuestion('Can we meet on '+choice.date+' at '+choice.time+' UTC?');
+    });
+    return;
+  }
   if(answer.handoff==='demo'||answer.handoff==='live'){
     label.append(element('span','','Demo calendar'));
     card.append(label,body);
@@ -486,7 +501,7 @@ function focusReply(user) {
   }
 }
 
-async function submitQuestion(question, {action=false}={}) {
+async function submitQuestion(question, {action=false,week}={}) {
   bob.pause();
   const original=question;
   question=addressedToBob(question)||question;
@@ -501,7 +516,14 @@ async function submitQuestion(question, {action=false}={}) {
     answer: lastAnswer?.content
   });
   const reportProject = artifact ? undefined : projectForReportRequest(question, titles);
-  const handoff=artifact||reportProject?null:conversationTurn(original,state.messages.at(-1));
+  const handoff=artifact||reportProject?null:conversationTurn(original,state.messages.at(-1),new Date(),privateReview);
+  if(handoff?.check){
+    if(week&&weeksAhead().includes(week))handoff.slot={monday:week,days:[]};
+    if(navigating){
+      handoff.check=false;
+      handoff.content='I’m still checking the previous request. Try again when it finishes.';
+    }
+  }
   // An unrecognized agent command must not fall through to a paid chat request.
   if(original!==question && !artifact && !reportProject && !handoff){
     els['question-input'].value=original;
@@ -544,6 +566,10 @@ async function submitQuestion(question, {action=false}={}) {
     appendExchange(user,assistant);renderSuggestedReplies();renderControls();
     status('Answer ready.');
     restoreReplay(true);
+    if(assistant.check){
+      navigating=true;
+      void runLive(assistant).finally(()=>{navigating=false});
+    }
     focusReply(user);
     storeSession();
     return;
@@ -649,13 +675,21 @@ function init() {
   restoreSession();
   // Local QA may select a loopback fixture. Public URLs cannot redirect chat.
   const override=params.get('api') || state.apiOverride;
-  state.apiOverride=loopback &&
+  state.apiOverride=!privateReview && loopback &&
     /^http:\/\/(?:127\.0\.0\.1|localhost):\d+$/.test(override) ? override : '';
   state.apiBaseUrl=(state.apiOverride || window.INTERVIEW_CONFIG?.apiBaseUrl || window.INTERVIEW_CONFIG?.localApiBaseUrl || '').trim().replace(/\/+$/,'');
   if('scrollRestoration' in history)history.scrollRestoration='manual';
   els['question-input'].disabled=false;els['composer-tools'].hidden=false;
   bob=mountBob();
-  document.querySelector('.bob-open').onclick=()=>watchRun('column');
+  const trigger=document.querySelector('.bob-open');
+  if(privateReview){
+    document.title='Local · Condorchito + AI-lexandre';
+    const note=element('small','private-mode','Private · Live Holo 4B · No booking');
+    document.querySelector('.identity-description').after(note);
+    trigger.querySelector('.bob-link').textContent='Check my calendars';
+    trigger.querySelector('.bob-purpose').textContent='Condorchito · Google + iCloud';
+    trigger.onclick=()=>{if(!state.isStreaming)void submitQuestion('Check my calendars',{action:true})};
+  }else trigger.onclick=()=>watchRun('column');
   bindEvents();renderRoles();renderConversation();
   // Give restored text its final font metrics before restoring the reading position.
   const restoreY=state.scrollY, restoreThread=state.threadTop||0;

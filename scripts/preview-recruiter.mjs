@@ -5,17 +5,28 @@ import {execFileSync} from 'node:child_process';
 import {extname} from 'node:path';
 import {buildApp} from '../apps/interview-api/dist/app.js';
 
-const host='127.0.0.1', port=Number(process.env.RECRUITER_PORT||18765), origin='http://'+host+':'+port;
+const local=process.argv.includes('--private');
+if(local)process.umask(0o077);
+const host='127.0.0.1', port=local?18777:Number(process.env.RECRUITER_PORT||18765), origin='http://'+host+':'+port;
 const revision=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
 const qa=process.env.PORTFOLIO_QA==='1';
 const mock=buildApp({useMockResponses:true,requestLogging:false,corsOrigins:[origin],...(qa?{rateLimitMax:500}:{})});
 const app=Fastify();
-const fixtureOrigins=qa?' http://127.0.0.1:8949 http://127.0.0.1:9':'';
+const fixtureOrigins=qa&&!local?' http://127.0.0.1:8949 http://127.0.0.1:9':'';
 app.addHook('onClose',async()=>mock.close());
 app.addHook('onRequest',async(req,reply)=>{
   if(req.headers.host!==host+':'+port)return reply.code(403).send();
+  if(local){
+    if(req.headers.origin&&req.headers.origin!==origin)return reply.code(403).send();
+    reply.header('X-Frame-Options','DENY').header('Cross-Origin-Resource-Policy','same-origin')
+      .header('Referrer-Policy','no-referrer');
+  }
   reply.header('Cache-Control','no-store').header('Content-Security-Policy',"connect-src 'self'"+fixtureOrigins);
 });
+if(local){
+  const {journeyRoutes}=await import('../booking/journey-api.mjs');
+  await app.register(async scope=>journeyRoutes(scope,origin));
+}
 app.route({
   method:['GET','POST'], url:'/v1/*',
   async handler(req,reply){
@@ -34,11 +45,11 @@ for(const file of files){
   if(/^assets\/resume\/(?:resume_april_legacy|resume_feb)\.pdf$/.test(file))continue;
   const type=types[extname(file)];
   if(!type || !/^(?:[^/]+\.(?:html|css|js)$|content\.json$|assets\/|interview\/|work\/|booking\/(?:results\/|(?:journey|calendar)\.html$))/.test(file))continue;
-  const data=file==='interview/config.js'?'window.INTERVIEW_CONFIG={apiBaseUrl:location.origin};':
+  const data=file==='interview/config.js'?'window.INTERVIEW_CONFIG={apiBaseUrl:location.origin,privateReview:'+local+'};':
     execFileSync('git',['show',revision+':'+file],{maxBuffer:24e6});
   const serve=async(_,reply)=>reply.type(type).send(data);
   app.get('/'+file,serve);
   if(file.endsWith('index.html'))app.get('/'+file.slice(0,-10),serve);
 }
 await app.listen({host,port});
-console.log('Public snapshot',revision.slice(0,7),origin);
+console.log(local?'Private review only':'Public snapshot',revision.slice(0,7),origin);
