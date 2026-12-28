@@ -315,7 +315,7 @@ function finishReplyView(article, answer) {
 
 function watchRun(run){
   if(state.isStreaming)return;
-  const question={column:'Watch Condorchito',time:'Show me a failed Condorchito run',cards:'Show me Condorchito on another layout'}[run];
+  const question={column:'Watch Condorchito',time:'Show me a failed Condorchito run',demo:'Try a time'}[run];
   void submitQuestion(question,{action:true});
 }
 
@@ -346,8 +346,17 @@ function renderHandoff(article,answer){
     if(answer.proposal)body.prepend(element('strong','bob-time',answer.proposal));
     link('Edit in calendar',labLink(answer.slot));
     const email=document.querySelector('.identity-contact a[href^="mailto:"]');
-    if(email)link('Email Alexandre',email.href);
-    if(!answer.proposal)button('Try Tuesday at 2 pm',()=>fillQuestion('Tuesday at 2 pm UTC'));
+    if(email){
+      const mail=new URL(email.href);
+      if(answer.proposal){
+        mail.searchParams.set('subject','Interview request');
+        mail.searchParams.set('body','Hi Alexandre,\n\nWould '+answer.proposal+' work for a 30-minute conversation?');
+        // Mail clients expect percent-encoded spaces in mailto URIs.
+        mail.search=mail.search.replaceAll('+','%20');
+      }
+      link(answer.proposal?'Draft an email':'Email Alexandre',mail.href);
+    }
+    if(!answer.proposal&&!answer.slot?.days?.length)button('Try Tuesday at 2 pm',()=>fillQuestion('Tuesday at 2 pm UTC'));
   }else if(answer.handoff==='about'){
     button('Watch a missed time',()=>watchRun('time'));
     link('How I built it','/condorchito.html');
@@ -356,6 +365,7 @@ function renderHandoff(article,answer){
     card.append(label,element('div','bob-media'));
     button('Play here',()=>bob.inline(card,answer.run),'bob-resume');
     button('Full replay',()=>bob.expand(answer.run),'bob-full').setAttribute('aria-haspopup','dialog');
+    button('Try your own time',()=>watchRun('demo'),'bob-try');
     if(answer.run!=='time')button('See a missed time',()=>watchRun('time'));
     else button('See a successful run',()=>watchRun('column'));
     link('How I built it','/condorchito.html');
@@ -458,7 +468,7 @@ async function streamQuestion(question,message,memory) {
 }
 
 function focusReply(user) {
-  if(user.action)$(user.id).querySelector('.bob-full')?.focus({preventScroll:true});
+  if(user.action && state.messages.at(-1)?.handoff==='replay')$(user.id).querySelector('.bob-full')?.focus({preventScroll:true});
   else els['question-input'].focus({preventScroll:true});
   // Keep the landscape and header in place on the first turn. Only move to
   // a later question on submit, never as the answer streams in.

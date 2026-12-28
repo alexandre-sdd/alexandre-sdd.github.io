@@ -18,7 +18,7 @@ try{
   for(const width of [1280,390,320]){
     const page=await browser.newPage({viewport:{width,height:820},reducedMotion:'reduce',serviceWorkers:'block'});
     page.setDefaultTimeout(6000);
-    const errors=[],posts=[];
+    const errors=[],posts=[],histories=[];
     let dropFrame=true;
     page.on('pageerror',err=>errors.push(err.name));
     await page.route('**/*',async route=>{
@@ -30,7 +30,10 @@ try{
       }
       const headers={'access-control-allow-origin':site,'access-control-allow-headers':'content-type','access-control-allow-methods':'GET,POST,OPTIONS'};
       if(req.method()==='OPTIONS')return route.fulfill({status:204,headers});
-      if(req.method()==='POST')posts.push(path);
+      if(req.method()==='POST'){
+        posts.push(path);
+        histories.push(req.postDataJSON().history);
+      }
       if(path==='/interview/config.js')return route.fulfill({contentType:'application/javascript',body:config});
       if(dropFrame && path.startsWith('/assets/condorchito/') && path.endsWith('.png')){
         dropFrame=false;
@@ -61,6 +64,16 @@ try{
     await page.fill('#question-input','What about Thursday instead?');
     await page.click('#submit-button');
     assert.match(await page.locator('.bob-time').last().innerText(),/Thursday.*10:00–10:30/);
+    const draft=new URL(await page.locator('.bob-actions a:text-is("Draft an email")').last().getAttribute('href'));
+    assert.equal(draft.protocol,'mailto:');
+    assert.match(draft.searchParams.get('body'),/Thursday.*10:00–10:30/);
+    if(process.env.BOB_SCREEN)await page.screenshot({path:process.env.BOB_SCREEN+'/proposal-'+width+'.png'});
+    await page.fill('#question-input','What did you work on at CHANEL?');
+    await page.click('#submit-button');
+    await page.waitForFunction(()=>document.querySelector('#submit-status').textContent.startsWith('Answer ready'));
+    assert.equal(histories[1].length,2);
+    assert.match(histories[1][0].content,/Tiffany/);
+    assert.ok(!JSON.stringify(histories[1]).includes('Thursday'));
     await page.locator('.bob-actions a:text-is("Edit in calendar")').last().click();
     await page.waitForSelector('#sandbox:not([hidden])');
     assert.equal(await page.inputValue('#to'),'10:30');
@@ -83,7 +96,7 @@ try{
       }
       return count;
     });
-    assert.deepEqual(posts,['/v1/interview/stream']);
+    assert.deepEqual(posts,['/v1/interview/stream','/v1/interview/stream']);
     assert.deepEqual(errors,[]);
     console.log('PASS',width,'public routing, mock chat, replay recovery, simulator and calendar frames',count);
     await page.close();

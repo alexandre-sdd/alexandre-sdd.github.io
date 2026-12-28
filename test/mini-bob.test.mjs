@@ -52,3 +52,46 @@ test('full name and simulator requests route locally without hijacking normal qu
   assert.equal(bobCommand('Who is Condorchito?'),null);
   assert.equal(bobCommand('CondorchitoPlus, simulator'),null);
 });
+
+import {conversationTurn} from '../interview/condorchito-chat.js';
+import {labLink} from '../interview/mini-bob.js';
+const turn=(text,prior)=>conversationTurn(text,prior,new Date('2026-12-28T08:00:00Z'));
+
+test('a recruiter can ask for a meeting and refine a time without repeating it',()=>{
+  const question=turn('Could we meet next week?');
+  assert.equal(question.handoff,'demo');
+  assert.equal(question.proposal,undefined);
+  const day=turn('Tuesday',question);
+  assert.match(day.content,/What time/);
+  const time=turn('2 pm',day);
+  assert.equal(time.proposal,'Tuesday, Jan 5, 2027 · 14:00–14:30 UTC');
+  const moved=turn('What about Thursday instead?',time);
+  assert.equal(moved.proposal,'Thursday, Jan 7, 2027 · 14:00–14:30 UTC');
+  assert.equal(turn('At 3:15 pm?',moved).slot.from,'15:15');
+  assert.equal(turn('What did you build at CHANEL?',moved),null);
+  assert.equal(turn('Tuesday at 2pm'),null);
+});
+test('simulated starts must fit entirely inside a UTC time range',()=>{
+  assert.equal(turn('Schedule a meeting on Friday from 10:00 to 10:20').proposal,undefined);
+  assert.equal(turn('Schedule a meeting on Friday at 18:00').proposal,undefined);
+  assert.equal(turn('Can we meet on Friday at 2 pm EST?').proposal,undefined);
+  assert.equal(turn('Can we meet on Saturday at 10:30?').proposal,undefined);
+  assert.equal(turn('Can we meet on 2026-12-29 at 10:30?').proposal,undefined);
+  assert.match(turn('Can we meet on Friday from 10:04 to 10:52?').proposal,/10:15–10:45/);
+});
+test('replays support conversational follow-ups but leave portfolio questions alone',()=>{
+  const show=turn('Who is Condorchito?');
+  assert.equal(show.run,'column');
+  assert.equal(turn('Show another layout',show).run,'cards');
+  const miss=turn('Show me a failed run',show);
+  assert.equal(miss.run,'time');
+  assert.match(turn('Why did it fail?',miss).content,/scrolling/);
+  assert.match(turn('How did you build it?',show).content,/Playwright/);
+  assert.equal(turn('What happens when Zeit fails?',show),null);
+  assert.equal(turn('Is Alexandre available for a full-time job?',show),null);
+  assert.equal(turn('What did you do at Tiffany?',show),null);
+});
+test('only structured scheduling fields reach the lab',()=>{
+  const answer=turn('Condorchito, book a meeting Tuesday 9:15 to 12:00 with private notes');
+  assert.equal(labLink(answer.slot),'/booking/journey.html#sandbox?week=2027-01-04&days=Tuesday&from=09%3A15&to=12%3A00');
+});

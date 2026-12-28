@@ -225,3 +225,17 @@ body:has(#bob-desk[open]){overflow:hidden}
  .bob-media .bob-transport {gap:5px}
  .bob-media #bob-play {min-width:60px}
 }
+
+@media(min-width:731px){
+ .bob-turn.playing-here {
+   display:grid;grid-template-columns:minmax(0,53%) minmax(0,1fr);
+   grid-template-rows:auto auto auto 1fr;column-gap:22px;align-items:start;
+ }
+ .playing-here .bob-media {display:contents}
+ .playing-here .bob-stage {grid-area:1/1/5/2}
+ .playing-here :is(.bob-byline,#bob-caption,#bob-outcome,.bob-actions) {grid-column:2}
+ .playing-here .bob-actions {align-self:end;align-items:start;gap:0 16px;margin-top:8px}
+ .playing-here .bob-actions .bob-try {color:var(--ink);font-weight:620}
+ .playing-here #bob-caption {margin:8px 0}
+ .playing-here #bob-outcome {margin:4px 0}
+}

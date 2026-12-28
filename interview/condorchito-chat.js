@@ -47,7 +47,7 @@ function propose(text,prior,today){
   if(!slot.days.length||!slot.from){
     const missing=!slot.days.length&&!slot.from?'Which weekday and time should I try? For example, “Tuesday at 2 pm UTC”.':
       !slot.days.length?'Which weekday should I try?':'What time on '+slot.days.join(' or ')+'? Try “2 pm” or “14:00 to 16:00” UTC.';
-    return {...result,content:'I can check a 30-minute slot on a demo calendar. '+missing};
+    return {...result,content:'I can try a 30-minute slot. '+missing};
   }
   const exact=slot.from===slot.to;
   const error=timeError({...slot,exact});
@@ -56,7 +56,7 @@ function propose(text,prior,today){
   const day=formatDate(match.date,{weekday:'long',month:'short',day:'numeric',year:'numeric'});
   if(!match.start)return {...result,content:'That doesn’t fit the demo hours. Try a start between 09:00 and 17:30 UTC, every 15 minutes.'};
   const proposal=day+' · '+match.start+'–'+match.finish+' UTC';
-  return {...result,proposal,content:'This fits the demo calendar. You can suggest it to Alexandre by email or give me another time.'};
+  return {...result,proposal,content:'This fits the demo calendar. Want to try another time? You can also email Alexandre to check his availability.'};
 }
 
 export function conversationTurn(input,prior,today=new Date()){
@@ -70,10 +70,13 @@ export function conversationTurn(input,prior,today=new Date()){
     return propose(text,prior,today);
   }
   const context=named||prior?.handoff;
-  if(context && /^(?:how (?:did you build|does) (?:it|that|this|condorchito)|how (?:does|did) (?:it|that|this|condorchito) work|what model (?:did you|does it) use)$/i.test(text)){
+  if(context && /^(?:how did you build (?:it|that|this|condorchito)|how (?:does|did) (?:it|that|this|condorchito) work|what model (?:did you|does it) use)$/i.test(text)){
     return {handoff:'about',content:'I give Holo a screenshot with numbered controls. It chooses one action, then Playwright takes a fresh screenshot. At review I compare the date, time and five fields with the request. That last check caught a wrong time even though the form looked complete.'};
   }
-  const failure=/\b(?:failed|failure|miss(?:ed)?|wrong|35b|mistake|fail)\b/i.test(text);
+  if(prior?.run==='time' && /^(?:why|why did (?:it|that|he) fail|what (?:happened|went wrong))$/i.test(text)){
+    return {handoff:'about',content:'The 10:30 slot was below the visible list. Holo selected 10:00 instead of scrolling. I checked the selected time against the request before confirmation, so the run failed safely.'};
+  }
+  const failure=/^(?:(?:show|play|watch|see|what|why|where|can|did|and|how|was|the)\b.*)?\b(?:failed|failure|miss(?:ed)?|wrong|35b|mistake|fail)\b/i.test(text);
   const another=/\b(?:new layout|another (?:one|layout|example|run)|different (?:layout|form)|cards)\b/i.test(text);
   if(command==='open'||intent==='replay'||named||/^show me (?:your |the )?(?:browser|computer use|booking) agent$/i.test(text)||
       (context&&(failure||another||/^(?:watch|show me|play|replay|try it)(?: (?:it|the replay|a replay|in action|again))?$/i.test(text)))){

@@ -55,7 +55,7 @@ export function mountBob() {
     return {node,marker};
   });
   const controls=dialog.querySelector('.bob-transport');
-  let active,loading,returnPoint;
+  let active=null,loading,returnPoint;
   const player=mountShowcase(el,(message,pose)=>{
     el('caption').textContent=message;
     guide.dataset.pose=pose;
@@ -72,6 +72,7 @@ export function mountBob() {
     }
   }
   function detach(){
+    if(!active)return;
     player.pause();
     place(null);
     if(active)active.classList.remove('playing-here');
@@ -97,6 +98,7 @@ export function mountBob() {
   function inline(host,key,autoplay=true){
     detach();
     active=host;
+    active.dataset.original=key||"column";
     active.classList.add('playing-here');
     place(active);
     void load(key,autoplay);
@@ -115,6 +117,7 @@ export function mountBob() {
     player.pause();
     if(dialog.open)return;
     place(active);
+    if(active && dialog.dataset.run!==active.dataset.original)void load(active.dataset.original,false);
     const point=returnPoint;
     if(!point)return;
     const target=point.element?.getClientRects().length?point.element:trigger;
