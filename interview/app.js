@@ -521,7 +521,7 @@ async function submitQuestion(question, {action=false,week}={}) {
     answer: lastAnswer?.content
   });
   const reportProject = artifact ? undefined : projectForReportRequest(question, titles);
-  const profile=original===question?profileReply(question,lastAnswer?.content):null;
+  const profile=original===question?profileReply(question,memory.subject):null;
   const handoff=profile||artifact||reportProject?null:conversationTurn(original,state.messages.at(-1),new Date(),privateReview);
   if(handoff?.check){
     if(week&&weeksAhead().includes(week))handoff.slot={monday:week,days:[]};

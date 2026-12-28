@@ -63,3 +63,16 @@ test('disclose AI and respect explicit length requests and API limits',()=>{
   assert.equal(modelQuestion('Explain in detail',{}),'Explain in detail');
   assert.equal(modelQuestion('a'.repeat(1999),{}).length,1999);
 });
+
+test('ownership uses the explicit project when a reply omits its name',()=>{
+  const question='Did you build the voice part yourself?';
+  const memory=interviewContext([{role:'user',content:'How does Tomorrow You work?'},{role:'assistant',content:'It generates a future scenario.'}],question);
+  assert.match(profileReply(question,memory.subject).content,/ElevenLabs supplied/);
+  const history=[{role:'assistant',content:'Start with AI-lexandre. Then Zeit.'},{role:'user',handoff:'live',content:'private'},{role:'assistant',handoff:'live',content:'private'}];
+  const q='Back to the project you recommended — what did you personally build?';
+  const reply=profileReply(q,interviewContext(history,q).subject);
+  assert.match(reply.content,/AI-lexandre.*retrieval/);
+  assert.equal(reply.projectsUsed[0].publicUrl,'/work/#ai-lexandre');
+  assert.match(profileReply('When can you start?').content,/February 2027/);
+  assert.match(profileReply('Quand peux-tu commencer ?').content,/février 2027/);
+});

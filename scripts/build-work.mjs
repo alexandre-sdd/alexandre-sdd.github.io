@@ -109,9 +109,9 @@ const html=`<!doctype html>
 `;
 fs.mkdirSync(path.join(root,'work'),{recursive:true});
 fs.writeFileSync(path.join(root,'work/index.html'),html);
-const projectResources = [...projects, ...content.caseStudies].map(({id, title, artifacts, page}) => {
+const projectResources = [...projects, ...content.caseStudies].map(({id, title, artifacts, page, learning}) => {
  const projectPage = page ? url(page) : `/work/#${id}`;
- const resource = {id, title, page:projectPage};
+ const resource = {id, title, page:projectPage, role:learning?.role};
  if (artifacts?.code) resource.repository = url(artifacts.code);
  if (artifacts?.report) {
    const preview = `/assets/projects/previews/${id}-report.webp`;
@@ -123,7 +123,7 @@ const projectResources = [...projects, ...content.caseStudies].map(({id, title, 
  }
  return resource;
 });
-fs.writeFileSync(path.join(root,'interview/project-resources.js'),`// Generated from content.json by npm run build:portfolio.\nexport const projectResources = ${JSON.stringify(projectResources,null,2)};\n`);
+fs.writeFileSync(path.join(root,'interview/project-resources.js'),`// Generated from content.json by npm run build:portfolio.\nexport const availability = ${JSON.stringify(content.availability)};\nexport const projectResources = ${JSON.stringify(projectResources,null,2)};\n`);
 // Both URLs share the same static shell and the same client implementation.
 fs.copyFileSync(path.join(root,'interview/index.html'),path.join(root,'index.html'));
 console.log('Built static Work page and synchronized interview entry points.');

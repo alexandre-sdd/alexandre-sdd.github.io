@@ -1,4 +1,4 @@
-import {projectResources} from './project-resources.js';
+import {availability,projectResources} from './project-resources.js';
 
 // Fixed facts from the public profile and project pages. These are rendered
 // locally, never passed off as evidence retrieved by the deployed API.
@@ -19,8 +19,9 @@ export function profileReply(text, previous=''){
   if(/\b(?:when (?:can|could|would) (?:you|he|alexandre) start|(?:start|starting) date|(?:month|date).{0,35}start|available (?:for (?:a )?(?:full.time|work|a role)|to start)|disponible pour un poste|quand .{0,30}commencer)\b/i.test(text)){
     if(/\b(?:call|meeting|interview|appointment|entretien|project|internship|did|calendar)\b/i.test(text))return null;
     const intro=/what do you do|introduce yourself|tell me about yourself/i.test(text);
-    return {content:french?'Je suis disponible à temps plein à partir de février 2027.':
-      intro?'I’m a data scientist. At Tiffany, I studied how demand changed after 68 price changes. I can start full-time in February 2027.':'February 2027.'};
+    const month=new Date(availability.replace(' ',' 1, ')).toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
+    return {content:french?'Je suis disponible à temps plein à partir de '+month+'.':
+      intro?'I’m a data scientist. At Tiffany, I studied how demand changed after 68 price changes. I can start full-time in '+availability+'.':availability+'.'};
   }
   if(/(?:contact|reach|email|joindre|écrire).*(?:interview|entretien|meeting|call)|(?:interview|entretien).*(?:contact|reach|email|joindre)/i.test(text)){
     return {contact:true,content:french?'Écris à Alexandre en proposant deux créneaux et ton fuseau horaire. Tu pourras confirmer l’entretien avec lui par e-mail.':
@@ -30,9 +31,18 @@ export function profileReply(text, previous=''){
     return {content:french?'Alexandre indique New York et Paris sur son profil. Il n’a pas précisé ce qui a motivé ce choix.':
       'Alexandre lists New York and Paris on his profile. He hasn’t shared his reasons for choosing them here.'};
   }
-  if(/voice|elevenlabs/i.test(text)&&/yourself|personally|own|alone|from scratch/i.test(text)&&
-    (/tomorrow you/i.test(text)||(!/zeit|chanel|tiffany/i.test(text)&&/tomorrow you/i.test(previous)))){
-    return {content:'I built the voice interaction into Tomorrow You, connecting the interview and generated scenarios to ElevenLabs. ElevenLabs supplied the voice model.'};
+  const selected=mentionedProject(text)||mentionedProject(previous);
+  const project=projectResources.find(p=>p.title===selected);
+  if(project?.role&&!/\b(?:chanel|tiffany|forvia|different|another|other)\b/i.test(text)){
+    const evidence={projectsUsed:[{title:project.title,publicUrl:project.page,why:project.role}]};
+    if(project.id==='tomorrow-you'&&/voice|elevenlabs/i.test(text)&&/yourself|personally|own|alone|from scratch|build|built/i.test(text)){
+      return {...evidence,content:'I built the voice interaction into Tomorrow You, connecting the interview and generated scenarios to ElevenLabs. ElevenLabs supplied the voice model.'};
+    }
+    if(/\b(?:what (?:did you (?:personally |actually |yourself )?(?:build|own|contribute)|was your (?:own |personal )?(?:role|contribution))|which part did you build)\b/i.test(text)&&
+       !/\b(?:why|compare|before|after|how|where|when|stack|technologies|else)\b/i.test(text)){
+      const role=project.role.replace(/^(Built|Designed|Implemented|Formulated|Collaborated)\b/,v=>'I '+v.toLowerCase());
+      return {...evidence,content:project.title+' — '+role};
+    }
   }
   return null;
 }
@@ -54,17 +64,23 @@ export function interviewContext(messages,question,limit=8){
   if(named&&turns.at(-1)?.artifact==='demos'){
     memoryState={activeTopic:'projects',lastIntent:'project-specific',recentSources:[{title:named,sourceType:'project'}],askedEntities:[named]};
   }
+  // The assistant often says “it”. Prefer the last explicitly selected
+  // project over an incidental mention, and skip menus and handoffs.
+  const last=turns.findLast(m=>m.role==='assistant'&&!m.artifact);
+  const preceding=turns[turns.lastIndexOf(last)-1];
+  const subject=mentionedProject(preceding?.content||'')||mentionedProject(last?.content||'')||
+    (last?.projectsUsed?.length===1?mentionedProject(last.projectsUsed[0].title||''):undefined);
   let focus;
   const summary=['The visitor prefers plain language, two or three short sentences and one concrete example unless they ask for more. Answer in their language. Distinguish personal contributions from third-party tools. Never promise scheduling actions or invent personal motives.'];
   if(/which project|one project|recommend a project/i.test(question))summary.push('Recommend one project only. Name it first.');
   if(/back to|project you recommended|that project|what did you (?:personally )?build/i.test(question)&&!mentionedProject(question)){
-    focus=turns.filter(m=>m.role==='assistant'&&!m.artifact).reverse().map(m=>mentionedProject(m.content)).find(Boolean);
+    focus=subject;
     if(focus){
       memoryState={activeTopic:'projects',lastIntent:'project-specific',recentSources:[{title:focus,sourceType:'project'}],askedEntities:[focus]};
       summary.push('The visitor is returning to '+focus+'. Discuss that project only.');
     }
   }
-  return {history,memoryState,focus,conversationSummary:summary.join(' ')};
+  return {history,memoryState,subject,focus,conversationSummary:summary.join(' ')};
 }
 
 // The hosted interview API has no verbosity setting. Show the complete
