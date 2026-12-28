@@ -15,7 +15,11 @@ const aliases={
 };
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/[^a-z0-9]+/g,' ').trim();
 const terms=s=>new Set(norm(s).split(' ').filter(x=>x.length>3||/\d/.test(x)));
-const dictionary={annulation:'cancellation cancel future',absence:'attendance show',planning:'scheduling',relance:'message outreach completed',contact:'communication',recommandation:'recommendation',equipe:'team',deployed:'prototype production deployment',dashboard:'dashboard refresh prototype',preview:'preview sample',automatique:'automatic'};
+const dictionary={annulation:'cancellation cancel future',absence:'attendance show',planning:'scheduling',relance:'message outreach completed',contact:'communication',recommandation:'recommendation',equipe:'team',deployed:'prototype production deployment',dashboard:'dashboard refresh prototype',preview:'preview sample',automatique:'automatic',
+  relancee:'completed message',manuels:'manual',repousse:'snooze',automatiquement:'automatically',
+  failed:'failure wrong time',fail:'failure wrong time',live:'live status',score:'scores passed',
+  layout:'layouts cards',attempts:'configurations inputs',screen:'screenshot',absences:'attendance',
+  bulb:'light device',bulbs:'lights devices',updates:'status subscriptions',permissions:'access'};
 const keywords=s=>terms(s+' '+norm(s).split(' ').map(w=>dictionary[w]||'').join(' '));
 
 function facts(p){
@@ -50,17 +54,23 @@ export function identify(docs,text){
     .filter(x=>Number.isFinite(x.pos)).sort((a,b)=>a.pos-b.pos).map(x=>x.doc);
 }
 
-export function evidenceFor(doc,question,max){
+export function evidenceFor(doc,question,max,previous=''){
   const query=keywords(question);
+  const context=keywords(previous);
   const candidates=[...new Set(doc.facts)].map((fact,i)=>{
     const words=terms(fact);
     const overlap=[...query].filter(w=>words.has(w)).length;
     const boundary=/\b(?:only|prototype|not|never|incomplete|without|ongoing|planned|future|rather than|unavailable)\b/i.test(fact);
-    return {fact,score:overlap*3+(i===0?2:0)+(boundary?1:0)};
+    const related=[...context].filter(w=>words.has(w)).length;
+    return {fact,score:overlap*4+Math.min(3,related)+(i===0?2:0)+(boundary?1:0)};
   }).sort((a,b)=>b.score-a.score);
   let result='';
+  const seen=[];
   for(const {fact} of candidates){
     if(result.length+fact.length+1>max)continue;
+    const words=terms(fact);
+    if(seen.some(set=>[...words].filter(w=>set.has(w)).length>0.67*words.size))continue;
+    seen.push(words);
     result+=fact+'\n';
   }
   return result.trim();

@@ -3,6 +3,7 @@ import crypto from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { agentEvidence } from "../../../interview/agent-evidence.js";
 import { DEFAULT_ROLE_ID } from "./presets.js";
 import type {
   CaseStudyRecord,
@@ -21,6 +22,8 @@ const __dirname = path.dirname(__filename);
 const repoRoot = path.resolve(__dirname, "../../../");
 const contentFilePath = path.join(repoRoot, "content.json");
 const generatedCorpusPath = path.join(repoRoot, "packages/interview-core/generated/corpus.json");
+
+const agentSections = agentEvidence(JSON.parse(fs.readFileSync(path.join(repoRoot, "assets/condorchito/scores.json"), "utf8")));
 
 const PROJECT_ROLE_TAGS: Record<string, string[]> = {
   "ai-lexandre": ["ai-engineer", "ml-engineer", "product-data-scientist"],
@@ -176,7 +179,7 @@ function addChunk(
 }
 
 function contentFingerprint(content: PortfolioContent): string {
-  return `content:${crypto.createHash("sha256").update(JSON.stringify(content)).digest("hex").slice(0, 12)}`;
+  return `content:${crypto.createHash("sha256").update(JSON.stringify({content, agentSections})).digest("hex").slice(0, 12)}`;
 }
 
 function joinLearning(items: string[]): string {
@@ -287,6 +290,42 @@ function addOverviewChunks(chunks: CorpusChunk[], content: PortfolioContent): vo
     evidenceStrength: "core",
     keywords: ["portfolio", "overview", "profile"]
   });
+}
+
+function addAvailability(chunks: CorpusChunk[], content: PortfolioContent): void {
+  if (!content.availability?.trim()) return;
+  addChunk(chunks, {
+    id: "overview:availability",
+    sourceType: "overview",
+    sourceId: "profile",
+    title: "Full-time availability",
+    section: "Available start date",
+    text: `${content.name} can start full-time work in ${content.availability}. The published date gives a month only.`,
+    citationLabel: "Portfolio availability",
+    publicUrl: "/",
+    roleTags: [],
+    evidenceStrength: "core",
+    keywords: ["available", "start", "starting", "availability", "full-time", "join", "disponible", "commencer"]
+  });
+}
+
+function addAgentChunks(chunks: CorpusChunk[]): void {
+  for (const [section, facts] of Object.entries(agentSections)) {
+    addChunk(chunks, {
+      id: `project:condorchito:${slugify(section)}`,
+      sourceType: "project",
+      sourceId: "condorchito",
+      projectId: "condorchito",
+      title: "Condorchito",
+      section,
+      text: facts.join(" "),
+      citationLabel: `Condorchito – ${section}`,
+      publicUrl: "/condorchito.html",
+      roleTags: ["ai-engineer", "research-engineer"],
+      evidenceStrength: "core",
+      keywords: ["condorchito", "holo", "computer-use", "browser"]
+    });
+  }
 }
 
 function projectEvidenceUrl(project: ProjectRecord): string {
@@ -594,6 +633,8 @@ export function buildCorpusFromContent(content: PortfolioContent): GeneratedCorp
   const chunks: CorpusChunk[] = [];
 
   addOverviewChunks(chunks, content);
+  addAvailability(chunks, content);
+  addAgentChunks(chunks);
   content.projects.forEach((project) => addProjectChunks(chunks, project));
   content.caseStudies.forEach((caseStudy) => addCaseStudyChunks(chunks, caseStudy));
   content.experience.forEach((experience, index) => addExperienceChunks(chunks, experience, index));

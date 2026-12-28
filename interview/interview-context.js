@@ -31,13 +31,23 @@ export function interviewContext(messages,question,limit,docs){
   }
   scope=scope.filter(Boolean).slice(0,2);
   const changed=scope.length&&scope.every(d=>!previous.includes(d));
-  const history=changed||reset?[]:turns.slice(-Math.min(2,limit)).map(({role,content})=>({role,content:content.slice(0,460)}));
+  // A prior model answer is not an authoritative source. Keep a compact
+  // sequence of interviewer references within this topic only.
+  const scoped=[];
+  if(!changed&&!reset){
+    for(let i=turns.length-1;i>=0&&scoped.length<Math.min(2,limit);i--){
+      const m=turns[i];
+      if(m.topics?.length&&scope.length&&!scope.some(d=>m.topics.includes(d.id)))break;
+      if(m.role==='user')scoped.unshift({role:'user',content:m.content.slice(0,260)});
+    }
+  }
+  const history=scoped;
   const sources=scope.map(d=>({title:d.title,sourceType:d.experience?'experience':'project'}));
   const memoryState=sources.length?{activeTopic:scope[0].experience?'experience':'projects',lastIntent:'follow-up',
     askedEntities:sources.map(s=>s.title.slice(0,60)),recentSources:sources}:undefined;
   const replayKey=messages.at(-1)?.run||messages.at(-1)?.replay;
   const notes=scope.map(d=>d.title+'\n'+evidenceFor(d,question+(replayKey==='time'?' wrong time scroll':''),
-    scope.length>1?540:840));
+    scope.length>1?480:740,history.map(t=>t.content).join(' ')));
   return {scope,history,memoryState,conversationSummary:notes.join('\n\n').slice(0,1500)};
 }
 
@@ -45,7 +55,18 @@ export function modelQuestion(question,memory){
   const names=memory.scope.map(d=>d.title);
   const topic=names.length?' Focus on '+names.join(' and ')+'.':'';
   const brief=/\b(?:detail|detailed|words|sentences|long|paragraphs|détail)\b/i.test(question)?'':' Aim for 45 words.';
+  const policy=[
+    'Correct false premises. Never infer absence or access from missing evidence. Distinguish existing functionality, limitations and plans.',
+    /\b(?:access|accès|dossiers?|patient data|permissions?)\b/i.test(question)?
+      'State access or denial only with explicit evidence. Methodology and calibration cannot establish permissions.':'',
+    /\b(?:deployed|who|used|shipped|launched|production|refresh)\b/i.test(question)?
+      'Separate what was delivered from recommendations and unverified users.':'',
+    /\b(?:dashboard|refresh|manual|gaps|permissions|department)\b/i.test(question)?
+      'Do not promise ongoing support or extrapolate from validation gaps.':'',
+    /\b(?:scores?|attempts?|configurations?|[0-9]\/[0-9]|benchmark)\b/i.test(question)?
+      'Explain denominators and protocols. Do not rank unlike tests.':''
+  ].filter(Boolean).join(' ');
   const prompt=question+'\n\n'+('Reply in the question’s language.'+brief+topic+
-    ' Check the premise against the portfolio notes. Distinguish plans, prototypes and verified outcomes. Say when evidence is missing.').trim();
+    ' Use the supplied portfolio notes for this topic. '+policy).trim();
   return prompt.length<=2000?prompt:question;
 }

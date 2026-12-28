@@ -112,7 +112,7 @@ export function conversationTurn(input,prior,today=new Date(),live=false){
   const replay=prior?.run||prior?.replay;
   const about=content=>({handoff:'about',content,replay});
   const agent=/\b(?:browser agents?|computer[- ]use agents?|holo|condorchito|mini[- ]?bob)\b/i.test(input);
-  const wantsPlayback=/\b(?:show|play|watch|replay|see)\b/i.test(text);
+  const wantsPlayback=/^(?:(?:please|can you|could you|let me|can i|could i|i want to|i['’]d like to) )?(?:show|play|watch|replay|see)\b/i.test(text);
   // Questions about calendar metadata are never scheduling commands or
   // interview prompts. The helper uses intervals locally, not event labels.
   if(/\b(?:event|appointment|meeting|calendar)\b.{0,32}\b(?:titles?|names?|details?|caused|conflict|attendees|private|metadata)\b|\b(?:titles?|names?|details?|attendees|what|which)\b.{0,24}\b(?:of the event|event (?:was|is|blocked))\b/i.test(text)){
@@ -135,7 +135,7 @@ export function conversationTurn(input,prior,today=new Date(),live=false){
   const wantsAgent=/^(?:show me|can i see|can you show me|do you have|have you built) (?:your |the |a |an |any )?(?:browser |computer[- ]use |booking |ai )?agents?(?: in action| demo)?$/i.test(text);
   if(command==='open'||intent==='replay'||wantsAgent||
       (named&&(/^(?:who|what) is /i.test(text)||wantsPlayback&&!/scores?|benchmark|results?|compare/i.test(text)))||
-      (context&&((failure&&wantsPlayback)||another||/^(?:watch|show me|play|replay|try it)(?: (?:it|the replay|a replay|in action|again))?$/i.test(text)))){
+      (context&&(((failure||another)&&wantsPlayback)||/^(?:watch|show me|play|replay|try it)(?: (?:it|the replay|a replay|in action|again))?$/i.test(text)))){
     const run=failure?'time':another?'cards':'column';
     const intro=named&&/^(?:who|what) is /i.test(text)?'Condorchito is my browser agent. Here’s a recording of Holo 3.1 4B using a booking form. ':'';
     return {handoff:'replay',run,content:intro+recordings[run]};

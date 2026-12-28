@@ -524,7 +524,7 @@ async function submitQuestion(question, {action=false,week}={}) {
   const recentSources = lastAnswer?.memoryState?.recentSources ?? lastAnswer?.projectsUsed ?? [];
   const titles = [...new Set(recentSources.map(source => source.title))];
   const artifact = requestedArtifact(question, titles.length === 1 ? titles[0] : undefined, {
-    question: memory.history.at(-2)?.content,
+    question: memory.history.at(-1)?.content,
     answer: lastAnswer?.content
   });
   const reportProject = artifact ? undefined : projectForReportRequest(question, titles);

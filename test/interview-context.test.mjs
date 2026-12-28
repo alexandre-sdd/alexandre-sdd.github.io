@@ -28,7 +28,7 @@ test('named topic survives handoff without leaking either side of the private tu
     {role:'assistant',handoff:'live',content:'private data',slot:{},frame:'private pixels',memoryState:{private:true}}];
   const result=context(history,'Back to that project');
   assert.equal(result.memoryState.recentSources[0].title,'Tomorrow You');
-  assert.equal(result.history.length,1);
+  assert.equal(result.history.length,0); // Generated claims are not forwarded.
   assert.doesNotMatch(JSON.stringify(result),/private user|private data|private pixels/);
   assert.equal(context(history,'Back to Zeit').history.length,0);
   assert.equal(conversationTurn('Was that slot at 13:15?',history.at(-1),new Date(),true).handoff,'live');
@@ -64,4 +64,26 @@ test('keep calendar metadata local and separate failure discussion from replay',
   assert.equal(context([miss],'Why did it fail?').scope[0].id,'condorchito');
   assert.equal(turn('What would you improve at Tiffany?',miss),null);
   assert.equal(turn('Can we meet on Tuesday at 2pm?',miss).check,true);
+});
+
+test('questions about a layout do not imply a playback command',()=>{
+  const question='What did Condorchito see on the Cards layout?';
+  assert.equal(conversationTurn(question),null);
+  assert.equal(conversationTurn('Why is a different layout harder?',{topics:['condorchito']}),null);
+  assert.match(context([],question).conversationSummary,/zero inference/);
+  assert.equal(conversationTurn('Show me a different layout',{topics:['condorchito']}).run,'cards');
+});
+
+test('memory excludes generated claims, clips history and resets on topic switch',()=>{
+  const history=Array.from({length:6},()=>[
+    {role:'user',content:'what about the interface?'},
+    {role:'assistant',content:'unverified claim',topics:['luma']}
+  ]).flat();
+  const next=context(history,'Did the bulb respond?');
+  assert.equal(next.history.length,2);
+  assert.ok(next.history.every(t=>t.role==='user'));
+  assert.doesNotMatch(JSON.stringify(next),/unverified claim/);
+  assert.match(next.conversationSummary,/Matter subscriptions/);
+  assert.equal(context(history,'Tell me about the NBA project').history.length,0);
+  assert.ok(next.conversationSummary.length<=1500);
 });

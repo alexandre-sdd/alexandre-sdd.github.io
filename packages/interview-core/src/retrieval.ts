@@ -31,6 +31,14 @@ const STOPWORDS = new Set([
   "your"
 ]);
 
+// Distinguish the published career start month from a request to check a
+// meeting slot. The role preset otherwise favors projects over the profile.
+const START_QUERY_PATTERN =
+  /\b(?:start(?:ing)? date|when (?:can|could|would) (?:you|he|alexandre) (?:start|join)|available (?:to start|for work)|full[ -]time|availability|disponible|commencer)\b/i;
+const SLOT_QUERY_PATTERN = /\b(?:meeting|calendar|slot|appointment|interview|call|entretien|rendez-vous)\b/i;
+const AGENT_QUERY_PATTERN =
+  /\b(?:condorchito|mini[ -]?bob|easy!?appointments|todomvc|holo|browser agents?|computer[ -]use|4b|35b)\b/i;
+
 const HEALTHCARE_QUERY_PATTERN =
   /\b(care|clinical|clinic|cuimc|doctor|doctors|healthcare|health care|hospital|medical|medicine|nantes|patient|patients|physician|physicians|respiratory)\b/;
 
@@ -116,6 +124,15 @@ function scoreChunk(chunk: CorpusChunk, query: string, roleId?: string): Retriev
 
   let score = baseSourceWeight(chunk);
   const reasons: string[] = [];
+
+  if (chunk.id === "overview:availability" && START_QUERY_PATTERN.test(query) && !SLOT_QUERY_PATTERN.test(query)) {
+    score += 60;
+    reasons.push("employment start month");
+  }
+  if (chunk.projectId === "condorchito" && AGENT_QUERY_PATTERN.test(query)) {
+    score += 60;
+    reasons.push("browser agent experiment");
+  }
 
   const titleHits = matchCount(titleTokens, queryTokens);
   const sectionHits = matchCount(sectionTokens, queryTokens);
