@@ -163,7 +163,7 @@ test('current or past personal scheduling data cannot enter an interview request
     assert.throws(()=>request([],q));
     assert.deepEqual(request(pair(q,'Do not repeat this'),'Next').history,[]);
   }
-  for(const q of ['Mon équipe recrute. Je peux te présenter au client.', 'I sat with staff during the interview.',
+  for(const q of [ "Je suis disponible à partir de février 2027. Aujourd’hui, je suis basé à New York.", 'Mon équipe recrute. Je peux te présenter au client.', 'I sat with staff during the interview.',
     'What experience do you have with calendar integrations?', 'Did the recording show 10:00 or 10:30?', 'Why does the replay show 10:00 instead of 10:30?',
     'Do you understand staff scheduling?', 'Is your full-time start in February 2027?']){
     assert.equal(dispatchInterview(q),null,q);

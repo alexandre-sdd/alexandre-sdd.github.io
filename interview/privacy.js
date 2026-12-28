@@ -17,7 +17,8 @@ export function privateInput(text) {
   if (arranging.test(value) && (period.test(value) || /(?:\bat|à|vers)\s+\d{1,2}\b/iu.test(value)))return true;
   const relative = /\b(?:today|tomorrow(?![ -]you\b)|tonight|demain|aujourd'hui|ce soir)\b/i;
   const day = /\b(?:the \d{1,2}(?:st|nd|rd|th)|\d{1,2}\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|fév|avr|mai|juin|juil|aoû|déc)\p{L}*|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\p{L}*\s+\d{1,2})\b/iu;
-  if ((relative.test(value) || day.test(value)) && arranging.test(value)) return true;
+  if (value.split(/[.!?;\n]/).some(clause =>
+    (relative.test(clause) || day.test(clause)) && arranging.test(clause))) return true;
   const hasTime = clock.test(value);
   if(hasTime&&/\b(?:would|could|will|work|suit|possible|confirm|conviendrait|irait|arrange|plutôt)\b/i.test(value))return true;
   // Weekday abbreviations also occur as ordinary words in English and French.

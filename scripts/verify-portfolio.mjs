@@ -79,12 +79,14 @@ try {
   assert.equal(await page.locator('.exchange').count(),1);assert.ok((await page.locator('.answer').innerText()).length>150);
   const evidence=page.locator('.message-details').first();
   assert.equal(await evidence.getAttribute('open'),null);
-  const primary=evidence.getByRole('link',{name:'Combination Outlier Detection',includeHidden:true});
+  const primary=evidence.getByRole('link',{name:'Chanel Europe Analytics Pipeline',includeHidden:true});
   assert.equal(await primary.isVisible(),false);
   assert.equal(await page.getByRole('textbox',{name:'Your reply'}).count(),1);
   await screenshot(page,`after-answer-mock-${width}`);
   await evidence.locator('summary').focus();await page.keyboard.press('Enter');
-  assert.equal(await primary.getAttribute('href'),'/assets/projects/Combination_Outlier_Detection.pdf');
+  assert.equal(await primary.getAttribute('href'),'/case-study-chanel.html');
+  const report=page.getByRole('region',{name:'Combination Outlier Detection'});
+  assert.equal(await report.getByRole('link',{name:'Open PDF'}).getAttribute('href'),'/assets/projects/Combination_Outlier_Detection.pdf');
   assert.ok(await primary.isVisible());
   const citation=evidence.locator('a[href="/case-study-chanel.html"]').first();await citation.scrollIntoViewIfNeeded();
   const readingY=await page.evaluate(()=>scrollY);
