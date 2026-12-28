@@ -95,3 +95,11 @@ test('only structured scheduling fields reach the lab',()=>{
   const answer=turn('Condorchito, book a meeting Tuesday 9:15 to 12:00 with private notes');
   assert.equal(labLink(answer.slot),'/booking/journey.html#sandbox?week=2027-01-04&days=Tuesday&from=09%3A15&to=12%3A00');
 });
+test('the conversation offers evidence and leaves confirmation with the recruiter',()=>{
+  assert.equal(turn('Can we talk about your background?'),null);
+  assert.equal(turn('Show me a browser agent in action').run,'column');
+  const appointment=turn('Can we meet on Tuesday at 2pm?');
+  assert.match(turn('Book it',appointment).content,/Nothing has been booked/);
+  assert.equal(turn('What about 25:00?',appointment).proposal,undefined);
+  assert.equal(turn('How about Friday from 2 to 4pm?',appointment).proposal,undefined);
+});

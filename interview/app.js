@@ -59,7 +59,7 @@ function renderControls() {
   els.interview.classList.toggle('in-chat', inChat);
   const last=state.messages.at(-1);
   const trigger=document.querySelector('.bob-open');
-  trigger.hidden=Boolean(last?.handoff||last?.artifact==='demos');
+  trigger.hidden=Boolean(last?.handoff||last?.artifact==='demos'||last?.offerReplay);
   trigger.disabled=state.isStreaming;
   els['question-input'].placeholder = last?.handoff==='demo' ? 'Suggest a time or ask a question…' : inChat ? 'Reply to AI-lexandre…' : 'Ask AI‑lexandre…';
   els['question-label'].textContent = inChat ? 'Your reply' : 'Your question';
@@ -302,7 +302,7 @@ function finishReplyView(article, answer) {
     }
   }
   if(answer.handoff)renderHandoff(article,answer);
-  if(answer.artifact==='demos'){
+  if(answer.artifact==='demos'||answer.offerReplay){
     const watch=element('button','text-button','Watch Condorchito use a booking form');
     watch.onclick=()=>watchRun('column');
     article.append(watch);
@@ -343,7 +343,12 @@ function renderHandoff(article,answer){
   if(answer.handoff==='demo'||answer.handoff==='live'){
     label.append(element('span','','Demo calendar'));
     card.append(label,body);
-    if(answer.proposal)body.prepend(element('strong','bob-time',answer.proposal));
+    if(answer.proposal){
+      const [date,time]=answer.proposal.split(' · ');
+      const line=element('strong','bob-time',date);
+      line.append(element('span','',time));
+      body.prepend(line);
+    }
     link('Edit in calendar',labLink(answer.slot));
     const email=document.querySelector('.identity-contact a[href^="mailto:"]');
     if(email){
@@ -566,6 +571,8 @@ async function submitQuestion(question, {action=false}={}) {
   } finally {
     if(streamRender){cancelAnimationFrame(streamRender);streamRender=0;}
     const article = $(assistant.id);
+    // Offer concrete evidence alongside relevant answers, without interrupting chat.
+    assistant.offerReplay=Boolean(state.isConnected&&/\b(?:agents?|agentic|computer[- ]use|browser automation|playwright|holo)\b/i.test(question));
     setAnswer(article.querySelector('.answer'), assistant.content);
     finishReplyView(article, assistant);
     article.setAttribute('aria-busy', 'false');

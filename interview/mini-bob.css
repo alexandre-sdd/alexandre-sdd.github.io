@@ -201,7 +201,9 @@ body:has(#bob-desk[open]){overflow:hidden}
 .bob-byline strong {font-weight:620}
 .bob-byline span:last-child {color:var(--muted);font-size:.84rem;padding-left:9px;border-left:1px solid var(--line)}
 .bob-turn .answer {width:fit-content;background:#fff3dc}
-.bob-time {display:block;margin-bottom:4px;line-height:1.35}
+.bob-time {display:block;margin-bottom:5px;line-height:1.35}
+.bob-time span {display:inline-block;margin-left:10px}
+@media(max-width:600px){.bob-time span{display:block;margin:2px 0 0}}
 .bob-actions {display:flex;align-items:center;flex-wrap:wrap;gap:0 18px;font-size:.91rem}
 .bob-actions :is(a,button) {color:var(--accent);padding-block:10px;font-weight:530;font-size:inherit}
 .bob-turn:not(.playing-here) .bob-full,.playing-here .bob-resume {display:none}
