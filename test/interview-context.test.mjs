@@ -2,7 +2,7 @@ import {reviewClaims,deltas} from '../interview/checks.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {profileReply,interviewContext,modelQuestion} from '../interview/interview-context.js';
+import {profileReply,interviewContext,modelQuestion,interviewRequest} from '../interview/interview-context.js';
 import {conversationTurn} from '../interview/condorchito-chat.js';
 
 import {buildIndex} from '../interview/evidence.js';
@@ -75,17 +75,20 @@ test('questions about a layout do not imply a playback command',()=>{
   assert.equal(conversationTurn('Show me a different layout',{topics:['condorchito']}).run,'cards');
 });
 
-test('memory excludes generated claims, clips history and resets on topic switch',()=>{
+test('paired history keeps generated claims out of portfolio notes and resets on topic switch',()=>{
   const history=Array.from({length:6},()=>[
     {role:'user',content:'what about the interface?'},
     {role:'assistant',content:'unverified claim',topics:['luma']}
   ]).flat();
   const next=context(history,'Did the bulb respond?');
-  assert.equal(next.history.length,1);
-  assert.ok(next.history.every(t=>t.role==='user'));
-  assert.doesNotMatch(JSON.stringify(next),/unverified claim/);
+  assert.equal(next.history.length,8);
+  assert.deepEqual(next.history.map(t=>t.role),['user','assistant','user','assistant','user','assistant','user','assistant']);
+  assert.doesNotMatch(next.conversationSummary,/unverified claim/);
   assert.match(next.conversationSummary,/Matter subscriptions/);
-  assert.equal(context(history,'Tell me about the NBA project').history.length,0);
+  const switched=context(history,'Tell me about the NBA project');
+  assert.equal(switched.history.length,2);
+  assert.equal(switched.scope[0].id,'nba-scheduling');
+  assert.doesNotMatch(switched.conversationSummary,/unverified claim/);
   assert.ok(next.conversationSummary.length<=1500);
 });
 
@@ -108,4 +111,95 @@ test('comparison narrows retrieval on unique support and still remembers both en
   assert.deepEqual(q.topics,pair.topics);
   const next=context([{role:'assistant',content:'one tool',topics:q.topics}],'And the latter?');
   assert.equal(next.scope[0].id,'ai-lexandre');
+});
+
+const pair=(q,a,extra={})=>[{role:'user',content:q},{role:'assistant',content:a,...extra}];
+test('interview brief and correction survive four exchanges and drop on role replacement',()=>{
+  const messages=[...pair('We need a retail planner','claimed 900 hires'),
+    ...pair('Actually, part time only','Understood'),
+    ...Array.from({length:8},()=>pair('Tell me more','unverified answer')).flat()];
+  const next=context(messages,'What about fit?');
+  assert.match(next.conversationSummary,/retail planner.*part time only/);
+  assert.doesNotMatch(next.conversationSummary,/900 hires|unverified answer/);
+  assert.equal(next.history.length,8);
+  const change=context(messages,'Different role, what about finance?');
+  assert.equal(change.history.length,0);
+  assert.doesNotMatch(change.conversationSummary,/retail planner|part time only/);
+  assert.equal(interviewContext(messages,'Why?',3,docs).history.length,2);
+  assert.equal(interviewContext(messages,'Why?',0,docs).history.length,0);
+});
+test('private or unfinished answers also exclude their questions',()=>{
+  const messages=[...pair('We need an engineer','Okay'),
+    ...[{handoff:'live'},{artifact:'demo'},{interrupted:true},{isStreaming:true},{contact:true}]
+      .flatMap(extra=>pair('We need secret data','secret reply',extra))];
+  const next=context(messages,'So?');
+  assert.equal(next.history.length,2);
+  assert.doesNotMatch(JSON.stringify(next),/secret/);
+});
+test('zoom out from a project and enforce request limits even for long answers',()=>{
+  const history=Array.from({length:8},()=>pair('We need '+ 'a'.repeat(1500),'b'.repeat(3000),{topics:['luma']})).flat();
+  const next=context(history,'What about fit for our role overall?');
+  assert.equal(next.scope.length,0);
+  assert.ok(next.history.every(t=>t.content.length<=2000));
+  assert.ok(next.conversationSummary.length<=1500);
+  assert.doesNotMatch(next.conversationSummary,/CUIMC|Expected Dec 2026/);
+  assert.match(context(history,'What did you study?').conversationSummary,/Expected Dec 2026/);
+});
+test('a generic profile field cannot pull a follow-up away from the product',()=>{
+  const past=pair('What did you build?', 'LinkedIn Note Copilot');
+  const next=context(past,'What if the profile is empty?');
+  assert.equal(next.scope[0].id,'linkedin-note-copilot');
+  assert.equal(next.history.length,2);
+});
+test('resolve a list in answer order and reopen search for a role or domain change',()=>{
+  const past=pair('Give me examples','Luma, AI-lexandre and Zeit');
+  assert.equal(context(past,'That last one?').scope[0].id,'zeit-project');
+  assert.equal(context(past,'Could you help our buyers forecast demand in retail?').scope[0].id,'tiffany');
+  assert.equal(context(past,'Can you show a non-medical scheduling example?').scope[0].id,'nba-scheduling');
+  assert.equal(context(past,'Where did you study?').scope.length,0);
+});
+test('callbacks bring the actual job description and refinement back in order',()=>{
+  const past=[
+    ...pair('We need a platform engineer','Unknown fit.'),
+    ...pair('We also need support tooling','Second opening.'),
+    ...Array.from({length:6},(_,i)=>pair('Example '+i,'Response '+i)).flat()];
+  const next=context(past,'Compare the first opening to the second.');
+  assert.deepEqual(next.history.filter(t=>t.role==='user').map(t=>t.content),
+    ['We need a platform engineer','We also need support tooling','Example 4','Example 5']);
+  assert.equal(next.scope.length,0);
+  assert.equal(context(past,'Different role, what did I say?').history.length,0);
+});
+test('source changes follow employer evidence rather than the most recent generated suggestion',()=>{
+  const past=pair('Curious about healthcare','CUIMC');
+  assert.equal(context(past,'Any stakeholder interviews?').scope[0].id,'nantes');
+  assert.equal(context(past,'And corporate finance?').scope[0].id,'chanel-europe-analytics-pipeline');
+  assert.equal(context(past,'Anything I could use at home?').scope[0].id,'luma');
+});
+test('recall separates interviewer requirements and negations from prior suggestions',()=>{
+  const past=[...pair('We cannot sponsor.','Sponsorship is offered.'),
+    ...pair('Our team needs designers.','I would fit.'),
+    ...pair('We no longer use spreadsheets.','You use spreadsheets.')];
+  const next=context(past,'What did I originally say about our team?');
+  assert.match(next.conversationSummary,/cannot sponsor.*needs designers.*no longer use spreadsheets/);
+  assert.doesNotMatch(next.conversationSummary,/is offered|I would fit|You use spreadsheets/);
+  assert.ok(next.conversationSummary.length<=1500);
+});
+test('a stated job steers the default, not a manual choice or generated title',()=>{
+  const past=[...pair('We need an operations researcher','My AI engineer work'),
+    ...Array.from({length:6},()=>pair('Could you clarify?','Hiring a data scientist')).flat()];
+  const next=context(past,'How does this apply to my original role?');
+  assert.equal(interviewRequest('Why?',next).roleId,'optimization-analytics');
+  assert.equal(interviewRequest('Why?',next,'ai-engineer',true).roleId,'ai-engineer');
+  assert.equal(interviewRequest('Why?',next,'research-engineer').roleId,'research-engineer');
+  assert.equal(context(past,'Different role, we need an ML engineer').roleHint,'ml-engineer');
+  assert.equal(context(pair('What is this?','We need a data scientist'),'Why?').roleHint,undefined);
+});
+test('a job comparison never silently selects one of the openings',()=>{
+  const past=pair('We have a graduate analyst job and a lead position.','The lead position.');
+  const next=context(past,'What about my two openings?');
+  const body=interviewRequest(modelQuestion('What about my two openings?',next),next);
+  assert.equal(next.roleHint,undefined);
+  assert.match(body.conversationSummary,/graduate analyst job and a lead position/);
+  assert.match(body.question,/including negatives/);
+  assert.equal(body.history.length,2);
 });

@@ -6,7 +6,7 @@ const portfolioIndex=Promise.all(['/content.json','/assets/condorchito/scores.js
   if(!response.ok)throw Error('Missing portfolio data');
   return response.json();
 })).then(([content,scores])=>{portfolioDocs=buildIndex(content,scores)}).catch(()=>{});
-import {profileReply,interviewContext,modelQuestion} from './interview-context.js';
+import {profileReply,interviewContext,modelQuestion,interviewRequest} from './interview-context.js';
 import {liveView,runLive} from './live-review.js';
 import {weeksAhead} from './schedule.js';
 import {mountBob, addressedToBob, labLink} from './mini-bob.js';
@@ -29,7 +29,7 @@ const localRoles = [
   {id:'research-engineer',label:'Research Engineer',summary:'Experiments, methodology, and research implementation.'},
   {id:'product-data-scientist',label:'Product / Data Scientist',summary:'User needs, stakeholder decisions, and product tradeoffs.'}
 ];
-const state = {apiBaseUrl:'',apiOverride:'',mode:'unknown',roles:localRoles,selectedRoleId:'ai-engineer',messages:[],isStreaming:false,isConnected:false,messageCounter:0,scrollY:0,details:[],undo:null};
+const state = {apiBaseUrl:'',apiOverride:'',mode:'unknown',roles:localRoles,selectedRoleId:'ai-engineer',manualRole:false,messages:[],isStreaming:false,isConnected:false,messageCounter:0,scrollY:0,details:[],undo:null};
 const $ = (id) => document.getElementById(id);
 const els = Object.fromEntries(['interview','conversation','interview-form','question-input','question-label','submit-status','submit-button','submit-label','clear-thread','undo-clear','suggest-reply','suggested-replies','role-picker','role-summary','role-description','composer-tools','starter-prompts','service-notice','reconnect','dev-panel','dev-status'].map(id=>[id,$(id)]));
 const devMode = loopback && (params.has('dev') || Boolean(window.INTERVIEW_CONFIG?.showDevControls));
@@ -41,7 +41,7 @@ function storeSession() {
   try {
     sessionStorage.setItem('ai-lexandre-return-url',location.pathname+location.search);
     state.details=[...els.conversation.querySelectorAll('details[id][open]')].map(el=>el.id);
-    sessionStorage.setItem(STORAGE_KEY,JSON.stringify({version:1,messages:state.messages.filter(m=>m.handoff!=='live'),selectedRoleId:state.selectedRoleId,messageCounter:state.messageCounter,draft:els['question-input'].value,scrollY:window.scrollY,threadTop:$('thread-scroll').scrollTop,apiOverride:state.apiOverride,details:state.details}));
+    sessionStorage.setItem(STORAGE_KEY,JSON.stringify({version:1,messages:state.messages.filter(m=>m.handoff!=='live'),selectedRoleId:state.selectedRoleId,manualRole:state.manualRole,messageCounter:state.messageCounter,draft:els['question-input'].value,scrollY:window.scrollY,threadTop:$('thread-scroll').scrollTop,apiOverride:state.apiOverride,details:state.details}));
   } catch { /* The interview still works with storage blocked or full. */ }
 }
 
@@ -51,6 +51,7 @@ function restoreSession() {
     if (saved?.version !== 1 || !Array.isArray(saved.messages)) return;
     state.messages = saved.messages.filter(m=>m && ['user','assistant'].includes(m.role) && typeof m.content==='string' && typeof m.id==='string').map(m=>({...m,isStreaming:false,interrupted:m.isStreaming || m.interrupted}));
     state.selectedRoleId = saved.selectedRoleId || state.selectedRoleId;
+    state.manualRole = saved.manualRole === true;
     state.messageCounter = Number(saved.messageCounter) || state.messages.length;
     state.scrollY = Number(saved.scrollY) || 0;
     state.threadTop = Number(saved.threadTop) || 0;
@@ -467,7 +468,7 @@ async function reconnect() {
 function nextMessageId() {state.messageCounter+=1;return `msg-${state.messageCounter}`;}
 
 function requestBody(question,memory) {
-  return JSON.stringify({question,roleId:state.selectedRoleId,topK:3,history:memory.history,conversationSummary:memory.conversationSummary,memoryState:memory.memoryState});
+  return JSON.stringify(interviewRequest(question,memory,state.selectedRoleId,state.manualRole));
 }
 
 function finishAnswer(message,payload) {
@@ -527,7 +528,7 @@ async function submitQuestion(question, {action=false,week}={}) {
   const recentSources = lastAnswer?.memoryState?.recentSources ?? lastAnswer?.projectsUsed ?? [];
   const titles = [...new Set(recentSources.map(source => source.title))];
   const artifact = requestedArtifact(question, titles.length === 1 ? titles[0] : undefined, {
-    question: memory.history.at(-1)?.content,
+    question: memory.history.findLast(t=>t.role==='user')?.content,
     answer: lastAnswer?.content
   });
   const reportProject = artifact ? undefined : projectForReportRequest(question, titles);
@@ -689,7 +690,7 @@ function bindEvents() {
     if(event.key==='Enter' && !event.shiftKey && !event.isComposing && !state.isStreaming) {event.preventDefault();els['interview-form'].requestSubmit();}
   });
   els['question-input'].addEventListener('input',storeSession);
-  els['role-picker'].addEventListener('change',()=>{state.selectedRoleId=els['role-picker'].value;renderRoles();storeSession();});
+  els['role-picker'].addEventListener('change',()=>{state.selectedRoleId=els['role-picker'].value;state.manualRole=true;renderRoles();storeSession();});
   document.querySelectorAll('.starter-button').forEach(button=>{button.disabled=false;button.addEventListener('click',()=>fillQuestion(button.textContent));});
   els.reconnect.addEventListener('click',reconnect);
   els['suggest-reply'].addEventListener('click', () => {

@@ -30,7 +30,8 @@ test("interview client sends compact memory instead of full chat history", () =>
 
   assert.match(script, /MAX_HISTORY_MESSAGES = 8/);
   assert.match(script, /buildConversationMemory/);
-  assert.match(script, /conversationSummary/);
+  assert.match(script, /interviewRequest\(question,memory,state.selectedRoleId,state.manualRole\)/);
+  assert.match(read("interview/interview-context.js"), /conversationSummary:memory.conversationSummary/);
 });
 
 test("AI-lexandre system page retains architecture and the current functional test set", () => {

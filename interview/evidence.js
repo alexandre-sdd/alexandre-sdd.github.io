@@ -34,18 +34,22 @@ function facts(p){
 export function buildIndex(content,scores){
   const docs=projectResources.map(p=>{
     const item=[...content.projects,...content.caseStudies].find(x=>x.id===p.id);
-    return {...p,facts:item?facts(item):[p.role,p.result].filter(Boolean)};
+    return {...p,tags:item?.tags,facts:item?facts(item):[p.role,p.result].filter(Boolean)};
   });
   for(const entry of content.experience){
     const match=docs.find(d=>aliases[d.id]?.some(name=>norm(entry.company).includes(name)));
     if(match){match.facts.push(...facts(entry));continue}
     const title=entry.company.split(',')[0];
     const id=norm(title).includes('nantes')?'nantes':norm(title).split(' ')[0];
-    docs.push({id,title,page:'/work/#experience',facts:facts(entry),experience:true});
+    docs.push({id,title,page:'/work/#experience',facts:facts(entry),experience:true,position:entry.role});
   }
-  docs.push({id:'profile',title:'Profile',page:'/work/',facts:[content.targetRoleLine,content.headline,content.location,...content.heroProofBullets]});
+  const career=[content.name,content.targetRoleLine,content.location,content.recruiterQuickFacts?.searchGeography].filter(Boolean);
+  const schools=(content.education||[]).map(e=>[e.school,e.degree,e.dates].join(' · '));
+  const jobs=content.experience.map(e=>[e.company,e.role,e.dates].join(' · '));
+  docs.push({id:'profile',title:'Profile',page:'/work/',career,schools,jobs,
+    facts:[...career,...schools,...jobs,...content.heroProofBullets]});
   docs.push({id:'condorchito',title:'Condorchito',page:'/condorchito.html',facts:agentFacts(scores)});
-  for(const doc of docs)doc.keys=[doc.title,doc.id,...aliases[doc.id]||[]].map(norm);
+  for(const doc of docs)doc.keys=doc.id==='profile'?aliases.profile:[doc.title,doc.id,...aliases[doc.id]||[]].map(norm);
   return docs;
 }
 export function identify(docs,text){
