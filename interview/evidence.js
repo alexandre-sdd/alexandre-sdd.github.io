@@ -16,10 +16,10 @@ const aliases={
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/[^a-z0-9]+/g,' ').trim();
 const terms=s=>new Set(norm(s).split(' ').filter(x=>x.length>3||/\d/.test(x)));
 const dictionary={annulation:'cancellation cancel future',absence:'attendance show',planning:'scheduling',relance:'message outreach completed',contact:'communication',recommandation:'recommendation',equipe:'team',deployed:'prototype production deployment',dashboard:'dashboard refresh prototype',preview:'preview sample',automatique:'automatic',
-  relancee:'completed message',manuels:'manual',repousse:'snooze',automatiquement:'automatically',
+  relancee:'completed message',manuels:'manual',repousse:'snoozes manual waiting',tache:'queue snoozes',gagne:'priorities manual',choix:'manual',automatiquement:'automatically',
   failed:'failure wrong time',fail:'failure wrong time',live:'live status',score:'scores passed',
   layout:'layouts cards',attempts:'configurations inputs',screen:'screenshot',absences:'attendance',
-  bulb:'light device',bulbs:'lights devices',updates:'status subscriptions',permissions:'access'};
+  bulb:'light device',bulbs:'lights devices',updates:'status subscriptions',permissions:'access',tiny:'low volume extreme',distorting:'misleading limitations',spoken:'voice',speech:'voice',kilometre:'travel realized',distances:'realized travel',coverage:'exports'};
 const keywords=s=>terms(s+' '+norm(s).split(' ').map(w=>dictionary[w]||'').join(' '));
 
 function facts(p){

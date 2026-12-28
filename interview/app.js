@@ -1,3 +1,4 @@
+import {reviewClaims} from './checks.js';
 import {buildIndex} from './evidence.js';
 let portfolioDocs=[];
 const portfolioIndex=Promise.all(['/content.json','/assets/condorchito/scores.json'].map(async url=>{
@@ -322,6 +323,8 @@ function finishReplyView(article, answer) {
     watch.onclick=()=>watchRun('column');
     article.append(watch);
   }
+  for(const issue of answer.checks||[])article.append(element('p','reply-note',issue));
+  if(answer.origin==='fallback')article.append(element('p','reply-note','The model was unavailable. This reply uses a local portfolio summary.'));
   if (answer.interrupted) {
     article.append(element('p', 'reply-note', 'Reply interrupted. You can send the question again.'));
   }
@@ -469,7 +472,7 @@ function requestBody(question,memory) {
 
 function finishAnswer(message,payload) {
   if(typeof payload?.answer!=='string')throw new Error('Incomplete interview answer');
-  Object.assign(message,{content:payload.answer,citations:payload.citations || [],projectsUsed:payload.projectsUsed || [],followUps:payload.followUps || [],memoryState:payload.memoryState,isStreaming:false,interrupted:false});
+  Object.assign(message,{origin:payload.origin,content:payload.answer,citations:payload.citations || [],projectsUsed:payload.projectsUsed || [],followUps:payload.followUps || [],memoryState:payload.memoryState,isStreaming:false,interrupted:false});
   state.mode=payload.mode;state.isConnected=true;
 }
 
@@ -614,6 +617,7 @@ async function submitQuestion(question, {action=false,week}={}) {
       if(!response.ok)throw new Error('Interview unavailable');
       finishAnswer(assistant,await response.json());
     }
+    assistant.checks=reviewClaims(assistant.content,memory.scope);
     if(memory.scope.length){
       const ids=new Set(assistant.topics);
       const matched=item=>ids.has(item.projectId)||memory.scope.some(d=>d.title===item.title);

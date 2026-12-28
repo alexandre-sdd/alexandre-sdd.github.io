@@ -1,3 +1,4 @@
+import {reviewClaims,deltas} from '../interview/checks.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -80,10 +81,22 @@ test('memory excludes generated claims, clips history and resets on topic switch
     {role:'assistant',content:'unverified claim',topics:['luma']}
   ]).flat();
   const next=context(history,'Did the bulb respond?');
-  assert.equal(next.history.length,2);
+  assert.equal(next.history.length,1);
   assert.ok(next.history.every(t=>t.role==='user'));
   assert.doesNotMatch(JSON.stringify(next),/unverified claim/);
   assert.match(next.conversationSummary,/Matter subscriptions/);
   assert.equal(context(history,'Tell me about the NBA project').history.length,0);
   assert.ok(next.conversationSummary.length<=1500);
+});
+
+test('comparison attributes come from records and measured changes use like units',()=>{
+  const scope=context([],'Compare Tomorrow You and AI-lexandre.').scope;
+  assert.match(context([{role:'assistant',content:'Two tools',topics:scope.map(d=>d.id)}],'Which handles speech?').conversationSummary,/voice → Tomorrow You/);
+  assert.deepEqual(deltas('from 1,000.2 km to 980.1 km'),['Observed change -20.1 km']);
+  assert.deepEqual(deltas('from 13 km to 15 kg'),[]);
+  const nba=context([],'How did the NBA distances change?');
+  assert.match(nba.conversationSummary,/-675.6 km/);
+  assert.equal(reviewClaims('Yes, so it did not increase.',nba.scope).length,1);
+  assert.equal(reviewClaims('The gap was 89.2%.',nba.scope).length,1);
+  assert.deepEqual(reviewClaims('The gap was 4.91%.',nba.scope),[]);
 });

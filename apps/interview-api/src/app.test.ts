@@ -142,6 +142,7 @@ test("openai mode falls back to grounded answers when the provider fails", async
     citations: Array<{ title: string }>;
   };
 
+  assert.equal(response.json().origin, "fallback");
   assert.equal(json.mode, "openai");
   assert.ok(json.answer.includes("Tomorrow You"));
   assert.ok(json.citations.length >= 1);
@@ -158,6 +159,7 @@ test("openai mode falls back to grounded answers when the provider fails", async
   assert.equal(streamResponse.statusCode, 200);
   assert.match(streamResponse.body, /"type":"token"/);
   assert.match(streamResponse.body, /"type":"done"/);
+  assert.match(streamResponse.body, /"origin":"fallback"/);
   assert.match(streamResponse.body, /Tomorrow You/);
   assert.doesNotMatch(streamResponse.body, /"type":"error"/);
 

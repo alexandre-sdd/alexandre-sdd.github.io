@@ -1,3 +1,4 @@
+import {deltas,contrast} from './checks.js';
 import {identify,evidenceFor} from './evidence.js';
 
 // Keep navigation, contact links and the identity disclosure available offline.
@@ -41,14 +42,17 @@ export function interviewContext(messages,question,limit,docs){
       if(m.role==='user')scoped.unshift({role:'user',content:m.content.slice(0,260)});
     }
   }
-  const history=scoped;
+  // One short previous question is enough when the subject is established.
+  // Keep the older terms for ranking only, not for generation.
+  const history=scoped.slice(-1);
   const sources=scope.map(d=>({title:d.title,sourceType:d.experience?'experience':'project'}));
   const memoryState=sources.length?{activeTopic:scope[0].experience?'experience':'projects',lastIntent:'follow-up',
     askedEntities:sources.map(s=>s.title.slice(0,60)),recentSources:sources}:undefined;
   const replayKey=messages.at(-1)?.run||messages.at(-1)?.replay;
   const notes=scope.map(d=>d.title+'\n'+evidenceFor(d,question+(replayKey==='time'?' wrong time scroll':''),
-    scope.length>1?480:740,history.map(t=>t.content).join(' ')));
-  return {scope,history,memoryState,conversationSummary:notes.join('\n\n').slice(0,1500)};
+    scope.length>1?490:680,scoped.map(t=>t.content).join(' ')));
+  const checks=[contrast(scope,question),...deltas(notes.join('\n'))].filter(Boolean);
+  return {scope,history,memoryState,conversationSummary:[...checks,...notes].join('\n\n').slice(0,1500)};
 }
 
 export function modelQuestion(question,memory){
@@ -56,15 +60,14 @@ export function modelQuestion(question,memory){
   const topic=names.length?' Focus on '+names.join(' and ')+'.':'';
   const brief=/\b(?:detail|detailed|words|sentences|long|paragraphs|détail)\b/i.test(question)?'':' Aim for 45 words.';
   const policy=[
-    'Correct false premises. Never infer absence or access from missing evidence. Distinguish existing functionality, limitations and plans.',
-    /\b(?:access|accès|dossiers?|patient data|permissions?)\b/i.test(question)?
-      'State access or denial only with explicit evidence. Methodology and calibration cannot establish permissions.':'',
-    /\b(?:deployed|who|used|shipped|launched|production|refresh)\b/i.test(question)?
-      'Separate what was delivered from recommendations and unverified users.':'',
-    /\b(?:dashboard|refresh|manual|gaps|permissions|department)\b/i.test(question)?
-      'Do not promise ongoing support or extrapolate from validation gaps.':'',
-    /\b(?:scores?|attempts?|configurations?|[0-9]\/[0-9]|benchmark)\b/i.test(question)?
-      'Explain denominators and protocols. Do not rank unlike tests.':''
+    'Answer only the last question. Missing evidence means unknown. Distinguish plans from results. Check that the conclusion agrees with the opening.',
+    names.length>1?'Attribute each capability only to the project documenting it.':'',
+    /\b(?:access|accès|dossiers?|patient data|permissions?|department|coverage|every|all)\b/i.test(question)?
+      'State coverage or access only if explicitly documented. Missing validation is not proof of missing access or missing data.':'',
+    /\b(?:score|attempts?|configurations?|[0-9]\/[0-9]|benchmark)\b/i.test(question)?
+      'Explain denominators. Do not rank unlike tests.':'',
+    /\b(?:more|less|than|distances?|increase|decrease|higher|lower|augmente|baisse)\b/i.test(question)?
+      'Lead with measured values and direction, without a yes/no preface. A bound is not an observation.':''
   ].filter(Boolean).join(' ');
   const prompt=question+'\n\n'+('Reply in the question’s language.'+brief+topic+
     ' Use the supplied portfolio notes for this topic. '+policy).trim();

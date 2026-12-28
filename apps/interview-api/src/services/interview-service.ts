@@ -34,6 +34,7 @@ export interface SourceUsage {
 }
 
 export interface InterviewResponsePayload {
+  origin: "provider" | "fallback" | "mock" | "connection";
   mode: "mock" | "openai";
   role: RolePreset;
   answer: string;
@@ -81,6 +82,7 @@ export type InterviewStreamEvent =
     };
 
 export interface LlmAnswer {
+  fallback?: boolean;
   answer: string;
   confidence?: "high" | "medium" | "low";
 }
@@ -936,6 +938,7 @@ export function createInterviewService(config: AppConfig, llmService: LlmService
     const role = ROLE_PRESET_MAP.get(params.roleId ?? "") ?? ROLE_PRESET_MAP.get(DEFAULT_ROLE_ID)!;
     const payload: InterviewResponsePayload = {
       ...buildResponseBase(config, role, [], 0),
+      origin: 'connection',
       answer: "I’m here. What would you like to ask?",
       confidence: "high",
       citations: [], projectsUsed: [], followUps: [],
@@ -1023,6 +1026,7 @@ export function createInterviewService(config: AppConfig, llmService: LlmService
 
   function fallbackGenerationFromInput(input: LlmGenerationInput): LlmAnswer {
     return {
+      fallback: true,
       answer: buildMockAnswerText(input.question, input.role, input.evidence, input.history, input.conversationSummary),
       confidence: confidenceFromEvidence(input.evidence)
     };
@@ -1095,6 +1099,7 @@ export function createInterviewService(config: AppConfig, llmService: LlmService
     return {
       ...base,
       ...sourceDisplay,
+      origin: config.useMockResponses ? 'mock' : generation.fallback ? 'fallback' : 'provider',
       answer: generation.answer,
       confidence: generation.confidence ?? confidenceFromEvidence(context.evidence),
       memoryState
@@ -1154,6 +1159,7 @@ export function createInterviewService(config: AppConfig, llmService: LlmService
     const payload: InterviewResponsePayload = {
       ...base,
       ...sourceDisplay,
+      origin: config.useMockResponses ? 'mock' : generation.fallback ? 'fallback' : 'provider',
       answer: generation.answer,
       confidence: generation.confidence ?? confidenceFromEvidence(context.evidence),
       memoryState
