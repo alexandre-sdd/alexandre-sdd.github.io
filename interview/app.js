@@ -1,3 +1,10 @@
+import {buildIndex} from './evidence.js';
+let portfolioDocs=[];
+const portfolioIndex=Promise.all(['/content.json','/assets/condorchito/scores.json'].map(async url=>{
+  const response=await fetch(url);
+  if(!response.ok)throw Error('Missing portfolio data');
+  return response.json();
+})).then(([content,scores])=>{portfolioDocs=buildIndex(content,scores)}).catch(()=>{});
 import {profileReply,interviewContext,modelQuestion} from './interview-context.js';
 import {liveView,runLive} from './live-review.js';
 import {weeksAhead} from './schedule.js';
@@ -457,7 +464,7 @@ async function reconnect() {
 function nextMessageId() {state.messageCounter+=1;return `msg-${state.messageCounter}`;}
 
 function requestBody(question,memory) {
-  return JSON.stringify({question,roleId:state.selectedRoleId,history:memory.history,conversationSummary:memory.conversationSummary,memoryState:memory.memoryState});
+  return JSON.stringify({question,roleId:state.selectedRoleId,topK:3,history:memory.history,conversationSummary:memory.conversationSummary,memoryState:memory.memoryState});
 }
 
 function finishAnswer(message,payload) {
@@ -510,7 +517,7 @@ async function submitQuestion(question, {action=false,week}={}) {
   bob.pause();
   const original=question;
   question=addressedToBob(question)||question;
-  const memory=buildConversationMemory(question);
+  const memory=buildConversationMemory(question,portfolioDocs);
   const user={id:nextMessageId(),role:'user',content:original,action};
   const assistant={id:nextMessageId(),role:'assistant',content:'',citations:[],projectsUsed:[],followUps:[],isStreaming:true};
   const lastAnswer = state.messages.findLast(m=>m.role==='assistant'&&!m.handoff);
@@ -521,7 +528,7 @@ async function submitQuestion(question, {action=false,week}={}) {
     answer: lastAnswer?.content
   });
   const reportProject = artifact ? undefined : projectForReportRequest(question, titles);
-  const profile=original===question?profileReply(question,memory.subject):null;
+  const profile=original===question?profileReply(question):null;
   const handoff=profile||artifact||reportProject?null:conversationTurn(original,state.messages.at(-1),new Date(),privateReview);
   if(handoff?.check){
     if(week&&weeksAhead().includes(week))handoff.slot={monday:week,days:[]};
@@ -582,6 +589,11 @@ async function submitQuestion(question, {action=false,week}={}) {
     storeSession();
     return;
   }
+  assistant.topics=memory.scope.map(d=>d.id);
+  if(assistant.topics.includes('condorchito')){
+    const prior=state.messages.at(-1);
+    assistant.replay=prior?.run||prior?.replay;
+  }
   const prompt=modelQuestion(question,memory);
   if(localRailway&&!window.confirm('Send this question and prior interview context to Railway for one potentially billable OpenAI reply? No automatic retry.\n\n'+prompt)){
     els['question-input'].value=original;
@@ -602,6 +614,12 @@ async function submitQuestion(question, {action=false,week}={}) {
       if(!response.ok)throw new Error('Interview unavailable');
       finishAnswer(assistant,await response.json());
     }
+    if(memory.scope.length){
+      const ids=new Set(assistant.topics);
+      const matched=item=>ids.has(item.projectId)||memory.scope.some(d=>d.title===item.title);
+      assistant.citations=assistant.citations.filter(matched);
+      assistant.projectsUsed=memory.scope.map(d=>({title:d.title,projectId:d.id,publicUrl:d.page,why:'Portfolio context supplied for this answer'}));
+    }
     status('Answer ready.');
   } catch {
     assistant.isStreaming=false;assistant.interrupted=true;
@@ -613,7 +631,7 @@ async function submitQuestion(question, {action=false,week}={}) {
     if(streamRender){cancelAnimationFrame(streamRender);streamRender=0;}
     const article = $(assistant.id);
     // Offer concrete evidence alongside relevant answers, without interrupting chat.
-    assistant.offerReplay=Boolean(state.isConnected&&/\b(?:agents?|agentic|computer[- ]use|browser automation|playwright|holo)\b/i.test(question));
+    assistant.offerReplay=assistant.topics.includes('condorchito')||Boolean(state.isConnected&&/\b(?:agents?|agentic|computer[- ]use|browser automation|playwright|holo)\b/i.test(question));
     setAnswer(article.querySelector('.answer'), assistant.content);
     finishReplyView(article, assistant);
     article.setAttribute('aria-busy', 'false');
@@ -715,8 +733,8 @@ function init() {
   void reconnect();
 }
 
-function buildConversationMemory(question) {
-  return interviewContext(state.messages,question,MAX_HISTORY_MESSAGES);
+function buildConversationMemory(question,docs) {
+  return interviewContext(state.messages,question,MAX_HISTORY_MESSAGES,docs);
 }
 
-init();
+void portfolioIndex.then(init);

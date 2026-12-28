@@ -108,7 +108,7 @@ export function conversationTurn(input,prior,today=new Date(),live=false){
   if(prior?.handoff==='live' && /\b(?:\d{4}-\d\d-\d\d|\d{1,2}:\d\d|that slot|those times|my appointments?)\b/i.test(text)){
     return {handoff:'live',content:'I keep calendar details on this Mac. Give me a weekday and time in UTC to check another slot.'};
   }
-  const context=named||prior?.handoff;
+  const context=named||prior?.handoff||prior?.topics?.includes('condorchito');
   const replay=prior?.run||prior?.replay;
   const about=content=>({handoff:'about',content,replay});
   const agent=/\b(?:browser agents?|computer[- ]use agents?|holo|condorchito|mini[- ]?bob)\b/i.test(input);
@@ -117,22 +117,6 @@ export function conversationTurn(input,prior,today=new Date(),live=false){
   // interview prompts. The helper uses intervals locally, not event labels.
   if(/\b(?:event|appointment|meeting|calendar)\b.{0,32}\b(?:titles?|names?|details?|caused|conflict|attendees|private|metadata)\b|\b(?:titles?|names?|details?|attendees|what|which)\b.{0,24}\b(?:of the event|event (?:was|is|blocked))\b/i.test(text)){
     return about(live?'I can’t tell you the event name. This Mac checks busy intervals locally. Railway gets neither event titles nor availability results. The local browser agent gets a selected time for the demo.':'The public demo has no access to calendar events or their titles. It uses recorded screenshots and simulated times.');
-  }
-  // Distinguish an engineering discussion from a request to act. A failure
-  // can be discussed across several turns without re-opening the replay.
-  const risk=/\b(?:wrong[- ]time|wrong slot|mistake|prevent|trust(?:ed)?|real booking|test next|improve|fix|change|avoid|safer|reliable|retry)\b/i;
-  if((agent||replay||prior?.handoff==='about')&&risk.test(text)&&
-     /\b(?:would|should|could|before|next|prevent|avoid|improve|fix|reduce|trust|test|retry)\b/i.test(text)&&!wantsPlayback){
-    if((replay==='time'&&!/\breal booking\b/i.test(text))||/\b(?:wrong[- ]time|wrong slot|scroll)\b/i.test(text)){
-      return about('I’d hide the requested time below the fold, move it to the last row, then remove it entirely. I’d check whether the agent scrolls or stops instead of picking a nearby time. Those are proposed tests.');
-    }
-    return about('I’d test what happens if a slot disappears between selection and review. Before allowing a real booking, I’d require a fresh availability check, a match on the exact time and explicit approval. This demo stops at review.');
-  }
-  if(/\b(?:35b|4b|holo)\b/i.test(text)||(context&&/\b(?:scores?|benchmark|how many|pass rate)\b/i.test(text))){
-    if(/\b(?:scores?|benchmark|pass(?:ed)?|compare|comparison|learn|how many|results?|better|performance|accuracy|perform|versus|vs)\b/i.test(text)){
-      if(/learn|comparison|takeaway/i.test(text))return about('Numbering the controls brought the 4B up to the 35B’s score, 3/5. I’d test clearer cues before paying for a bigger model. Five tasks can’t tell me if that holds across other sites.');
-      return about('On five tasks with one action per turn, Holo 3.1 35B passed 3/5 with screenshots alone and 3/5 with numbered controls. The 4B went from 0/5 to 3/5 with numbers. Each setup ran once per task.');
-    }
   }
   if((context||agent||/booking demo/i.test(text))&&!/\b(?:private|personal|calendar)\b/i.test(text)&&/\b(?:live|recorded|recording|real time|running now)\b/i.test(text)&&!/^\s*(?:play|watch|show)\b/i.test(text)){
     return about((replay?'That example is a recording. ':'')+(live?'On this Mac, choose “Check my calendars” to start a live check. Choose an open time to watch the local 4B fill a demo form up to review.':'The public demo plays recorded screenshots. Trying a different time uses a simulated calendar.'));
@@ -146,19 +130,11 @@ export function conversationTurn(input,prior,today=new Date(),live=false){
     if(/personal schedule|my calendar/i.test(text))return about(live?'Only the Google and iCloud accounts synced on Alexandre’s Mac are checked for availability. The interview model receives no calendar results.':'No. This public page has no connection to personal calendars.');
     return about(live?'On this Mac, Condorchito checks free/busy on Alexandre’s synced Google and iCloud calendars when asked. It can’t read a visitor’s calendar or book anything.':'Visitors see saved runs and a demo calendar. This page can’t read personal calendars, send email or book anything.');
   }
-  if(replay==='time' && /^(?:why|why did (?:it|that|he) fail|what (?:happened|went wrong))$/i.test(text)){
-    return about('The 10:30 slot was below the visible list. Holo 35B selected 10:00 instead of scrolling. My review check caught the wrong time before confirmation.');
-  }
-  if((context||agent)&&/^(?:how did you build (?:it|that|this|condorchito)|how (?:does|did) (?:it|that|this|condorchito) work|what model (?:did you|does it) use)$/i.test(text)){
-    return about('I give Holo 3.1 a screenshot with numbered controls. It chooses one action, Playwright executes it and I check the new screen. I tested 4B locally with MLX and 35B through H’s API on synthetic tasks.');
-  }
-  if(agent&&!wantsPlayback&&!/^(?:failed|failure|missed|wrong)\b/i.test(text)&&command!=='open'&&!/^(?:who|what) is /i.test(text)){
-    return about('I built Condorchito to test whether a browser agent could handle unfamiliar booking forms. I compared Holo 3.1 4B and 35B on five tasks. Neither passed Easy!Appointments. One run filled every field but chose the wrong time.');
-  }
   const failure=/\b(?:failed|failure|miss(?:ed)?|wrong|mistake|fail)\b/i.test(text);
   const another=/\b(?:new layout|another (?:one|layout|example|run)|different (?:layout|form)|cards)\b/i.test(text);
   const wantsAgent=/^(?:show me|can i see|can you show me|do you have|have you built) (?:your |the |a |an |any )?(?:browser |computer[- ]use |booking |ai )?agents?(?: in action| demo)?$/i.test(text);
-  if(command==='open'||intent==='replay'||named||wantsAgent||
+  if(command==='open'||intent==='replay'||wantsAgent||
+      (named&&(/^(?:who|what) is /i.test(text)||wantsPlayback&&!/scores?|benchmark|results?|compare/i.test(text)))||
       (context&&((failure&&wantsPlayback)||another||/^(?:watch|show me|play|replay|try it)(?: (?:it|the replay|a replay|in action|again))?$/i.test(text)))){
     const run=failure?'time':another?'cards':'column';
     const intro=named&&/^(?:who|what) is /i.test(text)?'Condorchito is my browser agent. Here’s a recording of Holo 3.1 4B using a booking form. ':'';

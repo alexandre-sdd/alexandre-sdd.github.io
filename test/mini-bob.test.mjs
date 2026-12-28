@@ -85,8 +85,8 @@ test('replays support conversational follow-ups but leave portfolio questions al
   assert.equal(turn('Show another layout',show).run,'cards');
   const miss=turn('Show me a failed run',show);
   assert.equal(miss.run,'time');
-  assert.match(turn('Why did it fail?',miss).content,/scrolling/);
-  assert.match(turn('How did you build it?',show).content,/Playwright/);
+  assert.equal(turn('Why did it fail?',miss),null);
+  assert.equal(turn('How did you build it?',show),null);
   assert.equal(turn('What happens when Zeit fails?',show),null);
   assert.equal(turn('Is Alexandre available for a full-time job?',show),null);
   assert.equal(turn('What did you do at Tiffany?',show),null);
