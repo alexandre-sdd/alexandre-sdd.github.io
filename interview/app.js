@@ -462,7 +462,7 @@ function finishAnswer(message,payload) {
 }
 
 async function streamQuestion(question,message,memory) {
-  const response=await fetch(`${state.apiBaseUrl}/v1/interview/stream`,{method:'POST',headers:{'Content-Type':'application/json'},body:requestBody(question,memory),signal:AbortSignal.timeout(90000)});
+  const response=await fetch(`${state.apiBaseUrl}/v1/interview/stream`,{method:'POST',headers:{'Content-Type':'application/json',...(localRailway?{'x-approve-generation':'once'}:{})},body:requestBody(question,memory),signal:AbortSignal.timeout(90000)});
   if(!response.ok || !response.body)throw new Error('Streaming unavailable');
   const reader=response.body.getReader(),decoder=new TextDecoder();
   let buffer='',finished=false;
@@ -571,6 +571,12 @@ async function submitQuestion(question, {action=false,week}={}) {
       void runLive(assistant).finally(()=>{navigating=false});
     }
     focusReply(user);
+    storeSession();
+    return;
+  }
+  if(localRailway&&!window.confirm('Send this question and prior interview context to Railway for one potentially billable OpenAI reply? No automatic retry.\n\n'+question)){
+    els['question-input'].value=original;
+    status('Question kept as a draft. Nothing sent.');
     storeSession();
     return;
   }
@@ -683,8 +689,8 @@ function init() {
   bob=mountBob();
   const trigger=document.querySelector('.bob-open');
   if(privateReview){
-    document.title='Local · Condorchito + AI-lexandre';
-    const note=element('small','private-mode','Private · Live Holo 4B · No booking');
+    document.title=localRailway?'Railway · AI-lexandre + Condorchito':'Local · Condorchito + AI-lexandre';
+    const note=element('small','private-mode',localRailway?'Railway · Approval per reply · No booking':'Private · Live Holo 4B · No booking');
     document.querySelector('.identity-description').after(note);
     trigger.querySelector('.bob-link').textContent='Check my calendars';
     trigger.querySelector('.bob-purpose').textContent='Condorchito · Google + iCloud';

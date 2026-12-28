@@ -6,8 +6,9 @@ import {extname} from 'node:path';
 import {buildApp} from '../apps/interview-api/dist/app.js';
 
 const local=process.argv.includes('--private');
+const railway=local&&process.argv.includes('--railway');
 if(local)process.umask(0o077);
-const host='127.0.0.1', port=local?18777:Number(process.env.RECRUITER_PORT||18765), origin='http://'+host+':'+port;
+const host='127.0.0.1', port=railway?18778:local?18777:Number(process.env.RECRUITER_PORT||18765), origin='http://'+host+':'+port;
 const revision=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
 const qa=process.env.PORTFOLIO_QA==='1';
 const mock=buildApp({useMockResponses:true,requestLogging:false,corsOrigins:[origin],...(qa?{rateLimitMax:500}:{})});
@@ -24,6 +25,10 @@ app.addHook('onRequest',async(req,reply)=>{
   reply.header('Cache-Control','no-store').header('Content-Security-Policy',"connect-src 'self'"+fixtureOrigins);
 });
 if(local){
+  if(railway){
+    const {railwayRoutes}=await import('../booking/railway.mjs');
+    railwayRoutes(app,origin);
+  }
   const {journeyRoutes}=await import('../booking/journey-api.mjs');
   await app.register(async scope=>journeyRoutes(scope,origin));
 }
@@ -45,7 +50,7 @@ for(const file of files){
   if(/^assets\/resume\/(?:resume_april_legacy|resume_feb)\.pdf$/.test(file))continue;
   const type=types[extname(file)];
   if(!type || !/^(?:[^/]+\.(?:html|css|js)$|content\.json$|assets\/|interview\/|work\/|booking\/(?:results\/|(?:journey|calendar)\.html$))/.test(file))continue;
-  const data=file==='interview/config.js'?'window.INTERVIEW_CONFIG={apiBaseUrl:location.origin,privateReview:'+local+'};':
+  const data=file==='interview/config.js'?'window.INTERVIEW_CONFIG={apiBaseUrl:'+(railway?'"/railway"':'location.origin')+',privateReview:'+local+'};':
     execFileSync('git',['show',revision+':'+file],{maxBuffer:24e6});
   const serve=async(_,reply)=>reply.type(type).send(data);
   app.get('/'+file,serve);

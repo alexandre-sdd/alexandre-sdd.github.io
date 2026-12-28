@@ -17,6 +17,7 @@
     "pretest:frontend": "npm run generate --workspace @portfolio/interview-core",
     "test:frontend": "node --test test/*.test.mjs",
     "build:portfolio": "node scripts/build-work.mjs",
+    "preview:railway": "node scripts/preview-recruiter.mjs --private --railway",
     "preview:private": "node scripts/preview-recruiter.mjs --private",
     "test:browser": "node scripts/verify-portfolio.mjs"
   },
