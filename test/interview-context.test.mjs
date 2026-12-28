@@ -1,0 +1,50 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {profileReply,interviewContext} from '../interview/interview-context.js';
+import {conversationTurn} from '../interview/condorchito-chat.js';
+
+test('model scores match the published single-action matrix and never start playback',()=>{
+  const data=JSON.parse(readFileSync('assets/condorchito/scores.json','utf8'));
+  const scores=['35b','4b'].flatMap(model=>['pixels','marked'].map(arm=>{
+    const rows=data.filter(row=>row.model===model&&row.arm===arm&&row.version==='single');
+    return rows.filter(r=>r.pass).length+'/'+rows.length;
+  }));
+  const result=conversationTurn('Show me the scores for Holo 35B');
+  assert.equal(result.handoff,'about');
+  assert.deepEqual(result.content.match(/\d\/\d/g),scores);
+  assert.match(conversationTurn('What did you learn comparing 4B?',result).content,/Numbering/);
+});
+test('recorded evidence stays recorded on either site after follow-ups',()=>{
+  for(const local of [false,true]){
+    const turn=(q,p)=>conversationTurn(q,p,new Date(),local);
+    const intro=turn('Have you tested browser agents at all?');
+    assert.match(intro.content,/Condorchito/);
+    const replay=turn('Show a failed run',intro);
+    const explanation=turn('Why did it fail?',replay);
+    const mode=turn('Is that example live or recorded?',explanation);
+    assert.match(mode.content,/recording/);
+    assert.equal(mode.content.includes('Mac'),local);
+    assert.equal(turn('Can it see my private calendar?',mode).check,undefined);
+    assert.equal(turn('What stops the browser from clicking confirm?',mode).content.includes('blocks'),local);
+    assert.equal(turn('What did you build at CHANEL?',mode),null);
+  }
+});
+test('return to a recommendation using a public project name only',()=>{
+  const messages=[{role:'assistant',content:'I would start with Tomorrow You. Then Zeit.'},
+    {role:'user',handoff:'live',content:'private user input'},
+    {role:'assistant',handoff:'live',content:'private data',slot:{},frame:'private pixels',memoryState:{private:true}}];
+  const result=interviewContext(messages,'Back to that project');
+  assert.equal(result.memoryState.recentSources[0].title,'Tomorrow You');
+  assert.equal(result.history.length,1);
+  assert.doesNotMatch(JSON.stringify(result),/private/);
+  assert.equal(interviewContext(messages,'Back to Zeit').memoryState,undefined);
+  assert.equal(conversationTurn('Was that slot at 13:15?',messages.at(-1),new Date(),true).handoff,'live');
+});
+test('career facts, ownership and outreach are scoped',()=>{
+  assert.match(profileReply('When could you start?').content,/February 2027/);
+  assert.equal(profileReply('When can you start a meeting?'),null);
+  assert.match(profileReply('Did you build the voice part yourself?', 'Tomorrow You').content,/ElevenLabs supplied/);
+  assert.equal(profileReply('Did you build the voice part yourself?', 'CHANEL'),null);
+  assert.ok(profileReply('Comment te contacter pour un entretien ?').contact);
+});

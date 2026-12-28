@@ -1,3 +1,4 @@
+import {profileReply,interviewContext} from './interview-context.js';
 import {liveView,runLive} from './live-review.js';
 import {weeksAhead} from './schedule.js';
 import {mountBob, addressedToBob, labLink} from './mini-bob.js';
@@ -7,7 +8,6 @@ import { portfolioDemos, recruiterReplies, requestedArtifact } from './recruiter
 import { projectResources } from './project-resources.js';
 
 const MAX_HISTORY_MESSAGES = 8;
-const SUMMARY_SOURCE_LIMIT = 5;
 const localRailway = window.INTERVIEW_CONFIG?.apiBaseUrl === '/railway';
 const STORAGE_KEY = 'ai-lexandre-conversation-v1' + (localRailway ? '-railway' : '');
 const params = new URLSearchParams(location.search);
@@ -305,6 +305,10 @@ function finishReplyView(article, answer) {
       article.append(links);
     }
   }
+  if(answer.contact){
+    const contact=document.querySelector('.identity-contact a[href^="mailto:"]');
+    if(contact)article.append(contact.cloneNode(true));
+  }
   if(answer.handoff)renderHandoff(article,answer);
   if(answer.artifact==='demos'||answer.offerReplay){
     const watch=element('button','text-button','Watch Condorchito use a booking form');
@@ -505,7 +509,7 @@ async function submitQuestion(question, {action=false,week}={}) {
   bob.pause();
   const original=question;
   question=addressedToBob(question)||question;
-  const memory=buildConversationMemory();
+  const memory=buildConversationMemory(question);
   const user={id:nextMessageId(),role:'user',content:original,action};
   const assistant={id:nextMessageId(),role:'assistant',content:'',citations:[],projectsUsed:[],followUps:[],isStreaming:true};
   const lastAnswer = state.messages.findLast(m=>m.role==='assistant'&&!m.handoff);
@@ -516,7 +520,8 @@ async function submitQuestion(question, {action=false,week}={}) {
     answer: lastAnswer?.content
   });
   const reportProject = artifact ? undefined : projectForReportRequest(question, titles);
-  const handoff=artifact||reportProject?null:conversationTurn(original,state.messages.at(-1),new Date(),privateReview);
+  const profile=original===question?profileReply(question,lastAnswer?.content):null;
+  const handoff=profile||artifact||reportProject?null:conversationTurn(original,state.messages.at(-1),new Date(),privateReview);
   if(handoff?.check){
     if(week&&weeksAhead().includes(week))handoff.slot={monday:week,days:[]};
     if(navigating){
@@ -531,9 +536,11 @@ async function submitQuestion(question, {action=false,week}={}) {
     els['question-input'].focus();
     return;
   }
-  if (artifact || reportProject || handoff) {
+  if (profile || artifact || reportProject || handoff) {
     const demo = portfolioDemos[artifact];
-    if (handoff) {
+    if (profile) {
+      Object.assign(assistant,profile,{isStreaming:false});
+    } else if (handoff) {
       Object.assign(assistant,handoff,{isStreaming:false});
       user.handoff=assistant.handoff;
     } else if (reportProject) {
@@ -706,55 +713,8 @@ function init() {
   void reconnect();
 }
 
-// Compact memory builder is shared with the previous client protocol.
-function buildConversationMemory() {
-  const completeMessages = state.messages.filter((message) => message.content && !message.isStreaming && !message.handoff);
-  const history = completeMessages.slice(-MAX_HISTORY_MESSAGES).map((message) => ({
-    role: message.role,
-    content: message.content
-  }));
-
-  // Use structured memoryState from the most recent assistant response when available
-  const lastMemoryState = [...completeMessages]
-    .reverse()
-    .find((message) => message.role === "assistant" && message.memoryState)
-    ?.memoryState;
-
-  if (lastMemoryState) {
-    return { history, memoryState: lastMemoryState };
-  }
-
-  // Legacy: build string conversationSummary for older server versions
-  const olderMessages = completeMessages.slice(0, Math.max(0, completeMessages.length - MAX_HISTORY_MESSAGES));
-  const assistantMessages = completeMessages.filter((message) => message.role === "assistant");
-  const latestSources =
-    [...assistantMessages].reverse().find((message) => message.projectsUsed?.length)?.projectsUsed || [];
-  const sourceTitles = [];
-
-  latestSources.forEach((source) => {
-    if (source?.title && !sourceTitles.includes(source.title)) {
-      sourceTitles.push(source.title);
-    }
-  });
-
-  const summaryParts = [];
-  if (sourceTitles.length) {
-    summaryParts.push(`Recent sources in order: ${sourceTitles.slice(0, SUMMARY_SOURCE_LIMIT).map((title, index) => `${index + 1}. ${title}`).join("; ")}.`);
-  }
-  if (olderMessages.length) {
-    const earlierTopics = olderMessages
-      .filter((message) => message.role === "user")
-      .map((message) => message.content)
-      .slice(-3)
-      .join(" | ");
-    if (earlierTopics) summaryParts.push(`Earlier interviewer topics: ${earlierTopics}.`);
-  }
-
-  return {
-    history,
-    conversationSummary: summaryParts.join(" ").slice(0, 1600)
-  };
+function buildConversationMemory(question) {
+  return interviewContext(state.messages,question,MAX_HISTORY_MESSAGES);
 }
-
 
 init();
