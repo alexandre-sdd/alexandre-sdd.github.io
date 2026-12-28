@@ -19,7 +19,10 @@
     "build:portfolio": "node scripts/build-work.mjs",
     "preview:railway": "node scripts/preview-recruiter.mjs --private --railway",
     "preview:private": "node scripts/preview-recruiter.mjs --private",
-    "test:browser": "node scripts/verify-portfolio.mjs"
+    "test:browser": "node scripts/verify-portfolio.mjs",
+    "setup:embeddings": "node --import tsx scripts/setup-embeddings.mjs",
+    "benchmark:retrieval": "node --import tsx packages/interview-core/src/benchmark-retrieval.ts",
+    "test:booking": "node --test booking/*.test.mjs"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

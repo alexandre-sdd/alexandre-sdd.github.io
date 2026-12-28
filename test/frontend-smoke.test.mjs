@@ -25,13 +25,17 @@ test("case studies render learning sections from content", () => {
   assert.match(caseScript, /renderLearning/);
 });
 
-test("interview client sends compact memory instead of full chat history", () => {
+test("interview client dispatches locally before one unmodified stream request", () => {
   const script = read("interview/app.js");
-
   assert.match(script, /MAX_HISTORY_MESSAGES = 8/);
-  assert.match(script, /buildConversationMemory/);
+  const submit = script.slice(script.indexOf("async function submitQuestion("), script.indexOf("function bindEvents("));
+  assert.ok(submit.indexOf("dispatchInterview(") >= 0);
+  assert.ok(submit.indexOf("dispatchInterview(") < submit.indexOf("interviewContext("));
   assert.match(script, /interviewRequest\(question,memory,state.selectedRoleId,state.manualRole\)/);
-  assert.match(read("interview/interview-context.js"), /conversationSummary:memory.conversationSummary/);
+  assert.doesNotMatch(script, /interview\/respond|modelQuestion\(|reviewClaims\(|portfolioIndex/);
+  assert.match(script, /checks:payload.checks/);
+  assert.match(script, /selectedRoleId:'auto'/);
+  for(const path of ["index.html","interview/index.html"])assert.match(read(path), /Role focus: Automatic/);
 });
 
 test("AI-lexandre system page retains architecture and the current functional test set", () => {

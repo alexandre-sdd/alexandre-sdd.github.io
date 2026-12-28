@@ -1,0 +1,22 @@
+[
+  ["overview:availability|overview:profile","When could you join us for a full working week?", "À partir de quel mois seriez-vous disponible pour un poste à temps plein ?"],
+  ["skills:4","Can you work in Spanish as well?", "Quelles langues étrangères parlez-vous et à quel niveau ?"],
+  ["education:0|education:1","What schools did you go to for your degrees?", "Quels établissements avez-vous fréquentés après le lycée ?"],
+  ["experience:3","Bringing different countries' reseller spreadsheets into a common sales report", "Harmoniser les tableaux de bord commerciaux entre plusieurs pays pour les grossistes"],
+  ["experience:0","Have you measured how shoppers react when a brand raises prices?", "Comment les volumes de vente changent-ils après une hausse tarifaire ?"],
+  ["experience:4|case-study:chanel-europe-analytics-pipeline","Spotting weird ledger postings for an auditor", "Repérer les écritures comptables suspectes pour aider les contrôleurs financiers"],
+  ["experience:1|project:appointment-scheduling-dynamics","How do missed visits affect the number of patients we should book?", "Quel effet ont les absences imprévues des patients sur le nombre de rendez-vous à prendre ?"],
+  ["experience:2","Have you worked on assigning doctors to shifts?", "Avez-vous travaillé sur la répartition des gardes entre les médecins ?"],
+  ["project:helpfullens","Could we predict which restaurant comments are useful to readers?", "Peut-on prévoir si les avis de restaurants vont être utiles aux lecteurs ?"],
+  ["project:childcare-deserts-nyc","Where should a city open new daycare centers on a budget?", "Où ouvrir de nouvelles crèches avec un budget municipal limité ?"],
+  ["project:codebase-analyzer","How could we help new hires understand unfamiliar source code?", "Comment faciliter la prise en main d'un dépôt de code inconnu pour un nouveau collègue ?"],
+  ["project:luma","What have you made for controlling lamps from a phone?", "As-tu déjà réalisé une application pour piloter des ampoules depuis un téléphone ?"],
+  ["project:emerging-market-fx-forecasting","Any experience predicting currency moves?", "As-tu travaillé sur la prévision des cours des devises ?"],
+  ["project:nba-scheduling","Cutting travel mileage when arranging sports fixtures", "Limiter les déplacements des équipes lors des compétitions sportives"],
+  ["case-study:forvia-camera-radar-fusion-prototype","Have you combined sensor readings to locate objects?", "Avez-vous fusionné les mesures de plusieurs capteurs pour localiser un objet ?"],
+  ["project:tomorrow-you","Which competition did you win?", "Quel concours as-tu remporté ?"],
+  ["project:career-crm","Tracking candidates' job applications and reminder tasks", "Suivre les candidatures et les relances pendant une recherche d'emploi"],
+  ["project:condorchito","Have you evaluated an agent operating a browser from screenshots?", "Comment as-tu évalué un agent qui navigue à partir de captures d'écran ?"],
+  ["project:deep-learning-evaluation","What did your work on handwritten digits teach you?", "Qu'as-tu appris de tes expériences sur les chiffres manuscrits ?"],
+  ["project:linkedin-note-copilot","Any extension to personalize connection requests?", "Une extension pour personnaliser les demandes de connexion à des contacts professionnels ?"]
+]

@@ -34,14 +34,6 @@ export function preferences(request, weeks) {
 }
 
 
-export function labLink(slot) {
-  const fields=new URLSearchParams();
-  if(slot?.monday)fields.set('week',slot.monday);
-  if(slot?.days?.length)fields.set('days',slot.days.join(','));
-  if(slot?.from){fields.set('from',slot.from);fields.set('to',slot.to)}
-  return '/booking/journey.html#sandbox'+(fields.size?'?'+fields:'');
-}
-
 // Keep one set of transport controls, one timer and one current frame.
 // The full viewer borrows the player from the active conversation turn.
 export function mountBob() {

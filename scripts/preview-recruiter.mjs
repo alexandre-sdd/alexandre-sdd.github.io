@@ -27,7 +27,8 @@ app.addHook('onRequest',async(req,reply)=>{
 if(local){
   if(railway){
     const {railwayRoutes}=await import('../booking/railway.mjs');
-    railwayRoutes(app,origin);
+    const {prepareRailway,reviewRailway}=await import('../booking/semantic-bridge.mjs');
+    railwayRoutes(app,origin,fetch,undefined,prepareRailway,reviewRailway);
   }
   const {journeyRoutes}=await import('../booking/journey-api.mjs');
   await app.register(async scope=>journeyRoutes(scope,origin));

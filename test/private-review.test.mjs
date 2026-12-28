@@ -52,6 +52,20 @@ test('private requests use EventKit and preserve follow-up constraints without o
   assert.equal(b.slot.from,'14:00');
   assert.equal(turn('Confirm it',b).check,undefined);
   assert.equal(turn('Show me the booking replay').handoff,'replay');
-  assert.equal(turn('What was your role at CHANEL?',b),null);
-  assert.equal(conversationTurn('Can we meet on Tuesday at 2pm?').handoff,'demo');
+  assert.equal(turn('What was your role at CHANEL?',b).handoff,'live');
+  assert.equal(conversationTurn('Can we meet on Tuesday at 2pm?').handoff,'private');
+});
+test('discussion verbs and role criteria never trigger a calendar read',()=>{
+  const turn=text=>conversationTurn(text,null,new Date(),true);
+  for(const text of ['Can we chat in French?', 'Could we set up a quick prototype?', 'Could we talk through how you measured the cost reduction?',
+    'Can we meet our compliance goals using your approach?', 'Can we meet a September release deadline?',
+    'Can we chat about the team?', 'Can we speak to your technical depth?']){
+    assert.equal(turn(text),null,text);
+  }
+  for(const text of ['I can meet tomorrow.', 'Could we meet?', 'Can you find a time?']){
+    assert.equal(turn(text).handoff,'live',text);
+    assert.equal(turn(text).check,undefined,text);
+  }
+  assert.equal(turn('Can we meet this deadline by Friday?')?.check,undefined);
+  assert.equal(turn('Check my calendars').check,true);
 });

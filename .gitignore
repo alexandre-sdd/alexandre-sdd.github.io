@@ -20,3 +20,5 @@ _site/
 
 /booking/local/
 /booking/__pycache__/
+
+/packages/interview-core/models/

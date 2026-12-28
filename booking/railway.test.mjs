@@ -45,3 +45,15 @@ test('no forwarding without explicit approval or on a fallback route',async t=>{
  assert.equal((await app.inject({...post,url:'/railway/v1/interview/respond'})).statusCode,404);
  assert.equal(sent,0);
 });
+
+test('context preparation runs after authorization and must succeed before sending',async t=>{
+  const app=Fastify();
+  t.after(()=>app.close());
+  let sent=0,prepared=0;
+  railwayRoutes(app,origin,()=>{sent++},()=>{},async()=>{prepared++;throw Error('Rejected private payload')});
+  assert.equal((await app.inject({...post,headers:{}})).statusCode,403);
+  assert.equal(prepared,0);
+  assert.equal((await app.inject(post)).statusCode,400);
+  assert.equal(prepared,1);
+  assert.equal(sent,0);
+});

@@ -1,18 +1,11 @@
-import {reviewClaims} from './checks.js';
-import {buildIndex} from './evidence.js';
-let portfolioDocs=[];
-const portfolioIndex=Promise.all(['/content.json','/assets/condorchito/scores.json'].map(async url=>{
-  const response=await fetch(url);
-  if(!response.ok)throw Error('Missing portfolio data');
-  return response.json();
-})).then(([content,scores])=>{portfolioDocs=buildIndex(content,scores)}).catch(()=>{});
-import {profileReply,interviewContext,modelQuestion,interviewRequest} from './interview-context.js';
+import {dispatchInterview,interviewContext,interviewRequest} from './interview-context.js';
+import {privateMode} from './condorchito-chat.js';
+import {privateInput} from './privacy.js';
 import {liveView,runLive} from './live-review.js';
 import {weeksAhead} from './schedule.js';
-import {mountBob, addressedToBob, labLink} from './mini-bob.js';
-import {conversationTurn} from './condorchito-chat.js';
+import {mountBob} from './mini-bob.js';
 import { evidenceUrl } from './urls.js';
-import { portfolioDemos, recruiterReplies, requestedArtifact } from './recruiter-replies.js';
+import { portfolioDemos } from './recruiter-replies.js';
 import { projectResources } from './project-resources.js';
 
 const MAX_HISTORY_MESSAGES = 8;
@@ -22,14 +15,16 @@ const params = new URLSearchParams(location.search);
 const privateReview=location.hostname==='127.0.0.1'&&window.INTERVIEW_CONFIG?.privateReview===true;
 let navigating=false;
 const loopback = ['localhost','127.0.0.1'].includes(location.hostname);
+const automatic={id:'auto',label:'Automatic',summary:'Follow the roles and priorities you describe in the conversation.'};
 const localRoles = [
+  automatic,
   {id:'ai-engineer',label:'AI Engineer',summary:'Architecture, shipping, and reliable AI systems.'},
   {id:'ml-engineer',label:'ML Engineer',summary:'Data decisions, evaluation, and operational constraints.'},
   {id:'optimization-analytics',label:'Optimization / Analytics',summary:'Formulations, constraints, scheduling, and policy tradeoffs.'},
   {id:'research-engineer',label:'Research Engineer',summary:'Experiments, methodology, and research implementation.'},
   {id:'product-data-scientist',label:'Product / Data Scientist',summary:'User needs, stakeholder decisions, and product tradeoffs.'}
 ];
-const state = {apiBaseUrl:'',apiOverride:'',mode:'unknown',roles:localRoles,selectedRoleId:'ai-engineer',manualRole:false,messages:[],isStreaming:false,isConnected:false,messageCounter:0,scrollY:0,details:[],undo:null};
+const state = {apiBaseUrl:'',apiOverride:'',mode:'unknown',roles:localRoles,selectedRoleId:'auto',manualRole:false,messages:[],isStreaming:false,isConnected:false,messageCounter:0,scrollY:0,details:[],undo:null};
 const $ = (id) => document.getElementById(id);
 const els = Object.fromEntries(['interview','conversation','interview-form','question-input','question-label','submit-status','submit-button','submit-label','clear-thread','undo-clear','suggest-reply','suggested-replies','role-picker','role-summary','role-description','composer-tools','starter-prompts','service-notice','reconnect','dev-panel','dev-status'].map(id=>[id,$(id)]));
 const devMode = loopback && (params.has('dev') || Boolean(window.INTERVIEW_CONFIG?.showDevControls));
@@ -37,27 +32,57 @@ let bob;
 let streamRender = 0;
 let visibleCharacters = 0;
 
+// Store public pairs only. A reload during a private check restores a guard,
+// never a slot, draft, screenshot, or instruction to repeat an action.
+function storedPairs(messages){
+  const safe=[];
+  for(let i=1;i<messages.length;i+=2){
+    const u=messages[i-1],a=messages[i];
+    if(u?.role!=='user'||a?.role!=='assistant'||[u,a].some(m=>
+      typeof m.content!=='string'||typeof m.id!=='string'||privateMode(m)||m.private||
+      m.slot||m.frame||m.trace||m.isStreaming||m.interrupted||m.failed||m.error))continue;
+    if(privateInput(u.content)||(!a.local&&privateInput(a.content)))continue;
+    safe.push(u,a);
+  }
+  return safe;
+}
+
 function storeSession() {
   try {
     sessionStorage.setItem('ai-lexandre-return-url',location.pathname+location.search);
     state.details=[...els.conversation.querySelectorAll('details[id][open]')].map(el=>el.id);
-    sessionStorage.setItem(STORAGE_KEY,JSON.stringify({version:1,messages:state.messages.filter(m=>m.handoff!=='live'),selectedRoleId:state.selectedRoleId,manualRole:state.manualRole,messageCounter:state.messageCounter,draft:els['question-input'].value,scrollY:window.scrollY,threadTop:$('thread-scroll').scrollTop,apiOverride:state.apiOverride,details:state.details}));
+    const paused=privateMode(state.messages.at(-1));
+    const input=els['question-input'].value;
+    sessionStorage.setItem(STORAGE_KEY,JSON.stringify({
+      version:2,messages:storedPairs(state.messages),paused,messageCounter:state.messageCounter,
+      selectedRoleId:state.selectedRoleId,manualRole:state.manualRole,apiOverride:state.apiOverride,
+      draft:paused||privateReview||privateInput(input)?'':input,
+      scrollY:window.scrollY,threadTop:$('thread-scroll').scrollTop,details:state.details
+    }));
   } catch { /* The interview still works with storage blocked or full. */ }
 }
 
 function restoreSession() {
   try {
-    const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY) || 'null');
-    if (saved?.version !== 1 || !Array.isArray(saved.messages)) return;
-    state.messages = saved.messages.filter(m=>m && ['user','assistant'].includes(m.role) && typeof m.content==='string' && typeof m.id==='string').map(m=>({...m,isStreaming:false,interrupted:m.isStreaming || m.interrupted}));
-    state.selectedRoleId = saved.selectedRoleId || state.selectedRoleId;
-    state.manualRole = saved.manualRole === true;
-    state.messageCounter = Number(saved.messageCounter) || state.messages.length;
-    state.scrollY = Number(saved.scrollY) || 0;
-    state.threadTop = Number(saved.threadTop) || 0;
-    state.details = Array.isArray(saved.details) ? saved.details : [];
-    state.apiOverride = saved.apiOverride || '';
-    els['question-input'].value = typeof saved.draft==='string' ? saved.draft : '';
+    const saved=JSON.parse(sessionStorage.getItem(STORAGE_KEY)||'null');
+    if(saved?.version!==2||!Array.isArray(saved.messages))return;
+    state.messages=storedPairs(saved.messages);
+    state.manualRole=saved.manualRole===true;
+    state.selectedRoleId=state.manualRole?saved.selectedRoleId:'auto';
+    state.messageCounter=Number(saved.messageCounter)||state.messages.length;
+    state.scrollY=Number(saved.scrollY)||0;
+    state.threadTop=Number(saved.threadTop)||0;
+    state.details=Array.isArray(saved.details)?saved.details:[];
+    state.apiOverride=saved.apiOverride||'';
+    if(saved.paused){
+      state.messages.push(
+        {id:nextMessageId(),role:'user',action:true,local:true,content:'',handoff:'private'},
+        {id:nextMessageId(),role:'assistant',local:true,handoff:'private',content:'Interview paused. No calendar details were saved.'}
+      );
+    }
+    if(!saved.paused&&!privateReview&&typeof saved.draft==='string'&&!privateInput(saved.draft)){
+      els['question-input'].value=saved.draft;
+    }
   } catch { /* Ignore older, invalid, or unavailable storage. */ }
 }
 
@@ -74,7 +99,12 @@ function renderControls() {
   const trigger=document.querySelector('.bob-open');
   trigger.hidden=Boolean(last?.handoff||last?.artifact==='demos'||last?.offerReplay);
   trigger.disabled=state.isStreaming;
-  els['question-input'].placeholder = ['demo','live'].includes(last?.handoff) ? 'Suggest a time or ask a question…' : inChat ? 'Reply to AI-lexandre…' : 'Ask AI‑lexandre…';
+  for(const button of els.conversation.querySelectorAll('.resume-interview')){
+    button.hidden=button.closest('.assistant-message')?.id!==last?.id;
+  }
+  els['question-input'].placeholder = privateMode(last)
+    ? (privateReview?'Local calendar · enter a UTC time…':'Use Back to interview to resume')
+    : inChat ? 'Reply to AI-lexandre…' : 'Ask AI‑lexandre…';
   els['question-label'].textContent = inChat ? 'Your reply' : 'Your question';
   els['submit-button'].disabled = state.isStreaming;
   els['submit-button'].setAttribute('aria-busy',String(state.isStreaming));
@@ -97,10 +127,10 @@ function renderRoles() {
     option.value=role.id;option.textContent=role.label;
     els['role-picker'].append(option);
   }
-  if (!state.roles.some(r=>r.id===state.selectedRoleId)) state.selectedRoleId=state.roles[0]?.id || 'ai-engineer';
+  if (!state.roles.some(r=>r.id===state.selectedRoleId)) state.selectedRoleId='auto';
   els['role-picker'].value=state.selectedRoleId;
   const role=state.roles.find(r=>r.id===state.selectedRoleId);
-  els['role-summary'].textContent=`Role focus: ${role?.label || 'AI Engineer'}`;
+  els['role-summary'].textContent=`Role focus: ${role?.label || 'Automatic'}`;
   els['role-description'].textContent=role?.summary || '';
 }
 
@@ -169,20 +199,6 @@ function appendProjectReport(article, answer, project) {
   article.append(panel);
 }
 
-function projectForReportRequest(question, titles) {
-  const text = question.toLowerCase().trim().replace(/[?.!]+$/, '').trim();
-  const request = text.match(/^(?:(?:can|could) (?:i (?:see|read|get)|you (?:show|send|give)(?: me)?) |(?:show|send|give)(?: me)? |is there )?(?:the |a )?(?:(.+?) )?report(?: (?:for|on|about|of) (.+))?$/);
-  if (!request) return undefined;
-  const subject = request[2] ?? request[1];
-  if (!subject) return titles.length === 1 ? projectResources.find(project => project.title === titles[0]) : undefined;
-  const matches = projectResources.filter(({title, id, report}) => {
-    const name = title.toLowerCase();
-    return subject === name || (subject.length >= 3 && name.startsWith(subject + ' ')) ||
-      subject === id || subject === report?.title.toLowerCase();
-  });
-  if (matches.length === 1) return matches[0];
-}
-
 function evidenceFor(message) {
   const entries=[];
   for(const source of message.projectsUsed || []) {
@@ -194,13 +210,6 @@ function evidenceFor(message) {
     const existing=entries.find(e=>e.url===url);
     if(existing) {if(!existing.excerpt)existing.excerpt=citation.excerpt;continue;}
     entries.push({url,title:citation.citationLabel || 'Published evidence',excerpt:citation.excerpt});
-  }
-  const chanel=entries.find(e=>/case-study-chanel|Combination_Outlier_Detection/.test(e.url));
-  if(chanel) {
-    // This is the public method document behind the cited CHANEL case study.
-    const note={url:'/assets/projects/Combination_Outlier_Detection.pdf',title:'Combination Outlier Detection',description:'CHANEL · public method note. Company data and code are confidential.'};
-    if(/chanel|craft|combination_outlier/i.test(`${entries[0].title} ${entries[0].url}`)) entries.unshift(note);
-    else entries.push(note);
   }
   const seen=new Set();
   return entries.filter(e=>{if(seen.has(e.url))return false;seen.add(e.url);return true;});
@@ -268,7 +277,7 @@ function appendExchange(question, answer) {
     const article = element('div', 'assistant-message');
     article.id = answer.id;
     article.setAttribute('aria-busy', String(answer.isStreaming));
-    const scheduling=answer.handoff==='demo';
+    const scheduling=privateMode(answer);
     const author = element('p', 'answer-label sr-only', scheduling?'Condorchito':'AI-lexandre');
     const body = element('div', 'answer');
     setAnswer(body, answer.content);
@@ -325,7 +334,7 @@ function finishReplyView(article, answer) {
     article.append(watch);
   }
   for(const issue of answer.checks||[])article.append(element('p','reply-note',issue));
-  if(answer.origin==='fallback')article.append(element('p','reply-note','The model was unavailable. This reply uses a local portfolio summary.'));
+  if(answer.origin==='fallback')article.append(element('p','reply-note','This turn won’t be added to interview memory.'));
   if (answer.interrupted) {
     article.append(element('p', 'reply-note', 'Reply interrupted. You can send the question again.'));
   }
@@ -333,8 +342,8 @@ function finishReplyView(article, answer) {
 }
 
 function watchRun(run){
-  if(state.isStreaming)return;
-  const question={column:'Watch Condorchito',time:'Show me a failed Condorchito run',demo:'Try a time'}[run];
+  if(state.isStreaming||privateMode(state.messages.at(-1)))return;
+  const question={column:'Watch Condorchito',time:'Show me a failed Condorchito run'}[run];
   void submitQuestion(question,{action:true});
 }
 
@@ -359,39 +368,36 @@ function renderHandoff(article,answer){
     actions.append(node);
   }
   const body=article.querySelector('.answer');
+  if(privateMode(answer)){
+    const resume=element('button','text-button resume-interview','Back to interview');
+    resume.type='button';
+    resume.onclick=()=>{
+      if(state.isStreaming||state.messages.at(-1)!==answer)return;
+      state.messages=state.messages.filter(m=>!privateMode(m));
+      els['question-input'].value='';
+      renderConversation();storeSession();
+      status('Interview resumed. Calendar details stayed on this device.');
+      els['question-input'].focus();
+    };
+    article.append(resume);
+  }
   if(answer.handoff==='live'&&privateReview){
     label.append(element('span','','Local · Read only'));
     card.append(label,body,actions);
     article.append(card);
     liveView(card,body,actions,answer,choice=>{
-      if(navigating||state.isStreaming)return;
+      if(navigating||state.isStreaming||state.messages.at(-1)!==answer)return;
       if(choice.monday)void submitQuestion('Check my calendars',{action:true,week:choice.monday});
       else void submitQuestion('Can we meet on '+choice.date+' at '+choice.time+' UTC?');
     });
     return;
   }
-  if(answer.handoff==='demo'||answer.handoff==='live'){
-    label.append(element('span','','Demo calendar'));
+  if(answer.handoff==='private'||answer.handoff==='lab'){
+    label.append(element('span','','Replay only'));
     card.append(label,body);
-    if(answer.proposal){
-      const [date,time]=answer.proposal.split(' · ');
-      const line=element('strong','bob-time',date);
-      line.append(element('span','',time));
-      body.prepend(line);
-    }
-    link('Edit in calendar',labLink(answer.slot));
+    link('Open the simulation lab','/booking/journey.html#sandbox');
     const email=document.querySelector('.identity-contact a[href^="mailto:"]');
-    if(email){
-      const mail=new URL(email.href);
-      if(answer.proposal){
-        mail.searchParams.set('subject','Interview request');
-        mail.searchParams.set('body','Hi Alexandre,\n\nWould '+answer.proposal+' work for a 30-minute conversation?');
-        // Mail clients expect percent-encoded spaces in mailto URIs.
-        mail.search=mail.search.replaceAll('+','%20');
-      }
-      link(answer.proposal?'Draft an email':'Email Alexandre',mail.href);
-    }
-    if(!answer.proposal&&!answer.slot?.days?.length)button('Try Tuesday at 2 pm',()=>fillQuestion('Tuesday at 2 pm UTC'));
+    if(email)link('Email Alexandre',email.href);
   }else if(answer.handoff==='about'){
     if(privateReview)button('Check my calendars',()=>{if(!state.isStreaming&&!navigating)void submitQuestion('Check my calendars',{action:true})});
     if(!answer.replay)button('Watch a missed time',()=>watchRun('time'));
@@ -401,7 +407,7 @@ function renderHandoff(article,answer){
     card.append(label,element('div','bob-media'));
     button('Play here',()=>bob.inline(card,answer.run),'bob-resume');
     button('Full replay',()=>bob.expand(answer.run),'bob-full').setAttribute('aria-haspopup','dialog');
-    button('Try your own time',()=>watchRun('demo'),'bob-try');
+    link('Open the simulation lab','/booking/journey.html#sandbox');
     if(answer.run!=='time')button('See a missed time',()=>watchRun('time'));
     else button('See a successful run',()=>watchRun('column'));
     link('How I built it','/condorchito.html');
@@ -454,7 +460,7 @@ async function reconnect() {
     if(!healthResponse.ok || !configResponse.ok)throw new Error('Interview unavailable');
     const [health,config]=await Promise.all([healthResponse.json(),configResponse.json()]);
     state.mode=health.mode;
-    if(config.roles?.length)state.roles=config.roles;
+    if(config.roles?.length)state.roles=[automatic,...config.roles.filter(r=>r.id!=='auto')];
     state.isConnected=true;
     if(!state.isStreaming)status();
   } catch {
@@ -472,8 +478,8 @@ function requestBody(question,memory) {
 }
 
 function finishAnswer(message,payload) {
-  if(typeof payload?.answer!=='string')throw new Error('Incomplete interview answer');
-  Object.assign(message,{origin:payload.origin,content:payload.answer,citations:payload.citations || [],projectsUsed:payload.projectsUsed || [],followUps:payload.followUps || [],memoryState:payload.memoryState,isStreaming:false,interrupted:false});
+  if(typeof payload?.answer!=='string'||!payload.answer.trim())throw new Error('Incomplete interview answer');
+  Object.assign(message,{origin:payload.origin,checks:payload.checks||[],content:payload.answer,citations:payload.citations || [],projectsUsed:payload.projectsUsed || [],followUps:payload.followUps || [],memoryState:payload.memoryState,isStreaming:false,interrupted:false});
   state.mode=payload.mode;state.isConnected=true;
 }
 
@@ -519,73 +525,27 @@ function focusReply(user) {
 
 async function submitQuestion(question, {action=false,week}={}) {
   bob.pause();
-  const original=question;
-  question=addressedToBob(question)||question;
-  const memory=buildConversationMemory(question,portfolioDocs);
-  const user={id:nextMessageId(),role:'user',content:original,action};
+  const reply=dispatchInterview(question,state.messages,{live:privateReview});
+  const user={id:nextMessageId(),role:'user',content:question,action};
   const assistant={id:nextMessageId(),role:'assistant',content:'',citations:[],projectsUsed:[],followUps:[],isStreaming:true};
-  const lastAnswer = state.messages.findLast(m=>m.role==='assistant'&&!m.handoff);
-  const recentSources = lastAnswer?.memoryState?.recentSources ?? lastAnswer?.projectsUsed ?? [];
-  const titles = [...new Set(recentSources.map(source => source.title))];
-  const artifact = requestedArtifact(question, titles.length === 1 ? titles[0] : undefined, {
-    question: memory.history.findLast(t=>t.role==='user')?.content,
-    answer: lastAnswer?.content
-  });
-  const reportProject = artifact ? undefined : projectForReportRequest(question, titles);
-  const profile=original===question?profileReply(question):null;
-  const handoff=profile||artifact||reportProject?null:conversationTurn(original,state.messages.at(-1),new Date(),privateReview);
-  if(handoff?.check){
-    if(week&&weeksAhead().includes(week))handoff.slot={monday:week,days:[]};
-    if(navigating){
-      handoff.check=false;
-      handoff.content='I’m still checking the previous request. Try again when it finishes.';
-    }
-  }
-  // An unrecognized agent command must not fall through to a paid chat request.
-  if(original!==question && !artifact && !reportProject && !handoff){
-    els['question-input'].value=original;
-    status('Condorchito handles scheduling. To ask AI-lexandre instead, remove the name and send again.', 'danger');
-    els['question-input'].focus();
-    return;
-  }
-  if (profile || artifact || reportProject || handoff) {
-    const demo = portfolioDemos[artifact];
-    if (profile) {
-      Object.assign(assistant,profile,{isStreaming:false});
-    } else if (handoff) {
-      Object.assign(assistant,handoff,{isStreaming:false});
-      user.handoff=assistant.handoff;
-    } else if (reportProject) {
-      assistant.artifact = 'report';
-      assistant.reportProjectId = reportProject.id;
-      assistant.content = reportProject.report
-        ? `Here’s the published report for ${reportProject.title}.`
-        : `There’s no standalone public report for ${reportProject.title}. You can ${reportProject.repository ? 'visit the repository' : 'read the project summary'} below.`;
-      assistant.isStreaming = false;
-      assistant.memoryState = {
-        activeTopic:'projects', lastIntent:'project-specific', askedEntities:memory.memoryState?.askedEntities || [],
-        recentSources:[{title:reportProject.title,sourceType:'project'}]
-      };
-    } else {
-      Object.assign(assistant, recruiterReplies[artifact], {artifact, isStreaming:false});
-    }
-    if (artifact === 'projects') {
-      assistant.memoryState = {
-        activeTopic:'projects', lastIntent:'project-list', askedEntities:memory.memoryState?.askedEntities || [],
-        recentSources:[{title:'Chanel Europe Analytics Pipeline',sourceType:'case-study'},{title:'Zeit',sourceType:'project'},{title:'Tomorrow You',sourceType:'project'}]
-      };
-    } else if (demo || artifact === 'demos') {
-      assistant.memoryState = {
-        activeTopic:'projects', lastIntent:demo ? 'project-specific' : 'project-list', askedEntities:memory.memoryState?.askedEntities || [],
-        recentSources:(demo ? [demo] : Object.values(portfolioDemos)).map(({title}) => ({title,sourceType:'project'}))
-      };
+  if(reply){
+    Object.assign(assistant,reply,{isStreaming:false});
+    user.local=true;
+    user.handoff=reply.handoff;
+    if(privateMode(reply))els['question-input'].value='';
+    if(assistant.check){
+      if(week&&weeksAhead().includes(week))assistant.slot={monday:week,days:[]};
+      if(navigating){
+        assistant.check=false;
+        assistant.content='I’m still checking the previous request. Try again when it finishes.';
+      }
     }
     state.messages.push(user,assistant);
     state.undo=null;
     appendExchange(user,assistant);renderSuggestedReplies();renderControls();
     status('Answer ready.');
     restoreReplay(true);
-    if(assistant.check){
+    if(assistant.check&&privateReview){
       navigating=true;
       void runLive(assistant).finally(()=>{navigating=false});
     }
@@ -593,14 +553,9 @@ async function submitQuestion(question, {action=false,week}={}) {
     storeSession();
     return;
   }
-  assistant.topics=memory.topics;
-  if(assistant.topics.includes('condorchito')){
-    const prior=state.messages.at(-1);
-    assistant.replay=prior?.run||prior?.replay;
-  }
-  const prompt=modelQuestion(question,memory);
-  if(localRailway&&!window.confirm('Send this question and prior interview context to Railway for one potentially billable OpenAI reply? No automatic retry.\n\n'+prompt)){
-    els['question-input'].value=original;
+  const memory=interviewContext(state.messages,question,MAX_HISTORY_MESSAGES);
+  if(localRailway&&!window.confirm('Send this question and prior interview context to Railway for one potentially billable OpenAI reply? No automatic retry.\n\n'+question)){
+    els['question-input'].value=question;
     status('Question kept as a draft. Nothing sent.');
     storeSession();
     return;
@@ -610,33 +565,18 @@ async function submitQuestion(question, {action=false,week}={}) {
   appendExchange(user,assistant);renderSuggestedReplies();renderControls();status('Answering…');storeSession();
   focusReply(user);
   try {
-    try {await streamQuestion(prompt,assistant,memory);}
-    catch {
-      if(localRailway)throw new Error('Railway stream interrupted. Automatic retry disabled.');
-      status('Trying the standard response…');
-      const response=await fetch(`${state.apiBaseUrl}/v1/interview/respond`,{method:'POST',headers:{'Content-Type':'application/json'},body:requestBody(prompt,memory),signal:AbortSignal.timeout(90000)});
-      if(!response.ok)throw new Error('Interview unavailable');
-      finishAnswer(assistant,await response.json());
-    }
-    assistant.checks=reviewClaims(assistant.content,memory.scope);
-    if(memory.scope.length){
-      const ids=new Set(memory.scope.map(d=>d.id));
-      const matched=item=>ids.has(item.projectId)||memory.scope.some(d=>d.title===item.title);
-      assistant.citations=assistant.citations.filter(matched);
-      assistant.projectsUsed=memory.scope.map(d=>({title:d.title,projectId:d.id,publicUrl:d.page,why:'Portfolio context supplied for this answer'}));
-    }
+    await streamQuestion(question,assistant,memory);
     status('Answer ready.');
   } catch {
     assistant.isStreaming=false;assistant.interrupted=true;
-    if(!assistant.content)assistant.content='The interview service couldn’t answer right now. Your question is saved; try again or browse the published work.';
+    if(!assistant.content)assistant.content='The interview service couldn’t answer right now. Try again or browse the published work.';
     state.isConnected=false;state.mode='unreachable';
     if(!els['question-input'].value)els['question-input'].value=question;
     status('The service is unavailable. Try your question again or browse my work.','danger');
   } finally {
     if(streamRender){cancelAnimationFrame(streamRender);streamRender=0;}
     const article = $(assistant.id);
-    // Offer concrete evidence alongside relevant answers, without interrupting chat.
-    assistant.offerReplay=assistant.topics.includes('condorchito')||Boolean(state.isConnected&&/\b(?:agents?|agentic|computer[- ]use|browser automation|playwright|holo)\b/i.test(question));
+    assistant.offerReplay=!assistant.interrupted&&assistant.citations.some(citation=>citation.projectId==='condorchito');
     setAnswer(article.querySelector('.answer'), assistant.content);
     finishReplyView(article, assistant);
     article.setAttribute('aria-busy', 'false');
@@ -690,7 +630,7 @@ function bindEvents() {
     if(event.key==='Enter' && !event.shiftKey && !event.isComposing && !state.isStreaming) {event.preventDefault();els['interview-form'].requestSubmit();}
   });
   els['question-input'].addEventListener('input',storeSession);
-  els['role-picker'].addEventListener('change',()=>{state.selectedRoleId=els['role-picker'].value;state.manualRole=true;renderRoles();storeSession();});
+  els['role-picker'].addEventListener('change',()=>{state.selectedRoleId=els['role-picker'].value;state.manualRole=state.selectedRoleId!=='auto';renderRoles();storeSession();});
   document.querySelectorAll('.starter-button').forEach(button=>{button.disabled=false;button.addEventListener('click',()=>fillQuestion(button.textContent));});
   els.reconnect.addEventListener('click',reconnect);
   els['suggest-reply'].addEventListener('click', () => {
@@ -700,7 +640,8 @@ function bindEvents() {
   });
   els['clear-thread'].addEventListener('click',()=>{
     if(state.isStreaming)return;
-    state.undo=state.messages;state.messages=[];state.details=[];renderConversation();status('New conversation. You can undo this.');storeSession();els['question-input'].focus();
+    els['question-input'].value='';
+    state.undo=storedPairs(state.messages);state.messages=[];state.details=[];renderConversation();status('New conversation. You can undo this.');storeSession();els['question-input'].focus();
   });
   els['undo-clear'].addEventListener('click',()=>{if(!state.undo)return;state.messages=state.undo;state.undo=null;renderConversation();status('Conversation restored.');storeSession();});
   window.addEventListener('pagehide',storeSession);
@@ -738,8 +679,4 @@ function init() {
   void reconnect();
 }
 
-function buildConversationMemory(question,docs) {
-  return interviewContext(state.messages,question,MAX_HISTORY_MESSAGES,docs);
-}
-
-void portfolioIndex.then(init);
+init();

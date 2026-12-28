@@ -2,6 +2,10 @@
 
 Portfolio site hosted on GitHub Pages, with AI-lexandre as a static interview frontend and a separate API for grounded interview answers.
 
+## Semantic interview branch
+
+Read [the execution diagram and validation guide](docs/semantic-interviews.md) first. Run `npm run setup:embeddings` before building to enable local multilingual retrieval. Without verified assets, the service uses lexical search. Public chat uses recorded demonstrations. The private preview keeps calendar access on the Mac. The simulation runs in the separate lab.
+
 ## Main Areas
 
 - `index.html`, `interview/`: AI-lexandre at `/`, with `/interview/` as a compatible entry point

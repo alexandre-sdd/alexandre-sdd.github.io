@@ -13,7 +13,7 @@ const log = "docs/agent/events.jsonl";
 mkdirSync("docs/agent", {recursive:true});
 const status = () => git("status","--porcelain","--untracked-files=all").split("\n").filter(x=>x && !x.endsWith(log));
 function record(event) {
-  appendFileSync(log, JSON.stringify({v:1, id, at:new Date().toISOString(), ...event})+"\n");
+  appendFileSync(log, JSON.stringify({v:1, id, at:new Date().toISOString(), scope:"automated-check", summary:command+" "+event.event, ...event})+"\n");
 }
 record({event:"started", command, branch:git("branch","--show-current"), head:git("rev-parse","HEAD"), changes:status()});
 const start = Date.now();

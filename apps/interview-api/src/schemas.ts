@@ -1,52 +1,58 @@
 import { z } from "zod";
+import { privateInput } from "../../../interview/privacy.js";
 
-export const InterviewTurnSchema = z.object({
+const publicText = (limit: number) => z.string().min(1).max(limit)
+  .refine(text => text.length <= limit && Boolean(text.trim()) && !privateInput(text), "Use the local scheduling controls for private details.");
+
+export const InterviewTurnSchema = z.strictObject({
   role: z.enum(["user", "assistant"]),
-  content: z.string().min(1).max(2000)
+  content: publicText(2000)
 });
 
-/**
- * Zod schema for the structured memory object introduced in Phase 3.
- *
- * Clients that support structured memory should send this instead of (or in
- * addition to) `conversationSummary`. When both are present, `memoryState`
- * takes priority in the planner.
- */
+export const LabelKind = z.enum(["objective", "opening", "requirement", "preference", "exclusion", "correction", "question", "audience"]);
+const ordinal = z.number().int().positive().max(1_000_000);
+const reference = z.string().min(1).max(256);
+const label = z.strictObject({turn: ordinal, kind: LabelKind});
+
+// Earlier messages are quotes, never summaries. An inferred label is an index
+// into an existing visitor statement. It cannot introduce a new assertion.
+const journal = z.strictObject({
+  earlier: z.array(z.strictObject({turn: ordinal, text: publicText(2000)})).max(32),
+  omitted: z.number().int().min(0).max(999_900),
+  references: z.array(reference).max(8),
+  replay: z.enum(["column", "cards", "time"]).optional(),
+  labels: z.array(label).max(32).optional()
+}).refine(({earlier, omitted}) => earlier.reduce((n, item) => n + item.text.length, 0) <= 12000 &&
+  earlier.every(({turn}, i) => turn > (earlier[i-1]?.turn ?? 0) && turn <= omitted + earlier.length),
+  "Invalid journal order or size");
+
+// Older browsers send an advisory topic. No client field can provide evidence.
 export const MemoryStateSchema = z.object({
   activeTopic: z.enum(["education", "experience", "projects", "fit", "technical", "general"]),
-  recentSources: z
-    .array(
-      z.object({
-        title: z.string().max(300),
-        sourceType: z.string().max(50)
-      })
-    )
-    .max(4),
+  recentSources: z.array(z.object({title: z.string().max(300), sourceType: z.string().max(50)})).max(4),
   askedEntities: z.array(z.string().max(60)).max(12),
-  lastIntent: z.enum([
-    "education-schools", "education-coursework",
-    "experience-list", "experience-specific",
-    "project-list", "project-specific",
-    "role-fit", "technical-depth",
-    "behavioral", "follow-up", "inventory", "general"
-  ])
+  lastIntent: z.enum(["education-schools", "education-coursework", "experience-list", "experience-specific",
+    "project-list", "project-specific", "role-fit", "technical-depth", "behavioral", "follow-up", "inventory", "general"]),
+  labels: z.array(label).max(32).optional()
 });
 
-export const InterviewRequestSchema = z.object({
-  question: z.string().trim().min(1).max(2000),
-  roleId: z.string().min(2).optional(),
-  history: z.array(InterviewTurnSchema).max(8).optional(),
-  /** Legacy string memory. Still accepted for backward compat. */
-  conversationSummary: z.string().max(1600).optional(),
-  /** Structured memory (Phase 3). Takes priority over conversationSummary. */
+export const InterviewRequestSchema = z.strictObject({
+  question: publicText(2000).transform(text => text.trim()),
+  roleId: z.string().min(2).max(64).optional(),
+  history: z.array(InterviewTurnSchema).max(8).refine(turns =>
+    turns.length % 2 === 0 && turns.every((m,i) => m.role === (i%2 ? "assistant" : "user")),
+    "History must contain complete public exchanges").optional(),
+  conversationSummary: z.union([z.literal(""), publicText(1600)]).optional(),
   memoryState: MemoryStateSchema.optional(),
+  journal: journal.optional(),
   topK: z.number().int().min(3).max(15).optional()
 });
 
 export const EvidenceSearchQuerySchema = z.object({
-  q: z.string().min(3).max(500),
-  roleId: z.string().optional(),
+  q: publicText(500).refine(q => q.trim().length >= 3),
+  roleId: z.string().max(64).optional(),
   topK: z.coerce.number().int().min(1).max(15).optional()
 });
 
 export type InterviewRequest = z.infer<typeof InterviewRequestSchema>;
+export type TurnLabel = z.infer<typeof label>;

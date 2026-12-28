@@ -103,7 +103,7 @@ try {
   const originalTurn=await page.locator('.exchange').first().elementHandle();
   await page.locator('#question-input').fill('Why?');await page.locator('#question-input').press('Enter');
   await page.waitForFunction(()=>document.getElementById('submit-status').textContent.startsWith('Answer ready'));
-  const followUp=requests.at(-1);assert.equal(followUp.history.length,2);assert.ok(followUp.memoryState || followUp.conversationSummary);
+  const followUp=requests.at(-1);assert.equal(followUp.history.length,2);assert.ok(followUp.journal.references.length);
   assert.deepEqual(endpoints,['/v1/interview/stream','/v1/interview/stream'],'genuine SSE should not silently use fallback');
   assert.equal(await page.locator('.exchange').count(),2);
   assert.ok(await originalTurn.evaluate(el=>el.isConnected),'sending a reply replaced the earlier turn');
@@ -145,7 +145,7 @@ try {
    await page.locator('#submit-button').click();
    await page.waitForFunction(()=>document.getElementById('submit-status').textContent==='Answer ready.');
    assert.equal(requests.length,1);
-   assert.equal(requests[0].postDataJSON().history.length,4);
+   assert.equal(requests[0].postDataJSON().history.length,0);
    const projectReport = page.locator('.exchange').last().getByRole('region',{name:'Combination Outlier Detection'});
    assert.equal(await projectReport.getByRole('link',{name:'Open PDF'}).getAttribute('href'),'/assets/projects/Combination_Outlier_Detection.pdf');
    await page.close();
@@ -178,13 +178,16 @@ try {
   await page.close();
  });
 
- await check('stream failure uses actual local non-streaming fallback',async()=>{
+ await check('stream failure offers a manual retry without a second paid request',async()=>{
   const page=await browser.newPage();
+  const calls=[];
+  page.on('request',req=>{if(req.url().includes('/v1/interview/'))calls.push(new URL(req.url()).pathname)});
   await page.route('**/v1/interview/stream',route=>route.fulfill({status:503,body:'Unavailable'}));
   await page.goto(`${site}/?api=${api}`);await ready(page);await page.locator('#question-input').fill('What happens when Zeit cannot fit a task?');await page.locator('#submit-button').click();
-  await page.waitForFunction(()=>document.getElementById('submit-status').textContent.startsWith('Answer ready'));
-  assert.equal(await page.locator('.exchange').count(),1);assert.ok((await page.locator('.answer').innerText()).length>100);
-  assert.equal(await page.getByRole('link',{name:'Open the live Zeit demo',exact:true}).getAttribute('href'),'https://zeit-project-production.up.railway.app/');
+  await page.waitForFunction(()=>document.getElementById('submit-status').dataset.tone==='danger');
+  assert.equal(await page.locator('.exchange').count(),1);
+  assert.deepEqual(calls,['/v1/interview/stream']);
+  assert.match(await page.inputValue('#question-input'),/Zeit/);
   await page.close();
  });
 
