@@ -30,11 +30,18 @@ try{
     await page.setViewportSize({width,height});
     await page.emulateMedia({reducedMotion:'reduce'});
     await page.goto(origin+'/index.html');
+    if(await page.isVisible('#clear-thread'))await page.click('#clear-thread');
     await page.click('.bob-open');
+    await page.waitForSelector('.conversation #bob-shot[src]');
+    assert.equal(await page.locator('.question').count(),0);
+    assert.ok(await page.isHidden('#bob-desk'));
+    assert.ok(await page.evaluate(()=>document.querySelector('#thread-scroll').scrollWidth<=document.querySelector('#thread-scroll').clientWidth));
+    await capture('inline-'+width);
+    await page.click('.playing-here .bob-full');
     await page.waitForSelector('#bob-shot[src]');
     assert.equal(await page.innerText('#bob-play'),'Play');
     for(const run of manifest){
-      await page.click('[data-run="'+run.key+'"]');
+      await page.click('#bob-case [data-run="'+run.key+'"]');
       assert.ok(await page.isHidden('#bob-outcome'));
       for(const [i,f] of run.frames.entries()){
         if(i)await page.click('#bob-next');
@@ -70,9 +77,12 @@ try{
   }
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.goto(origin+'/interview/');
+  if(await page.isVisible('#clear-thread'))await page.click('#clear-thread');
   await page.click('.bob-open');
   await page.waitForFunction(()=>document.querySelector('#bob-seek').valueAsNumber===1);
   await page.click('#bob-play');
+  await page.click('.playing-here .bob-full');
+  assert.equal(await page.inputValue('#bob-seek'),'1');
   await page.click('#bob-links a:last-child');
   await page.waitForSelector('#cases option',{state:'attached'});
   const totals=await page.evaluate(async()=>{

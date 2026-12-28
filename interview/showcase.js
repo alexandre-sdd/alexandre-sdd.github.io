@@ -66,7 +66,7 @@ export function mountShowcase(el,say){
   el('placeholder').hidden=false;
   play.textContent='Retry';
  });
- function select(next){
+ function select(next,autoplay=true){
   pause();
   run=next;
   const story=stories[run.key];
@@ -77,7 +77,7 @@ export function mountShowcase(el,say){
   el('note').textContent=story.note;
   el('expand').hidden=false;
   seek.max=String(run.frames.length-1);
-  playing=!reduce.matches;
+  playing=autoplay&&!reduce.matches;
   if(playing)play.textContent='Pause';
   show(0);
   for(const f of run.frames.slice(1))new Image().src='/assets/condorchito/'+f.file;
@@ -94,9 +94,9 @@ export function mountShowcase(el,say){
  el('expand').onclick=pause;
  document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
  reduce.addEventListener('change',()=>{if(reduce.matches)pause()});
- return {pause,start(runs,key){
+ return {pause,start(runs,key,autoplay){
   const byKey=k=>runs.find(r=>r.key===k);
   for(const b of buttons)b.onclick=()=>select(byKey(b.dataset.run));
-  select(byKey(key)||runs[0]);
+  select(byKey(key)||runs[0],autoplay);
  }};
 }

@@ -51,9 +51,17 @@ try{
     await page.waitForSelector('#bob-play:text-is("Retry")');
     await page.click('#bob-play');
     await page.locator('#bob-shot').evaluate(img=>img.decode());
+    await page.click('.playing-here .bob-full');
     await page.click('#bob-close');
+    await page.waitForSelector('.conversation #bob-shot');
     await page.fill('#question-input','Condorchito, schedule an interview on Tuesday from 10:00 to 10:30');
     await page.click('#submit-button');
+    await page.waitForSelector('.bob-time');
+    assert.match(await page.innerText('.bob-time'),/Tuesday.*10:00–10:30/);
+    await page.fill('#question-input','What about Thursday instead?');
+    await page.click('#submit-button');
+    assert.match(await page.locator('.bob-time').last().innerText(),/Thursday.*10:00–10:30/);
+    await page.locator('.bob-actions a:text-is("Edit in calendar")').last().click();
     await page.waitForSelector('#sandbox:not([hidden])');
     assert.equal(await page.inputValue('#to'),'10:30');
     await page.click('#submit');

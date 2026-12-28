@@ -1,4 +1,5 @@
-import {mountBob, addressedToBob, schedulingIntent, bobCommand} from './mini-bob.js';
+import {mountBob, addressedToBob, labLink} from './mini-bob.js';
+import {conversationTurn} from './condorchito-chat.js';
 import { evidenceUrl } from './urls.js';
 import { portfolioDemos, recruiterReplies, requestedArtifact } from './recruiter-replies.js';
 import { projectResources } from './project-resources.js';
@@ -56,7 +57,11 @@ function status(text='',tone='default') {
 function renderControls() {
   const inChat = state.messages.length > 0;
   els.interview.classList.toggle('in-chat', inChat);
-  els['question-input'].placeholder = inChat ? 'Reply to AI-lexandre…' : 'Ask AI‑lexandre…';
+  const last=state.messages.at(-1);
+  const trigger=document.querySelector('.bob-open');
+  trigger.hidden=Boolean(last?.handoff||last?.artifact==='demos');
+  trigger.disabled=state.isStreaming;
+  els['question-input'].placeholder = last?.handoff==='demo' ? 'Suggest a time or ask a question…' : inChat ? 'Reply to AI-lexandre…' : 'Ask AI‑lexandre…';
   els['question-label'].textContent = inChat ? 'Your reply' : 'Your question';
   els['submit-button'].disabled = state.isStreaming;
   els['submit-button'].setAttribute('aria-busy',String(state.isStreaming));
@@ -245,12 +250,13 @@ function appendExchange(question, answer) {
   exchange.id = question.id;
   const heading = element('h2', 'question');
   heading.append(element('span', 'sr-only', 'You: '), document.createTextNode(question.content));
-  exchange.append(heading);
+  if (!question.action) exchange.append(heading);
   if (answer?.role === 'assistant') {
     const article = element('div', 'assistant-message');
     article.id = answer.id;
     article.setAttribute('aria-busy', String(answer.isStreaming));
-    const author = element('p', 'answer-label sr-only', 'AI-lexandre');
+    const scheduling=answer.handoff==='demo';
+    const author = element('p', 'answer-label sr-only', scheduling?'Condorchito':'AI-lexandre');
     const body = element('div', 'answer');
     setAnswer(body, answer.content);
     article.append(author, body);
@@ -295,17 +301,11 @@ function finishReplyView(article, answer) {
       article.append(links);
     }
   }
-  if (answer.handoff) {
-    const label={replay:'Watch Condorchito’s replay',demo:'Try the simulator in the lab',live:'Try the simulator in the lab'};
-    const button=element('button','button ghost bob-handoff',label[answer.handoff]);
-    button.type='button';
-    if(answer.handoff==='replay')button.setAttribute('aria-haspopup','dialog');
-    button.onclick=()=>callBob(answer);
-    article.append(button);
-    if(answer.handoff!=='live'){
-      const email=document.querySelector('.identity-contact a[href^="mailto:"]');
-      if(email)article.append(email.cloneNode(true));
-    }
+  if(answer.handoff)renderHandoff(article,answer);
+  if(answer.artifact==='demos'){
+    const watch=element('button','text-button','Watch Condorchito use a booking form');
+    watch.onclick=()=>watchRun('column');
+    article.append(watch);
   }
   if (answer.interrupted) {
     article.append(element('p', 'reply-note', 'Reply interrupted. You can send the question again.'));
@@ -313,13 +313,73 @@ function finishReplyView(article, answer) {
   appendReplyDetails(article, answer);
 }
 
+function watchRun(run){
+  if(state.isStreaming)return;
+  const question={column:'Watch Condorchito',time:'Show me a failed Condorchito run',cards:'Show me Condorchito on another layout'}[run];
+  void submitQuestion(question,{action:true});
+}
+
+function renderHandoff(article,answer){
+  const card=element('div','bob-turn');
+  const label=element('div','bob-byline');
+  const bird=element('span','bob-sprite');
+  bird.dataset.pose='wave';
+  bird.setAttribute('aria-hidden','true');
+  label.append(bird,element('strong','','Condorchito'));
+  const actions=element('div','bob-actions');
+  function button(text,handler,cls=''){
+    const node=element('button','text-button '+cls,text);
+    node.type='button';
+    node.onclick=handler;
+    actions.append(node);
+    return node;
+  }
+  function link(text,href){
+    const node=element('a','',text);
+    node.href=href;
+    actions.append(node);
+  }
+  const body=article.querySelector('.answer');
+  if(answer.handoff==='demo'||answer.handoff==='live'){
+    label.append(element('span','','Demo calendar'));
+    card.append(label,body);
+    if(answer.proposal)body.prepend(element('strong','bob-time',answer.proposal));
+    link('Edit in calendar',labLink(answer.slot));
+    const email=document.querySelector('.identity-contact a[href^="mailto:"]');
+    if(email)link('Email Alexandre',email.href);
+    if(!answer.proposal)button('Try Tuesday at 2 pm',()=>fillQuestion('Tuesday at 2 pm UTC'));
+  }else if(answer.handoff==='about'){
+    button('Watch a missed time',()=>watchRun('time'));
+    link('How I built it','/condorchito.html');
+  }else{
+    label.append(element('span','','Recorded run'));
+    card.append(label,element('div','bob-media'));
+    button('Play here',()=>bob.inline(card,answer.run),'bob-resume');
+    button('Full replay',()=>bob.expand(answer.run),'bob-full').setAttribute('aria-haspopup','dialog');
+    if(answer.run!=='time')button('See a missed time',()=>watchRun('time'));
+    else button('See a successful run',()=>watchRun('column'));
+    link('How I built it','/condorchito.html');
+  }
+  card.append(actions);
+  article.append(card);
+}
+
+function restoreReplay(autoplay){
+  const latest=state.messages.at(-1);
+  if(latest?.handoff==='replay'&&!$('bob-desk').open){
+    bob.inline($(latest.id).querySelector('.bob-turn'),latest.run,autoplay);
+  }
+}
+
 function renderConversation() {
+  bob.detach();
   els.conversation.replaceChildren();
   for (let i = 0; i < state.messages.length; i++) {
     if (state.messages[i].role === 'user') appendExchange(state.messages[i], state.messages[i + 1]);
   }
   renderSuggestedReplies();
   renderControls();
+  restoreReplay(false);
 }
 
 function renderStream(message) {
@@ -398,7 +458,8 @@ async function streamQuestion(question,message,memory) {
 }
 
 function focusReply(user) {
-  els['question-input'].focus({preventScroll:true});
+  if(user.action)$(user.id).querySelector('.bob-full')?.focus({preventScroll:true});
+  else els['question-input'].focus({preventScroll:true});
   // Keep the landscape and header in place on the first turn. Only move to
   // a later question on submit, never as the answer streams in.
   if (state.messages[0] === user) window.scrollTo({top:0,behavior:'instant'});
@@ -410,9 +471,12 @@ function focusReply(user) {
   }
 }
 
-async function submitQuestion(question, {agentRequest}={}) {
+async function submitQuestion(question, {action=false}={}) {
+  bob.pause();
+  const original=question;
+  question=addressedToBob(question)||question;
   const memory=buildConversationMemory();
-  const user={id:nextMessageId(),role:'user',content:question};
+  const user={id:nextMessageId(),role:'user',content:original,action};
   const assistant={id:nextMessageId(),role:'assistant',content:'',citations:[],projectsUsed:[],followUps:[],isStreaming:true};
   const lastAnswer = state.messages.findLast(m=>m.role==='assistant'&&!m.handoff);
   const recentSources = lastAnswer?.memoryState?.recentSources ?? lastAnswer?.projectsUsed ?? [];
@@ -422,10 +486,10 @@ async function submitQuestion(question, {agentRequest}={}) {
     answer: lastAnswer?.content
   });
   const reportProject = artifact ? undefined : projectForReportRequest(question, titles);
-  const handoff=schedulingIntent(question);
+  const handoff=artifact||reportProject?null:conversationTurn(original,state.messages.at(-1));
   // An unrecognized agent command must not fall through to a paid chat request.
-  if(agentRequest && !artifact && !reportProject && !handoff){
-    els['question-input'].value=agentRequest;
+  if(original!==question && !artifact && !reportProject && !handoff){
+    els['question-input'].value=original;
     status('Condorchito handles scheduling. To ask AI-lexandre instead, remove the name and send again.', 'danger');
     els['question-input'].focus();
     return;
@@ -433,12 +497,8 @@ async function submitQuestion(question, {agentRequest}={}) {
   if (artifact || reportProject || handoff) {
     const demo = portfolioDemos[artifact];
     if (handoff) {
-      assistant.handoff=handoff==='replay'?'replay':'demo';
+      Object.assign(assistant,handoff,{isStreaming:false});
       user.handoff=assistant.handoff;
-      assistant.request=question;
-      assistant.content=handoff==='replay' ? 'Watch Condorchito find a time on a demo calendar. To arrange an interview, email Alexandre.'
-        : 'Try your times on Condorchito’s demo calendar. To arrange an interview, email Alexandre.';
-      assistant.isStreaming=false;
     } else if (reportProject) {
       assistant.artifact = 'report';
       assistant.reportProjectId = reportProject.id;
@@ -468,6 +528,7 @@ async function submitQuestion(question, {agentRequest}={}) {
     state.undo=null;
     appendExchange(user,assistant);renderSuggestedReplies();renderControls();
     status('Answer ready.');
+    restoreReplay(true);
     focusReply(user);
     storeSession();
     return;
@@ -500,10 +561,6 @@ async function submitQuestion(question, {agentRequest}={}) {
     article.setAttribute('aria-busy', 'false');
     state.isStreaming=false;renderSuggestedReplies();renderControls();storeSession();
   }
-}
-
-function callBob(answer) {
-  void bob.open(answer?.handoff,answer?.request);
 }
 
 function bindEvents() {
@@ -545,17 +602,8 @@ function bindEvents() {
       input.focus();
       return;
     }
-    const intent=bobCommand(question);
-    if(intent&&bob){
-      input.value='';
-      storeSession();
-      if(intent==='open')callBob();
-      else void bob.open(intent,question);
-      return;
-    }
-    const request=addressedToBob(question)||question;
     input.value='';
-    void submitQuestion(request,{agentRequest:request!==question?question:null});
+    void submitQuestion(question);
   });
   els['question-input'].addEventListener('keydown',event=>{
     if(event.key==='Enter' && !event.shiftKey && !event.isComposing && !state.isStreaming) {event.preventDefault();els['interview-form'].requestSubmit();}
@@ -589,8 +637,9 @@ function init() {
   state.apiBaseUrl=(state.apiOverride || window.INTERVIEW_CONFIG?.apiBaseUrl || window.INTERVIEW_CONFIG?.localApiBaseUrl || '').trim().replace(/\/+$/,'');
   if('scrollRestoration' in history)history.scrollRestoration='manual';
   els['question-input'].disabled=false;els['composer-tools'].hidden=false;
-  bindEvents();renderRoles();renderConversation();
   bob=mountBob();
+  document.querySelector('.bob-open').onclick=()=>watchRun('column');
+  bindEvents();renderRoles();renderConversation();
   // Give restored text its final font metrics before restoring the reading position.
   const restoreY=state.scrollY, restoreThread=state.threadTop||0;
   let interacted=false;

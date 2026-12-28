@@ -19,9 +19,6 @@
 .bob-open{font-size:.91rem;margin-top:6px}
 .bob-open .bob-sprite{width:32px}
 .bob-open svg{width:14px}
-.bob-handoff{margin:8px 0 0;justify-self:start}
-.discussion:has(.exchange:last-child .bob-handoff)+.composer-dock .bob-open[data-active=false]{display:none}
-.bob-handoff::before{content:"";width:27px;height:29px;background:url('/assets/mini-bob.webp') no-repeat 0 0/800% 1100%}
 @media(max-width:430px){.bob-purpose{display:none}}
 body:has(#bob-desk[open]){overflow:hidden}
 .bob-transport,#bob-desk nav{display:flex;gap:10px;align-items:center}
@@ -115,13 +112,13 @@ body:has(#bob-desk[open]){overflow:hidden}
 [data-view=replay] .bob-frame {aspect-ratio:1.23;background:#f4f7fc;border-radius:10px}
 [data-run=cards] .bob-frame {background:#e6f4ee}
 [data-run=time] .bob-frame {background:white}
-#bob-desk[data-run] #bob-shot {
+:is(#bob-desk,.bob-turn)[data-run] #bob-shot {
   width:136%;left:-18%;top:0;
 }
-#bob-desk[data-run=column] #bob-shot {width:156%;left:-28%;top:-1%}
-#bob-desk[data-run=column][data-form-frame=true] #bob-shot {width:119%;left:-9.5%}
-#bob-desk[data-run=cards] #bob-shot {width:129%;left:-14.5%}
-#bob-desk[data-run=time] #bob-shot {width:130%;left:-15%;top:-7%}
+:is(#bob-desk,.bob-turn)[data-run=column] #bob-shot {width:156%;left:-28%;top:-1%}
+:is(#bob-desk,.bob-turn)[data-run=column][data-form-frame=true] #bob-shot {width:119%;left:-9.5%}
+:is(#bob-desk,.bob-turn)[data-run=cards] #bob-shot {width:129%;left:-14.5%}
+:is(#bob-desk,.bob-turn)[data-run=time] #bob-shot {width:130%;left:-15%;top:-7%}
 #bob-expand:not([hidden]) {
   display:grid;place-items:center;flex:0 0 40px;height:40px;
   border:1px solid var(--line);border-radius:6px;background:white;color:var(--accent);
@@ -195,4 +192,36 @@ body:has(#bob-desk[open]){overflow:hidden}
  #bob-desk[data-calendar=true] .bob-guide p{font-size:.93rem}
  #bob-desk[data-calendar=true] #bob-switch{margin:4px 0 8px;min-height:34px;font-size:.88rem}
  #bob-desk[data-calendar=true] #bob-note{margin-top:8px}
+}
+
+/* The recording stays with the answer. Full view uses the same controls. */
+.bob-turn {width:100%;margin-top:10px;min-width:0}
+.bob-byline {display:flex;align-items:center;gap:8px;font-size:.95rem;margin-bottom:6px}
+.bob-byline .bob-sprite {width:36px;animation-iteration-count:2}
+.bob-byline strong {font-weight:620}
+.bob-byline span:last-child {color:var(--muted);font-size:.84rem;padding-left:9px;border-left:1px solid var(--line)}
+.bob-turn .answer {width:fit-content;background:#fff3dc}
+.bob-time {display:block;margin-bottom:4px;line-height:1.35}
+.bob-actions {display:flex;align-items:center;flex-wrap:wrap;gap:0 18px;font-size:.91rem}
+.bob-actions :is(a,button) {color:var(--accent);padding-block:10px;font-weight:530;font-size:inherit}
+.bob-turn:not(.playing-here) .bob-full,.playing-here .bob-resume {display:none}
+.bob-media {display:grid;grid-template-columns:minmax(0,53%) minmax(0,1fr);column-gap:20px;align-items:start}
+.bob-media .bob-stage {grid-row:1/4;min-width:0}
+.bob-media #bob-caption {font-weight:550;line-height:1.45}
+.bob-media #bob-outcome {font-size:.9rem;line-height:1.45;padding:8px 12px}
+.bob-media .bob-frame {border-radius:11px}
+.bob-media .bob-transport {gap:8px;margin:6px 0 0}
+.bob-media .bob-transport button {min-width:36px;min-height:38px;border:1px solid var(--line);border-radius:10px;background:white;color:var(--ink);font-size:1.25rem}
+.bob-media #bob-play {background:#ffbf63;min-width:69px;font-weight:600;font-size:.92rem;border-color:var(--ink);box-shadow:0 2px var(--ink)}
+.bob-media #bob-count {min-width:3em;font-size:.85rem}
+.bob-media #bob-expand {display:none}
+.bob-media #bob-seek {width:0}
+@media(max-width:730px){
+ .bob-media {display:flex;flex-direction:column;gap:6px}
+ .bob-media .bob-stage {width:min(100%,360px)}
+ .bob-media #bob-caption {font-size:.95rem}
+ .bob-media #bob-outcome {margin-top:0}
+ .bob-actions {column-gap:13px;font-size:.86rem}
+ .bob-media .bob-transport {gap:5px}
+ .bob-media #bob-play {min-width:60px}
 }
