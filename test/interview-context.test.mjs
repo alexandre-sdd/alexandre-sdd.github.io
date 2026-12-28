@@ -100,3 +100,12 @@ test('comparison attributes come from records and measured changes use like unit
   assert.equal(reviewClaims('The gap was 89.2%.',nba.scope).length,1);
   assert.deepEqual(reviewClaims('The gap was 4.91%.',nba.scope),[]);
 });
+
+test('comparison narrows retrieval on unique support and still remembers both entries',()=>{
+  const pair=context([],'Compare Tomorrow You and AI-lexandre.');
+  const q=context([{role:'assistant',content:'two tools',topics:pair.topics}],'Which one supports audio?');
+  assert.deepEqual(q.scope.map(d=>d.id),['tomorrow-you']);
+  assert.deepEqual(q.topics,pair.topics);
+  const next=context([{role:'assistant',content:'one tool',topics:q.topics}],'And the latter?');
+  assert.equal(next.scope[0].id,'ai-lexandre');
+});

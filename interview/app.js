@@ -592,7 +592,7 @@ async function submitQuestion(question, {action=false,week}={}) {
     storeSession();
     return;
   }
-  assistant.topics=memory.scope.map(d=>d.id);
+  assistant.topics=memory.topics;
   if(assistant.topics.includes('condorchito')){
     const prior=state.messages.at(-1);
     assistant.replay=prior?.run||prior?.replay;
@@ -619,7 +619,7 @@ async function submitQuestion(question, {action=false,week}={}) {
     }
     assistant.checks=reviewClaims(assistant.content,memory.scope);
     if(memory.scope.length){
-      const ids=new Set(assistant.topics);
+      const ids=new Set(memory.scope.map(d=>d.id));
       const matched=item=>ids.has(item.projectId)||memory.scope.some(d=>d.title===item.title);
       assistant.citations=assistant.citations.filter(matched);
       assistant.projectsUsed=memory.scope.map(d=>({title:d.title,projectId:d.id,publicUrl:d.page,why:'Portfolio context supplied for this answer'}));

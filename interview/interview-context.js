@@ -1,4 +1,4 @@
-import {deltas,contrast} from './checks.js';
+import {deltas,contrast,resolveComparison} from './checks.js';
 import {identify,evidenceFor} from './evidence.js';
 
 // Keep navigation, contact links and the identity disclosure available offline.
@@ -44,15 +44,20 @@ export function interviewContext(messages,question,limit,docs){
   }
   // One short previous question is enough when the subject is established.
   // Keep the older terms for ranking only, not for generation.
-  const history=scoped.slice(-1);
+  const topics=scope.map(d=>d.id);
+  const owners=contrast(scope,question);
+  scope=resolveComparison(scope,question);
+  // A well-resolved follow-up gets the selected evidence, not the last
+  // request to answer twice. Preserve the last question for ambiguous turns.
+  const history=scope.length&&question.split(/\s+/).length>5?[]:scoped.slice(-1);
   const sources=scope.map(d=>({title:d.title,sourceType:d.experience?'experience':'project'}));
   const memoryState=sources.length?{activeTopic:scope[0].experience?'experience':'projects',lastIntent:'follow-up',
     askedEntities:sources.map(s=>s.title.slice(0,60)),recentSources:sources}:undefined;
   const replayKey=messages.at(-1)?.run||messages.at(-1)?.replay;
   const notes=scope.map(d=>d.title+'\n'+evidenceFor(d,question+(replayKey==='time'?' wrong time scroll':''),
     scope.length>1?490:680,scoped.map(t=>t.content).join(' ')));
-  const checks=[contrast(scope,question),...deltas(notes.join('\n'))].filter(Boolean);
-  return {scope,history,memoryState,conversationSummary:[...checks,...notes].join('\n\n').slice(0,1500)};
+  const checks=[...owners.map(x=>x.term+' → '+x.project.title),...deltas(notes.join('\n'))];
+  return {scope,topics,history,memoryState,conversationSummary:[...checks,...notes].join('\n\n').slice(0,1500)};
 }
 
 export function modelQuestion(question,memory){
@@ -60,14 +65,17 @@ export function modelQuestion(question,memory){
   const topic=names.length?' Focus on '+names.join(' and ')+'.':'';
   const brief=/\b(?:detail|detailed|words|sentences|long|paragraphs|détail)\b/i.test(question)?'':' Aim for 45 words.';
   const policy=[
-    'Answer only the last question. Missing evidence means unknown. Distinguish plans from results. Check that the conclusion agrees with the opening.',
+    'Answer this question only. No recap. State what is unknown. Check the opening against the conclusion.',
+    memory.topics?.length>names.length?'Only the selected project has evidence for the requested feature. Describe that evidence alone.':'',
     names.length>1?'Attribute each capability only to the project documenting it.':'',
     /\b(?:access|accès|dossiers?|patient data|permissions?|department|coverage|every|all)\b/i.test(question)?
-      'State coverage or access only if explicitly documented. Missing validation is not proof of missing access or missing data.':'',
+      'First check whether the requested coverage or access itself is documented. If unspecified, say unknown without a yes/no claim. Do not infer it from related limitations.':'',
     /\b(?:score|attempts?|configurations?|[0-9]\/[0-9]|benchmark)\b/i.test(question)?
       'Explain denominators. Do not rank unlike tests.':'',
     /\b(?:more|less|than|distances?|increase|decrease|higher|lower|augmente|baisse)\b/i.test(question)?
-      'Lead with measured values and direction, without a yes/no preface. A bound is not an observation.':''
+      'Give only measured values and direction. Omit commentary about bounds.':'',
+    /\b(?:repousse|snooze|override|demain|tomorrow|tomorrow morning)\b/i.test(question)?
+      'Explain only documented decision precedence. If timing is not specified, do not predict it.':''
   ].filter(Boolean).join(' ');
   const prompt=question+'\n\n'+('Reply in the question’s language.'+brief+topic+
     ' Use the supplied portfolio notes for this topic. '+policy).trim();

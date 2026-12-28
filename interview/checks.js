@@ -11,15 +11,23 @@ export function deltas(notes){
 // Compare terms against each source independently. Facts tied to one project
 // must not silently migrate to the other member of a comparison.
 export function contrast(scope,question){
-  if(scope.length!==2)return '';
-  const tokens=question.toLowerCase().replace(/spoken|speech|audio/g,'voice').match(/[a-z]{5,}/g)||[];
+  if(scope.length!==2)return [];
+  const tokens=question.toLowerCase().replace(/spoken|speech|audio|vocal[e]?/g,'voice').match(/[a-z]{5,}/g)||[];
   const owners=[];
   for(const term of new Set(tokens)){
-    if(/^(which|these|those|would|could|about|their|other|there|answers|project|using|actually|before|after)$/.test(term))continue;
+    if(/^(which|these|those|would|could|about|their|other|there|answers|project|using|actually|before|after|handles|built)$/.test(term))continue;
     const matches=scope.filter(d=>d.facts.some(f=>f.toLowerCase().includes(term)));
-    if(matches.length===1)owners.push(term+' → '+matches[0].title);
+    if(matches.length===1)owners.push({term,project:matches[0]});
   }
-  return owners.length?'Distinct mentions in portfolio: '+owners.slice(0,4).join(', '):'';
+  return owners.slice(0,4);
+}
+
+// Narrow retrieval for “which one?” only when the evidence agrees on
+// one owner. Preserve the ordered pair for “former/latter” next turn.
+export function resolveComparison(scope,question){
+  if(!/\b(?:which (?:one|of|project)|lequel|laquelle)\b/i.test(question))return scope;
+  const unique=new Set(contrast(scope,question).map(c=>c.project));
+  return unique.size===1?[...unique]:scope;
 }
 
 export function reviewClaims(answer,scope){
