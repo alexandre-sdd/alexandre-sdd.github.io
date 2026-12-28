@@ -80,3 +80,17 @@ test('ownership uses the explicit project when a reply omits its name',()=>{
   assert.match(profileReply('When can you start?').content,/February 2027/);
   assert.match(profileReply('Quand peux-tu commencer ?').content,/février 2027/);
 });
+
+test('calendar metadata and engineering follow-ups stay separate from unrelated interview topics',()=>{
+  const turn=(q,p)=>conversationTurn(q,p,new Date(),true);
+  const event=turn('What event caused the conflict?');
+  assert.match(event.content,/neither event titles nor availability/);
+  assert.match(turn('Can it read event titles?',event).content,/busy intervals/);
+  assert.match(conversationTurn('Does it see meeting names?').content,/no access/);
+  const miss=turn('Show a failed Condorchito run');
+  const risk=turn('What would you change before a real booking?',miss);
+  assert.match(risk.content,/approval/);
+  assert.match(turn('What would you test next to avoid the wrong time?',risk).content,/proposed tests/);
+  assert.equal(turn('What would you improve at Tiffany?',risk),null);
+  assert.equal(turn('Can we meet on Tuesday at 2pm?',risk).check,true);
+});

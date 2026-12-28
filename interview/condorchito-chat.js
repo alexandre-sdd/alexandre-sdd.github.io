@@ -113,6 +113,21 @@ export function conversationTurn(input,prior,today=new Date(),live=false){
   const about=content=>({handoff:'about',content,replay});
   const agent=/\b(?:browser agents?|computer[- ]use agents?|holo|condorchito|mini[- ]?bob)\b/i.test(input);
   const wantsPlayback=/\b(?:show|play|watch|replay|see)\b/i.test(text);
+  // Questions about calendar metadata are never scheduling commands or
+  // interview prompts. The helper uses intervals locally, not event labels.
+  if(/\b(?:event|appointment|meeting|calendar)\b.{0,32}\b(?:titles?|names?|details?|caused|conflict|attendees|private|metadata)\b|\b(?:titles?|names?|details?|attendees|what|which)\b.{0,24}\b(?:of the event|event (?:was|is|blocked))\b/i.test(text)){
+    return about(live?'I can’t tell you the event name. This Mac checks busy intervals locally. Railway gets neither event titles nor availability results. The local browser agent gets a selected time for the demo.':'The public demo has no access to calendar events or their titles. It uses recorded screenshots and simulated times.');
+  }
+  // Distinguish an engineering discussion from a request to act. A failure
+  // can be discussed across several turns without re-opening the replay.
+  const risk=/\b(?:wrong[- ]time|wrong slot|mistake|prevent|trust(?:ed)?|real booking|test next|improve|fix|change|avoid|safer|reliable|retry)\b/i;
+  if((agent||replay||prior?.handoff==='about')&&risk.test(text)&&
+     /\b(?:would|should|could|before|next|prevent|avoid|improve|fix|reduce|trust|test|retry)\b/i.test(text)&&!wantsPlayback){
+    if((replay==='time'&&!/\breal booking\b/i.test(text))||/\b(?:wrong[- ]time|wrong slot|scroll)\b/i.test(text)){
+      return about('I’d hide the requested time below the fold, move it to the last row, then remove it entirely. I’d check whether the agent scrolls or stops instead of picking a nearby time. Those are proposed tests.');
+    }
+    return about('I’d test what happens if a slot disappears between selection and review. Before allowing a real booking, I’d require a fresh availability check, a match on the exact time and explicit approval. This demo stops at review.');
+  }
   if(/\b(?:35b|4b|holo)\b/i.test(text)||(context&&/\b(?:scores?|benchmark|how many|pass rate)\b/i.test(text))){
     if(/\b(?:scores?|benchmark|pass(?:ed)?|compare|comparison|learn|how many|results?|better|performance|accuracy|perform|versus|vs)\b/i.test(text)){
       if(/learn|comparison|takeaway/i.test(text))return about('Numbering the controls brought the 4B up to the 35B’s score, 3/5. I’d test clearer cues before paying for a bigger model. Five tasks can’t tell me if that holds across other sites.');
