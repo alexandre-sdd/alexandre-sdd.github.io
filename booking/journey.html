@@ -199,7 +199,7 @@ function draw(r,n,request){
  const c=r.c;
  const dateLabel=d=>new Date(d+'T00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
  text('history','Steps ('+r.steps.length+')');
- text('source',(r.batch?r.batch+' · ':'Live · ')+c.first+' '+c.family+' · Week of '+dateLabel(c.monday));
+ text('source',(r.batch?r.batch+' · ':'Recorded · ')+c.first+' '+c.family+' · Week of '+dateLabel(c.monday));
  const days=['Monday','Tuesday','Wednesday','Thursday','Friday'].filter(d=>c.days.includes(d)).map(d=>d.slice(0,3)).join(', ');
  const dayChoice=c.days.length>1?(c.lastDay?'Last':'First')+' available day':'';
  const timeChoice=c.from===c.to?'':(c.last?'last':'first')+' slot';

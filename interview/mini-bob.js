@@ -43,6 +43,8 @@ export function mountBob() {
     el('caption').textContent=message;
     guide.dataset.pose=pose;
   });
+  const controls=dialog.querySelector('.bob-transport');
+  controls.hidden=true;
   let returnPoint, loading;
   function openLab(question){
     const target=new URL(el('lab').href);
@@ -72,7 +74,7 @@ export function mountBob() {
       const runs=await loading;
       if(!dialog.open)return;
       if(!Array.isArray(runs)||runs.length!==3)throw Error('Missing recordings');
-      el('case').hidden=el('brief').hidden=false;
+      controls.hidden=el('case').hidden=el('brief').hidden=false;
       player.start(runs,key);
     }catch{
       loading=null;

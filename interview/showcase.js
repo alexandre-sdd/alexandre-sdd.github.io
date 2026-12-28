@@ -59,7 +59,13 @@ export function mountShowcase(el,say){
   else schedule();
  }
  shot.addEventListener('load',schedule);
- shot.addEventListener('error',()=>{pause();el('expand').hidden=true});
+ shot.addEventListener('error',()=>{
+  pause();
+  shot.hidden=el('expand').hidden=true;
+  el('placeholder').textContent='Frame unavailable. Press Play to retry or choose another step.';
+  el('placeholder').hidden=false;
+  play.textContent='Retry';
+ });
  function select(next){
   pause();
   run=next;
@@ -79,7 +85,7 @@ export function mountShowcase(el,say){
  play.onclick=()=>{
   if(playing)return pause();
   playing=true;play.textContent='Pause';
-  if(last()||shot.hidden){el('expand').hidden=false;show(last()?0:index)}
+  if(shot.hidden||last())show(shot.hidden?index:0);
   else schedule();
  };
  seek.oninput=()=>{pause();show(Number(seek.value))};

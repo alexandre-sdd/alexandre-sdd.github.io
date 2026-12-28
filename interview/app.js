@@ -8,6 +8,7 @@ const SUMMARY_SOURCE_LIMIT = 5;
 const localRailway = window.INTERVIEW_CONFIG?.apiBaseUrl === '/railway';
 const STORAGE_KEY = 'ai-lexandre-conversation-v1' + (localRailway ? '-railway' : '');
 const params = new URLSearchParams(location.search);
+const loopback = ['localhost','127.0.0.1'].includes(location.hostname);
 const localRoles = [
   {id:'ai-engineer',label:'AI Engineer',summary:'Architecture, shipping, and reliable AI systems.'},
   {id:'ml-engineer',label:'ML Engineer',summary:'Data decisions, evaluation, and operational constraints.'},
@@ -18,7 +19,7 @@ const localRoles = [
 const state = {apiBaseUrl:'',apiOverride:'',mode:'unknown',roles:localRoles,selectedRoleId:'ai-engineer',messages:[],isStreaming:false,isConnected:false,messageCounter:0,scrollY:0,details:[],undo:null};
 const $ = (id) => document.getElementById(id);
 const els = Object.fromEntries(['interview','conversation','interview-form','question-input','question-label','submit-status','submit-button','submit-label','clear-thread','undo-clear','suggest-reply','suggested-replies','role-picker','role-summary','role-description','composer-tools','starter-prompts','service-notice','reconnect','dev-panel','dev-status'].map(id=>[id,$(id)]));
-const devMode = params.has('dev') || Boolean(window.INTERVIEW_CONFIG?.showDevControls);
+const devMode = loopback && (params.has('dev') || Boolean(window.INTERVIEW_CONFIG?.showDevControls));
 let bob;
 let streamRender = 0;
 let visibleCharacters = 0;
@@ -402,7 +403,11 @@ function focusReply(user) {
   // a later question on submit, never as the answer streams in.
   if (state.messages[0] === user) window.scrollTo({top:0,behavior:'instant'});
   const thread=$('thread-scroll');
-  thread.scrollTop += $(user.id).getBoundingClientRect().top-thread.getBoundingClientRect().top-20;
+  if (getComputedStyle(thread).overflowY==='auto') {
+    thread.scrollTop += $(user.id).getBoundingClientRect().top-thread.getBoundingClientRect().top-20;
+  } else if (state.messages[0] !== user) {
+    $(user.id).scrollIntoView({block:'start',behavior:'instant'});
+  }
 }
 
 async function submitQuestion(question, {agentRequest}={}) {
@@ -579,7 +584,7 @@ function init() {
   restoreSession();
   // Local QA may select a loopback fixture. Public URLs cannot redirect chat.
   const override=params.get('api') || state.apiOverride;
-  state.apiOverride=['localhost','127.0.0.1'].includes(location.hostname) &&
+  state.apiOverride=loopback &&
     /^http:\/\/(?:127\.0\.0\.1|localhost):\d+$/.test(override) ? override : '';
   state.apiBaseUrl=(state.apiOverride || window.INTERVIEW_CONFIG?.apiBaseUrl || window.INTERVIEW_CONFIG?.localApiBaseUrl || '').trim().replace(/\/+$/,'');
   if('scrollRestoration' in history)history.scrollRestoration='manual';
