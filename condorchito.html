@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Condorchito · Teaching a browser agent to check its work</title>
+  <meta name="description" content="Alexandre Sepulveda de Dietrich tests Holo 3.1 on five browser tasks. Explore real screenshots, controlled comparisons and a scheduling failure.">
+  <link rel="icon" href="/assets/favicon.svg">
+  <link rel="stylesheet" href="/base.css">
+  <link rel="stylesheet" href="/interview/skyline.css">
+  <link rel="stylesheet" href="/interview/showcase.css">
+</head>
+<body>
+<header><a href="/">← AI-lexandre</a><a href="/work/">Work</a></header>
+<main>
+  <div class="intro">
+    <p>Condorchito · A computer-use experiment by Alexandre Sepulveda de Dietrich</p>
+    <h1>Right day.<br>Wrong time.</h1>
+    <p>I asked my browser agent for 10:30. It selected 10:00, filled every field correctly and reached review. A test that only checked the final screen would have passed.</p>
+    <a class="watch" href="/#watch-time">Watch the missed time ↗</a>
+  </div>
+  <figure>
+    <a href="/assets/condorchito/time-2.png" aria-label="Enlarge the original Easy!Appointments screenshot"><img src="/assets/condorchito/time-2.png" width="1120" height="896" alt="December 29 selected. The highlighted 10:00 AM is the last visible time."></a>
+    <figcaption><a href="https://hcompany.ai/blog/holo3.1" target="_blank" rel="noopener">Holo 3.1</a> 35B · Frame 3 of 9. The next half hour was below the visible list. Confirmation was blocked.</figcaption>
+  </figure>
+  <article>
+    <h2>What I built</h2>
+    <p>Condorchito started as a scheduling companion to my portfolio chat. I wanted to know how much of its success came from the model and how much came from code I’d written for one website.</p>
+    <p>My first version knew where to find the calendar and how to check each click. I tested that version with <a href="https://hcompany.ai/blog/holo3.1" target="_blank" rel="noopener">Holo 3.1</a> 4B and 35B on a local Easy!Appointments demo, then changed the layout without changing the agent.</p>
+  </article>
+  <section class="transfer" aria-labelledby="transfer-title">
+    <h2 id="transfer-title">Where the first version broke</h2>
+    <p>Each model tried six requests on the original site, then one on each new layout. Select a screenshot to see the full interface.</p>
+    <div class="layouts">
+      <a href="/booking/results/journey/76bb64d3-c347-44b2-a312-100545466d61/0.png" target="_blank" rel="noopener">
+        <img src="/booking/results/journey/76bb64d3-c347-44b2-a312-100545466d61/0.png" alt="Easy!Appointments calendar from a successful archived run">
+        <strong>Easy!Appointments ↗</strong><b>6/6 per model</b><span>Correct slot and details at review.</span>
+      </a>
+      <a href="/assets/condorchito/Column.png" target="_blank" rel="noopener">
+        <img src="/assets/condorchito/Column.png" alt="Column booking interface">
+        <strong>Column ↗</strong><b>0/2 passed</b><span>Both found the slot. Neither finished the form.</span>
+      </a>
+      <a href="/assets/condorchito/Split.png" target="_blank" rel="noopener">
+        <img src="/assets/condorchito/Split.png" alt="Split booking interface">
+        <strong>Split ↗</strong><b>0/2 passed</b><span>Both found the slot but stopped before review.</span>
+      </a>
+      <a href="/assets/condorchito/Cards.png" target="_blank" rel="noopener">
+        <img src="/assets/condorchito/Cards.png" alt="Cards booking interface">
+        <strong>Cards ↗</strong><b>0/2 passed</b><span>My code waited for a calendar element that never appeared. Zero model calls.</span>
+      </a>
+    </div>
+  </section>
+  <article>
+    <h2>Let the model choose the next move</h2>
+    <ol>
+      <li><b>Observe.</b> <a href="https://playwright.dev/" target="_blank" rel="noopener">Playwright</a> captures the browser. In one version I add numbered markers to visible controls. In the other, the model sees the original pixels.</li>
+      <li><b>Act.</b> <a href="https://hcompany.ai/blog/holo3.1" target="_blank" rel="noopener">Holo 3.1</a> runs locally with MLX at 4B or through H’s API at 35B. It chooses one click, text entry, scroll or stop. My code checks the action format, target and typed value before execution.</li>
+      <li><b>Check.</b> I capture a new screenshot after each move. On a repeated screen, the controller blocks duplicate moves and asks for a different action. A fourth visit ends the run.</li>
+    </ol>
+    <p>Only the test harness knows what counts as success. For scheduling it checks the requested date, time and five values at review. For TodoMVC it checks which tasks changed and whether all four items survived.</p>
+    <div class="examples">
+      <a href="/#watch-column"><img src="/assets/condorchito/column-4.png" alt="A single column of empty fields"><b>01 · Watch the 4B fill a form ↗</b></a>
+      <a href="/#watch-cards"><img src="/assets/condorchito/cards-3.png" alt="The same fields reordered across three columns"><b>02 · Move Notes to the top ↗</b></a>
+    </div>
+    <h2>One move at a time</h2>
+    <p>The first generic version could issue a batch of actions. In three runs with numbered controls, the 4B returned <b>42 unusable plans in 42 calls</b>. I shortened the output to a single action and added feedback and loop detection. The 4B then completed two of the three tasks with markers.</p>
+    <table>
+      <caption>Correct outcomes across both models</caption>
+      <thead><tr><th scope="col">Browser tasks</th><th scope="col">Batch</th><th scope="col">Single</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Three layouts I built</th><td>2/12</td><td>6/12</td></tr>
+        <tr><th scope="row">TodoMVC</th><td>3/4</td><td>3/4</td></tr>
+        <tr class="miss"><th scope="row">Easy!Appointments</th><td>0/4</td><td>0/4</td></tr>
+      </tbody>
+    </table>
+    <p>The improvement came from the numbered version. On my layouts, screenshot-only performance stayed at 2/6. The 35B gained a success on the split form and lost one on the single column.</p>
+    <details>
+      <summary>Compare the models on all five tasks</summary>
+      <p>Each pair shows batch → single. Each model saw the same starting screen for a task in both versions.</p>
+      <table>
+        <thead><tr><th scope="col">Model and input</th><th scope="col">My layouts</th><th scope="col">Two apps</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">4B · Pixels</th><td>0 → 0</td><td>0 → 0</td></tr>
+          <tr><th scope="row">4B · Numbers</th><td>0 → 2</td><td>1 → 1</td></tr>
+          <tr><th scope="row">35B · Pixels</th><td>2 → 2</td><td>1 → 1</td></tr>
+          <tr><th scope="row">35B · Numbers</th><td>0 → 2</td><td>1 → 1</td></tr>
+        </tbody>
+      </table>
+      <p>Each row covers three authored tasks and two independent tasks. I ran each combination once, with a limit of 14 model calls. The comparison includes 12 archived trials and 28 new trials. The specialist is excluded from this table.</p>
+      <p>I changed the output format, feedback and retry policy together. The results can’t isolate the effect of any one change or predict performance across the web.</p>
+      <a href="/assets/condorchito/scores.json">Inspect all 40 scores (JSON)</a>
+    </details>
+    <details>
+      <summary>How the replays were made</summary>
+      <p>Each frame is the screenshot the model saw before its action. The purple numbers were visible to the model. I wrote the captions afterward and set playback to one frame every two seconds. The final result comes from the browser checks. All contact details are synthetic.</p>
+      <a href="/assets/condorchito/runs.json">View trace IDs, timings and frame hashes (JSON)</a>
+    </details>
+    <h2>What I’d test next</h2>
+    <p>The loop guard caught repeated screens. In the 10:00 failure the screen kept changing, so it never fired. I’d have the agent read back the selected time before continuing, then scroll inside the time list if the requested option is missing.</p>
+    <a class="watch" href="/#watch-column">Watch Condorchito work ↗</a>
+  </article>
+</main>
+<footer><a href="/">Back to AI-lexandre</a><a href="/work/">More work →</a></footer>
+</body>
+</html>

@@ -1,0 +1,294 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Condorchito · Booking tests · AI-lexandre</title>
+<link rel="stylesheet" href="/base.css"><link rel="stylesheet" href="/interview/mini-bob.css"><link rel="stylesheet" href="/styles.css">
+<style>
+.page{max-width:1220px;padding-top:28px}
+.site-header{display:flex;margin-bottom:26px;gap:12px}
+.site-header a{font-size:15px;white-space:nowrap}.site-header{flex-wrap:wrap}
+h1{font-size:clamp(28px,4vw,36px);letter-spacing:-.035em;line-height:1.2}
+h1{margin-bottom:20px}
+.row,.toolbar,.switch{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.toolbar{border-bottom:1px solid var(--line);margin-bottom:20px}
+.switch{gap:22px}
+button,input,select{border:1px solid var(--line);background:#fff;min-height:40px;border-radius:5px;padding:7px 12px;color:var(--ink);font:inherit;max-width:100%;min-width:0}
+button:hover:not(:disabled){border-color:var(--accent)}
+.switch button,#end{padding:10px 0;background:none;border:0;border-bottom:2px solid transparent;border-radius:0;color:var(--muted)}
+.switch button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);font-weight:500}
+#end{font-size:14px;color:var(--accent);padding:4px 0}
+.primary{color:white;background:var(--accent)}
+button:disabled{opacity:.55;cursor:default}
+small,.note,label,legend,figcaption{font-size:14px;color:var(--muted)}
+#cases{max-width:min(100%,360px);margin-bottom:7px;font-size:15px}
+.layout:not([hidden]){display:grid;grid-template-columns:minmax(0,1.8fr) minmax(270px,1fr);gap:26px}
+figure,aside,#trace{min-width:0}
+#viewer:not([hidden]){grid-template-rows:auto 1fr;gap:0 32px}
+#viewer figure{grid-row:1/3}
+#trace summary{padding:10px 0}
+#trace .row{justify-content:flex-end}
+#trace .row button{min-height:32px}
+#source{display:block;color:var(--ink);font-weight:500}
+.round-mobile{display:none}
+#window[data-error=true]::after{content:"Image unavailable. Try another step.";position:absolute;inset:40% 0;text-align:center;padding:0 10px}
+#window[data-error=true]>*{visibility:hidden}
+#viewer:focus{outline:none}
+.site-header nav{display:flex;gap:8px 18px;flex-wrap:wrap}
+#viewer{scroll-margin-top:16px}
+#window{border:1px solid var(--line);border-radius:5px;background:white;position:relative;overflow:hidden;aspect-ratio:880/716}
+#shot{position:absolute;max-width:none;width:127.27273%;left:-13.63636%;top:-6.98324%}
+#dot{position:absolute;transform:translate(-50%,-50%);border-radius:50%;width:26px;height:26px;border:3px solid #ca3828;box-shadow:0 0 0 2px #fff,0 0 0 6px #ca382829;pointer-events:none}
+#window:has(img:not([src])):after{content:"Opening demo calendar…";position:absolute;top:45%;width:100%;text-align:center}
+figcaption{padding:10px 0}
+#request{font-size:17px;line-height:1.5;margin:5px 0 12px;white-space:pre-line}
+#status{font-size:15px;font-weight:500;color:#215e4d;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:8px;white-space:pre-line}
+#status[data-miss=true],#notice{color:var(--danger)}#notice:empty{display:none}
+#steps{display:grid;gap:2px;max-height:264px;overflow:auto;scrollbar-width:thin;margin:4px 0;position:relative}
+#steps button{display:flex;justify-content:space-between;text-align:left;gap:10px;font-size:14px;border:0;background:transparent;min-height:34px;padding:7px 10px}
+#steps button:hover{background:#edf1f6}
+#steps button[aria-current=true]{background:#e2ebfb;color:#17459c;font-weight:500}
+#steps button span{font-variant-numeric:tabular-nums;opacity:.85}
+#stepName{font-weight:500;max-width:75%}
+#config{padding:0 0 18px}
+#config .row{margin-top:12px}#config p{margin:8px 0}
+#evidence{margin-top:30px;border-top:1px solid var(--line)}
+summary{cursor:pointer;padding:15px 0;font-weight:500}
+#summary{font-size:14px;color:var(--muted);font-weight:400;margin-left:10px}
+#evidence p{color:var(--muted);font-size:14px}
+#position{font-size:14px;color:var(--muted)}
+#evidence p{max-width:82ch;margin:12px 0}
+table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:15px}
+td,th{padding:12px 16px 12px 0;text-align:left;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--muted)}
+td button{color:var(--accent);background:none;border:0;padding:0;text-decoration:underline;text-underline-offset:4px;min-height:28px}
+#results mark{display:inline-block;font-weight:600;line-height:1.5;padding:2px 8px;border-radius:4px;background:#ffe1dc;color:#902c20;white-space:nowrap}
+#results mark.expected{background:#ffedc2;color:#734b06}
+
+@media(max-width:800px){
+ .page{padding:20px 16px}.layout:not([hidden]){grid-template-columns:minmax(0,1fr);gap:18px}
+ #viewer:not([hidden]){grid-template-rows:auto;gap:10px}
+ #viewer aside{grid-row:1}
+ #viewer figure{grid-row:2}
+ #request{margin:2px 0 6px;font-size:15px}
+ #status{padding-bottom:10px;margin-bottom:0}
+ #trace{border-top:1px solid var(--line)}
+ #steps{max-height:240px}
+ #steps button{min-height:44px}
+ .round-mobile{display:block;font-size:13px;margin-top:3px}
+ tr>:nth-child(2){display:none}
+ #dot{width:15px;height:15px;border-width:2px}#stepName{max-width:100%}
+ #cases{width:100%;max-width:none}#summary{display:block;margin:4px 0}
+ table{font-size:14px;white-space:normal}td,th{padding:10px 6px}
+ tr>:nth-child(3),tr>:nth-child(4){display:none}
+ td button{text-align:left;min-height:40px}
+ td:first-child,td:last-child{width:42%}
+ table{overflow-wrap:anywhere}th{white-space:nowrap}
+}
+#sandbox:not([hidden]){display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:clamp(28px,6vw,88px);padding-top:8px}
+#config{max-width:620px;min-width:0}
+#demo-result{padding:10px 0 0 36px;border-left:1px solid var(--line);align-self:stretch}
+#demo-result h2{font-size:clamp(1.35rem,2.4vw,1.75rem);letter-spacing:-.03em;line-height:1.28;margin:10px 0}
+#demo-result p{max-width:43ch;color:var(--muted);margin:8px 0}
+.demo-head{display:flex;align-items:center;gap:12px;font-weight:500}
+.demo-head .bob-sprite{width:53px}
+#times{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0;font-size:14px;font-variant-numeric:tabular-nums}
+#times span,#times strong{padding:4px 8px;background:#fff;border:1px solid var(--line);border-radius:4px}
+#times strong{background:#234f91;color:white;border-color:#234f91}
+@media(max-width:800px){
+ #sandbox:not([hidden]){grid-template-columns:minmax(0,1fr);gap:0}
+ #demo-result{border:0;border-top:1px solid var(--line);padding:16px 0}
+}
+
+#config .row{justify-content:flex-start}
+</style><link rel="stylesheet" href="/interview/week-picker.css"></head>
+<body><div class="page">
+<header class="site-header"><a class="brand-name" data-interview-return href="/interview/">← AI-lexandre</a><nav aria-label="Technical pages"><a href="/ai-lexandre-system.html">How it works</a><a id="scroll-tests" href="/booking/calendar.html">Scroll tests</a></nav></header>
+<main><h1>Condorchito booking tests</h1>
+<div class="toolbar"><div class="switch"><button id="review" aria-pressed="true">Replays</button><button id="try" aria-pressed="false">New test</button></div><select id="cases" aria-label="Recorded test"></select></div>
+<div id="sandbox" hidden>
+<form id="config">
+<fieldset id="inputs"></fieldset>
+<button id="submit" class="button primary">Simulate</button>
+<p id="notice" role="alert"></p></form>
+<div id="demo-result" aria-live="polite">
+ <div class="demo-head"><span class="bob-sprite" data-pose="wave" aria-hidden="true"></span><span id="mode-label"></span></div>
+ <h2 id="decision"></h2><p id="explain"></p><div id="times"></div><p class="note" id="limits"></p>
+</div></div>
+<div class="layout" id="viewer" tabindex="-1" role="region" aria-label="Execution replay"><figure><div id="window"><img id="shot" alt="Easy!Appointments browser state"><i id="dot" hidden><span class="bob-sprite bob-pointer" aria-hidden="true"></span></i></div>
+<figcaption class="row"><span id="stepName" aria-live="polite"></span><a id="raw" target="_blank" rel="noopener">Full image ↗</a></figcaption>
+<div class="row"><button id="back">← Back</button><span id="position"></span><button id="next">Next →</button></div></figure>
+<aside><small id="source"></small><p id="request"></p><div id="status" role="status"></div></aside>
+<details id="trace" open><summary id="history">Steps</summary><div id="steps"></div>
+<div class="row"><button id="end">Last step</button></div></details></div>
+<details id="evidence"><summary>Test results <span id="summary"></span></summary>
+<table><thead><tr><th>Replay</th><th>Round</th><th>Date</th><th>Time (UTC)</th><th>Fields</th><th>Result</th></tr></thead><tbody id="results"></tbody></table>
+<p>Red marks a failed run. Amber marks a correct stop when no time matched. These recordings used allowed start times.</p>
+</details></main></div>
+<script defer src="/navigation.js"></script>
+<script type="module">
+import {mountWeek} from '/interview/week-picker.js';
+import {weekdays,weeksAhead,formatDate} from '/interview/schedule.js';
+import {frameUrl,recordings} from '/interview/journey-client.js';
+import {simulate} from '/interview/simulation.js';
+let picker;
+function preview(result){
+ $('times').replaceChildren();
+ text('mode-label','Browser simulation');
+ text('submit','Simulate');
+ text('limits','Demo hours are 09:00–18:00 UTC. Starts are 15 minutes apart. No model or personal calendar is used.');
+ if(!result){
+  text('decision','Find a 30-minute slot');
+  text('explain','Select a day and a time range to see which starts fit.');
+  return;
+ }
+ const date=formatDate(result.date,{weekday:'long',month:'short',day:'numeric'});
+ const profile=$('profile').selectedOptions[0].text;
+ text('decision',result.start?date+' · '+result.start+'–'+result.finish+' UTC':'No matching time');
+ text('explain',result.start?profile+' · '+(result.starts.length===1?'Only one start fits.':($('order').selectedIndex?'Last':'First')+' of '+result.starts.length+' matching starts.'):'No 30-minute slot fits on '+date+'. Try a wider range.');
+ for(const time of result.starts){
+  const item=document.createElement(time===result.start?'strong':'span');
+  item.textContent=time;
+  $('times').append(item);
+ }
+}
+function resetTest(){
+ $('viewer').hidden=true;text('notice','');preview();
+}
+const $=id=>document.getElementById(id);
+const text=(id,t)=>$(id).textContent=t;
+const btn=(label,fn)=>{const b=document.createElement('button');b.textContent=label;b.onclick=fn;return b};
+let tests=[],run=null,idx=0;
+const mobile=matchMedia('(max-width:800px)');
+function setTrace(){ $('trace').open=!mobile.matches }
+setTrace();
+mobile.addEventListener('change',setTrace);
+$('shot').onerror=()=>{if($('shot').hasAttribute('src')){$('window').dataset.error='true';$('raw').hidden=true}};
+$('shot').onload=()=>{$('window').dataset.error='false';$('raw').hidden=false};
+function outcome(r){
+ if(r.noMatch)return 'No matching time';
+ if(r.persisted&&r.passed)return 'Test booking verified and removed';
+ if(r.passed&&r.c.decline)return 'Declined';
+ if(r.passed&&!r.ready)return 'Passed · No matching time';
+ if(r.error)return 'Failed · '+r.error;
+ if(r.passed===false)return 'Database check failed';
+ if(r.ready)return 'Ready for review';
+ return 'Running…'
+}
+function stepLabel(s){
+ if(s.title==='Find a time')return ({DOWN:'Scroll down',UP:'Scroll up',CLICK:'Select time'})[s.detail]||s.title;
+ if(s.title==='Read the calendar')return ({'Next month':'Go to next month',CURRENT:'Check month'})[s.detail]||s.title;
+ if(s.title.startsWith('Type '))return 'Enter '+({first:'first name',last:'last name'}[s.title.slice(5)]||s.title.slice(5));
+ return s.title;
+}
+function jump(n){
+ if(!run?.steps.length)return;
+ idx=Math.min(run.steps.length-1,Math.max(0,n));
+ const s=run.steps[idx],src=frameUrl(run.id,s.n);
+ $('shot').alt='Step '+(idx+1)+' in Easy!Appointments · '+stepLabel(s);
+ $('shot').src=src;$('raw').href=src;$('raw').hidden=false;
+ $('dot').hidden=!s.point;
+ if(s.point){$('dot').dataset.side=s.point[0]<550?'right':'left';$('dot').style.left=(s.point[0]-120)/8.8+'%';$('dot').style.top=(s.point[1]-50)/7.16+'%'}
+ text('position',(idx+1)+' / '+run.steps.length);text('stepName',stepLabel(s)+(s.detail&&stepLabel(s)===s.title&&s.detail!=='Model coordinates'?' · '+s.detail:''));
+ $('back').disabled=idx===0;$('next').disabled=idx+1===run.steps.length;
+ const items=[...$('steps').children];
+ items.forEach((b,j)=>b.setAttribute('aria-current',j===idx));
+ const item=items[idx],container=$('steps');
+ if(item)container.scrollTop=item.offsetTop-container.clientHeight/2;
+}
+function draw(r,n,request){
+ run=r;
+ const c=r.c;
+ const dateLabel=d=>new Date(d+'T00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
+ text('history','Steps ('+r.steps.length+')');
+ text('source',(r.batch?r.batch+' · ':'Live · ')+c.first+' '+c.family+' · Week of '+dateLabel(c.monday));
+ const days=['Monday','Tuesday','Wednesday','Thursday','Friday'].filter(d=>c.days.includes(d)).map(d=>d.slice(0,3)).join(', ');
+ const dayChoice=c.days.length>1?(c.lastDay?'Last':'First')+' available day':'';
+ const timeChoice=c.from===c.to?'':(c.last?'last':'first')+' slot';
+ const preference=[dayChoice,timeChoice].filter(Boolean).join(', ');
+ const constraint=request&&!request.exact?'Fit 30 min within '+request.from+'–'+request.to:
+  c.from===c.to?'Start at '+c.from:'Allowed starts '+c.from+'–'+c.to;
+ text('request',days+' · '+constraint+' UTC\n'+preference.charAt(0).toUpperCase()+preference.slice(1));
+ const result=[r.date&&dateLabel(r.date),r.time&&r.time+' UTC',r.ms&&(r.ms/1000).toFixed(1)+' s'].filter(Boolean);
+ text('status',outcome(r)+(result.length?'\n'+result.join(' · '):''));
+ $('status').dataset.miss=String(r.passed===false||(!r.passed&&!!r.error));
+ $('steps').replaceChildren(...r.steps.map((s,i)=>{
+  const b=btn(String(i+1).padStart(2,'0')+'  '+stepLabel(s),()=>{jump(i)});
+  const time=document.createElement('span');time.textContent=s.ms?(s.ms/1000).toFixed(1)+' s':'';b.append(time);return b
+ }));
+ jump(n);
+}
+function recorded(){
+ $('viewer').hidden=false;$('sandbox').hidden=true;$('cases').hidden=false;$('try').setAttribute('aria-pressed',false);$('review').setAttribute('aria-pressed',true);
+ const r=tests[$('cases').selectedIndex];
+ if(r)draw(r,r.steps.length-1);
+ if(location.hash==='#sandbox')history.replaceState(null,'',location.pathname+location.search)
+}
+$('cases').onchange=$('review').onclick=recorded;
+$('try').onclick=()=>{
+ history.replaceState(null,'','#sandbox');
+ $('sandbox').hidden=false;resetTest();$('cases').hidden=true;$('try').setAttribute('aria-pressed',true);$('review').setAttribute('aria-pressed',false)
+};
+$('back').onclick=()=>{jump(idx-1)};$('next').onclick=()=>{jump(idx+1)};
+$('end').onclick=()=>{jump(Infinity)};
+$('config').onsubmit=e=>{
+ e.preventDefault();
+ const {request:c,error}=picker.read();
+ if(error){text('notice',error);return}
+ text('notice','');
+ preview(simulate(c));
+ if(matchMedia('(max-width:800px)').matches)$('demo-result').scrollIntoView({block:'nearest'});
+};
+async function init(){
+ const data={
+  profiles:['Anna Fox','Omar Rose','Jules Blanc','Tara Mills'],weeks:weeksAhead()
+ };
+ picker=mountWeek($('inputs'),{...data,onEdit:resetTest});
+ tests=await recordings().catch(()=>[]);
+ if(!tests.length){
+  $('review').disabled=true;
+  text('summary','Replays unavailable');
+  $('try').click();
+  return;
+ }
+ for(const [j,r] of tests.entries()){
+  $('cases').add(new Option(r.c.name+' · '+r.batch));
+  const tr=$('results').insertRow();
+  const replay=btn(r.c.name,()=>{
+   $('cases').selectedIndex=j;recorded();$('evidence').open=false;
+   $('viewer').focus({preventScroll:true});$('viewer').scrollIntoView();
+  });
+  replay.setAttribute('aria-label','Replay '+r.c.name+' · '+r.batch);
+  const round=document.createElement('small');round.className='round-mobile';round.textContent=r.batch;
+  tr.insertCell().append(replay,round);
+  for(const v of [r.batch,r.date||'—',r.time||'—'])tr.insertCell().textContent=v;
+  const fields=tr.insertCell(),count=r.completed?.length||0;
+  if(count)fields.textContent=count+'/5';
+  else{
+   const mark=document.createElement('mark');
+   mark.textContent='0/5';
+   mark.classList.toggle('expected',!!r.passed);
+   fields.append(mark);
+  }
+  tr.insertCell().textContent=outcome(r);
+ }
+ const firstRuns=tests.filter(r=>r.batch!=='Retest');
+ const retests=tests.filter(r=>r.batch==='Retest');
+ text('summary',firstRuns.filter(r=>r.passed).length+'/'+firstRuns.length+' first attempts passed · '+retests.filter(r=>r.passed).length+'/'+retests.length+' retests passed');
+ $('cases').selectedIndex=Math.max(0,tests.findLastIndex(r=>r.persisted&&r.passed));
+ if(/^#sandbox(?:[?]|$)/.test(location.hash)){
+  const fields=new URLSearchParams(location.hash.split('?')[1]);
+  $('try').click();
+  if(fields.size){
+   const monday=fields.get('week'),from=fields.get('from'),to=fields.get('to');
+   const days=(fields.get('days')||'').split(',').filter(d=>weekdays.includes(d));
+   picker.set({monday:data.weeks.includes(monday)?monday:data.weeks[0],days,
+     from:from||'',to:to||'',exact:!!from&&from===to});
+  }
+  return;
+ }
+ recorded();
+ const day=run?.steps.findIndex(s=>s.title==='Pick the day');
+ if(day>=0)jump(day);
+
+}
+init().catch(()=>text('status','Unable to open the archive.'));
+</script></body></html>

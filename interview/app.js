@@ -1,16 +1,12 @@
+import {mountBob, addressedToBob, schedulingIntent, bobCommand} from './mini-bob.js';
 import { evidenceUrl } from './urls.js';
 import { portfolioDemos, recruiterReplies, requestedArtifact } from './recruiter-replies.js';
 import { projectResources } from './project-resources.js';
 
 const MAX_HISTORY_MESSAGES = 8;
 const SUMMARY_SOURCE_LIMIT = 5;
-function showQuestion(id) {
-  const thread = $('thread-scroll');
-  thread.scrollTop += $(id).getBoundingClientRect().top - thread.getBoundingClientRect().top - 16;
-  els.interview.scrollIntoView({block:'nearest',behavior:'instant'});
-}
-
-const STORAGE_KEY = 'ai-lexandre-conversation-v1';
+const localRailway = window.INTERVIEW_CONFIG?.apiBaseUrl === '/railway';
+const STORAGE_KEY = 'ai-lexandre-conversation-v1' + (localRailway ? '-railway' : '');
 const params = new URLSearchParams(location.search);
 const localRoles = [
   {id:'ai-engineer',label:'AI Engineer',summary:'Architecture, shipping, and reliable AI systems.'},
@@ -23,6 +19,7 @@ const state = {apiBaseUrl:'',apiOverride:'',mode:'unknown',roles:localRoles,sele
 const $ = (id) => document.getElementById(id);
 const els = Object.fromEntries(['interview','conversation','interview-form','question-input','question-label','submit-status','submit-button','submit-label','clear-thread','undo-clear','suggest-reply','suggested-replies','role-picker','role-summary','role-description','composer-tools','starter-prompts','service-notice','reconnect','dev-panel','dev-status'].map(id=>[id,$(id)]));
 const devMode = params.has('dev') || Boolean(window.INTERVIEW_CONFIG?.showDevControls);
+let bob;
 let streamRender = 0;
 let visibleCharacters = 0;
 
@@ -58,7 +55,7 @@ function status(text='',tone='default') {
 function renderControls() {
   const inChat = state.messages.length > 0;
   els.interview.classList.toggle('in-chat', inChat);
-  els['question-input'].placeholder = inChat ? 'Reply to AI-lexandre…' : 'Message AI-lexandre…';
+  els['question-input'].placeholder = inChat ? 'Reply to AI-lexandre…' : 'Ask AI‑lexandre…';
   els['question-label'].textContent = inChat ? 'Your reply' : 'Your question';
   els['submit-button'].disabled = state.isStreaming;
   els['submit-button'].setAttribute('aria-busy',String(state.isStreaming));
@@ -252,13 +249,10 @@ function appendExchange(question, answer) {
     const article = element('div', 'assistant-message');
     article.id = answer.id;
     article.setAttribute('aria-busy', String(answer.isStreaming));
-    const avatar = element('img', 'chat-avatar');
-    avatar.src = '/assets/ai-lexandre-avatar.webp';
-    avatar.alt = '';
-    const author = element('p', 'answer-label', 'AI-lexandre');
+    const author = element('p', 'answer-label sr-only', 'AI-lexandre');
     const body = element('div', 'answer');
     setAnswer(body, answer.content);
-    article.append(avatar, author, body);
+    article.append(author, body);
     if (!answer.isStreaming) finishReplyView(article, answer);
     exchange.append(article);
   }
@@ -298,6 +292,18 @@ function finishReplyView(article, answer) {
       const links = element('div', 'artifact-links');
       links.append(project.repository ? sourceLink(project.repository, 'Open repository') : sourceLink(project.page, 'Open project summary'));
       article.append(links);
+    }
+  }
+  if (answer.handoff) {
+    const label={replay:'Watch Condorchito’s replay',demo:'Try the simulator in the lab',live:'Try the simulator in the lab'};
+    const button=element('button','button ghost bob-handoff',label[answer.handoff]);
+    button.type='button';
+    if(answer.handoff==='replay')button.setAttribute('aria-haspopup','dialog');
+    button.onclick=()=>callBob(answer);
+    article.append(button);
+    if(answer.handoff!=='live'){
+      const email=document.querySelector('.identity-contact a[href^="mailto:"]');
+      if(email)article.append(email.cloneNode(true));
     }
   }
   if (answer.interrupted) {
@@ -390,21 +396,45 @@ async function streamQuestion(question,message,memory) {
   } finally {await reader.cancel().catch(()=>{});reader.releaseLock();}
 }
 
-async function submitQuestion(question) {
+function focusReply(user) {
+  els['question-input'].focus({preventScroll:true});
+  // Keep the landscape and header in place on the first turn. Only move to
+  // a later question on submit, never as the answer streams in.
+  if (state.messages[0] === user) window.scrollTo({top:0,behavior:'instant'});
+  const thread=$('thread-scroll');
+  thread.scrollTop += $(user.id).getBoundingClientRect().top-thread.getBoundingClientRect().top-20;
+}
+
+async function submitQuestion(question, {agentRequest}={}) {
   const memory=buildConversationMemory();
   const user={id:nextMessageId(),role:'user',content:question};
   const assistant={id:nextMessageId(),role:'assistant',content:'',citations:[],projectsUsed:[],followUps:[],isStreaming:true};
-  const lastAnswer = state.messages.at(-1);
+  const lastAnswer = state.messages.findLast(m=>m.role==='assistant'&&!m.handoff);
   const recentSources = lastAnswer?.memoryState?.recentSources ?? lastAnswer?.projectsUsed ?? [];
   const titles = [...new Set(recentSources.map(source => source.title))];
   const artifact = requestedArtifact(question, titles.length === 1 ? titles[0] : undefined, {
-    question: state.messages.at(-2)?.content,
+    question: memory.history.at(-2)?.content,
     answer: lastAnswer?.content
   });
   const reportProject = artifact ? undefined : projectForReportRequest(question, titles);
-  if (artifact || reportProject) {
+  const handoff=schedulingIntent(question);
+  // An unrecognized agent command must not fall through to a paid chat request.
+  if(agentRequest && !artifact && !reportProject && !handoff){
+    els['question-input'].value=agentRequest;
+    status('Condorchito handles scheduling. To ask AI-lexandre instead, remove the name and send again.', 'danger');
+    els['question-input'].focus();
+    return;
+  }
+  if (artifact || reportProject || handoff) {
     const demo = portfolioDemos[artifact];
-    if (reportProject) {
+    if (handoff) {
+      assistant.handoff=handoff==='replay'?'replay':'demo';
+      user.handoff=assistant.handoff;
+      assistant.request=question;
+      assistant.content=handoff==='replay' ? 'Watch Condorchito find a time on a demo calendar. To arrange an interview, email Alexandre.'
+        : 'Try your times on Condorchito’s demo calendar. To arrange an interview, email Alexandre.';
+      assistant.isStreaming=false;
+    } else if (reportProject) {
       assistant.artifact = 'report';
       assistant.reportProjectId = reportProject.id;
       assistant.content = reportProject.report
@@ -432,20 +462,19 @@ async function submitQuestion(question) {
     state.messages.push(user,assistant);
     state.undo=null;
     appendExchange(user,assistant);renderSuggestedReplies();renderControls();
-    status('Answer ready.');els['question-input'].focus({preventScroll:true});
-    showQuestion(user.id);
+    status('Answer ready.');
+    focusReply(user);
     storeSession();
     return;
   }
   visibleCharacters = 0;
   state.messages.push(user,assistant);state.isStreaming=true;state.undo=null;
   appendExchange(user,assistant);renderSuggestedReplies();renderControls();status('Answering…');storeSession();
-  // One movement in direct response to submitting, never on later tokens.
-  els['question-input'].focus({preventScroll:true});
-  showQuestion(user.id);
+  focusReply(user);
   try {
     try {await streamQuestion(question,assistant,memory);}
     catch {
+      if(localRailway)throw new Error('Railway stream interrupted. Automatic retry disabled.');
       status('Trying the standard response…');
       const response=await fetch(`${state.apiBaseUrl}/v1/interview/respond`,{method:'POST',headers:{'Content-Type':'application/json'},body:requestBody(question,memory),signal:AbortSignal.timeout(90000)});
       if(!response.ok)throw new Error('Interview unavailable');
@@ -468,7 +497,35 @@ async function submitQuestion(question) {
   }
 }
 
+function callBob(answer) {
+  void bob.open(answer?.handoff,answer?.request);
+}
+
 function bindEvents() {
+  const menu=document.querySelector('.identity-contact');
+  document.addEventListener('click',event=>{
+    if(!menu.contains(event.target)||event.target.closest('a'))menu.open=false;
+  });
+  menu.addEventListener('keydown',event=>{
+    if(event.key==='Escape'&&menu.open){
+      menu.open=false;
+      menu.querySelector('summary').focus();
+    }
+  });
+  menu.addEventListener('focusout',event=>{
+    if(event.relatedTarget&&!menu.contains(event.relatedTarget))menu.open=false;
+  });
+  // Mobile Safari can shrink only the visual viewport for the keyboard.
+  const viewport=window.visualViewport;
+  const input=els['question-input'];
+  function keepComposerVisible(){
+    if(!viewport||document.activeElement!==input||viewport.scale!==1)return;
+    const box=input.getBoundingClientRect();
+    const overlap=box.bottom-viewport.offsetTop-viewport.height+18;
+    if(overlap>0)window.scrollBy({top:overlap,behavior:'instant'});
+  }
+  viewport?.addEventListener('resize',keepComposerVisible);
+  input.addEventListener('focus',()=>requestAnimationFrame(keepComposerVisible));
   for (const button of $('recruiter-actions').querySelectorAll('[data-request]')) {
     button.addEventListener('click', () => {
       if (!state.isStreaming) void submitQuestion(button.dataset.request);
@@ -483,7 +540,17 @@ function bindEvents() {
       input.focus();
       return;
     }
-    els['question-input'].value='';void submitQuestion(question);
+    const intent=bobCommand(question);
+    if(intent&&bob){
+      input.value='';
+      storeSession();
+      if(intent==='open')callBob();
+      else void bob.open(intent,question);
+      return;
+    }
+    const request=addressedToBob(question)||question;
+    input.value='';
+    void submitQuestion(request,{agentRequest:request!==question?question:null});
   });
   els['question-input'].addEventListener('keydown',event=>{
     if(event.key==='Enter' && !event.shiftKey && !event.isComposing && !state.isStreaming) {event.preventDefault();els['interview-form'].requestSubmit();}
@@ -505,25 +572,32 @@ function bindEvents() {
   window.addEventListener('pagehide',storeSession);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)storeSession();});
   let savingScroll=false;
-  for (const target of [window, $('thread-scroll')]) target.addEventListener('scroll',()=>{if(savingScroll)return;savingScroll=true;requestAnimationFrame(()=>{storeSession();savingScroll=false;});},{passive:true});
+  for(const target of [window,$('thread-scroll')]) target.addEventListener('scroll',()=>{if(savingScroll)return;savingScroll=true;requestAnimationFrame(()=>{storeSession();savingScroll=false;});},{passive:true});
 }
 
 function init() {
   restoreSession();
-  state.apiOverride=params.get('api') || state.apiOverride;
+  // Local QA may select a loopback fixture. Public URLs cannot redirect chat.
+  const override=params.get('api') || state.apiOverride;
+  state.apiOverride=['localhost','127.0.0.1'].includes(location.hostname) &&
+    /^http:\/\/(?:127\.0\.0\.1|localhost):\d+$/.test(override) ? override : '';
   state.apiBaseUrl=(state.apiOverride || window.INTERVIEW_CONFIG?.apiBaseUrl || window.INTERVIEW_CONFIG?.localApiBaseUrl || '').trim().replace(/\/+$/,'');
   if('scrollRestoration' in history)history.scrollRestoration='manual';
   els['question-input'].disabled=false;els['composer-tools'].hidden=false;
   bindEvents();renderRoles();renderConversation();
+  bob=mountBob();
   // Give restored text its final font metrics before restoring the reading position.
-  const restoreY=state.scrollY, threadTop=state.threadTop || 0;
-  Promise.race([document.fonts.ready,new Promise(resolve=>setTimeout(resolve,800))]).then(()=>requestAnimationFrame(()=>{ $('thread-scroll').scrollTop=threadTop; window.scrollTo({top:restoreY,behavior:'instant'}); }));
+  const restoreY=state.scrollY, restoreThread=state.threadTop||0;
+  let interacted=false;
+  const skipRestore=()=>{interacted=true};
+  for(const name of ['pointerdown','keydown','input','wheel'])window.addEventListener(name,skipRestore,{once:true,passive:true});
+  Promise.race([document.fonts.ready,new Promise(resolve=>setTimeout(resolve,800))]).then(()=>requestAnimationFrame(()=>{if(!interacted){window.scrollTo({top:restoreY,behavior:'instant'});$('thread-scroll').scrollTop=restoreThread;}}));
   void reconnect();
 }
 
 // Compact memory builder is shared with the previous client protocol.
 function buildConversationMemory() {
-  const completeMessages = state.messages.filter((message) => message.content && !message.isStreaming);
+  const completeMessages = state.messages.filter((message) => message.content && !message.isStreaming && !message.handoff);
   const history = completeMessages.slice(-MAX_HISTORY_MESSAGES).map((message) => ({
     role: message.role,
     content: message.content

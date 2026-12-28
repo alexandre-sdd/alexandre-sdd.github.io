@@ -1,0 +1,198 @@
+/* Chef Bob's original 8 × 11 sheet, 192 × 208 per frame. */
+.bob-sprite {
+  display:block;flex:none;width:110px;aspect-ratio:192/208;
+  background:url('/assets/mini-bob.webp') no-repeat 0 var(--row,0%) / 800% 1100%;
+  animation:bob-frames 1.4s steps(5,end) infinite alternate;
+  --end:71.428571%;
+}
+.bob-sprite[data-pose=wave]{--row:30%;--end:42.857143%;animation:bob-frames .62s steps(3,end) 2 alternate}
+.bob-sprite[data-pose=scan]{--row:60%;animation-duration:.95s}
+.bob-sprite[data-pose=move]{--row:10%;--end:100%;animation:bob-frames .68s steps(7,end) infinite}
+.bob-sprite[data-pose=done]{--row:40%;--end:57.142857%;animation:bob-frames .56s steps(4,end) 2 alternate}
+.bob-sprite[data-pose=rest]{--row:80%;animation:none}
+@keyframes bob-frames {from{background-position-x:0}to{background-position-x:var(--end)}}
+.bob-guide{display:flex;align-items:center;gap:15px}
+.bob-open{display:flex;align-items:center;gap:8px;color:var(--accent);border:0;background:transparent;padding:0;min-height:44px;font-weight:500}
+.bob-open:hover .bob-link{text-decoration:underline;text-underline-offset:4px}
+.bob-purpose{font-size:.84rem;font-weight:400;color:var(--muted)}
+.bob-purpose::before{content:"· ";margin-right:3px}
+.bob-open{font-size:.91rem;margin-top:6px}
+.bob-open .bob-sprite{width:32px}
+.bob-open svg{width:14px}
+.bob-handoff{margin:8px 0 0;justify-self:start}
+.discussion:has(.exchange:last-child .bob-handoff)+.composer-dock .bob-open[data-active=false]{display:none}
+.bob-handoff::before{content:"";width:27px;height:29px;background:url('/assets/mini-bob.webp') no-repeat 0 0/800% 1100%}
+@media(max-width:430px){.bob-purpose{display:none}}
+body:has(#bob-desk[open]){overflow:hidden}
+.bob-transport,#bob-desk nav{display:flex;gap:10px;align-items:center}
+#bob-title{font-size:1.4rem;line-height:1.2;letter-spacing:-.025em}
+#bob-note,#bob-source,#bob-desk nav{font-size:.85rem;color:var(--muted)}
+#bob-desk .bob-grid button:not(.primary){border:1px solid var(--line);background:white;color:var(--ink);border-radius:6px;min-height:40px;padding:6px 12px;font-weight:500}
+#bob-desk .bob-grid button:not(.primary):hover{background:var(--paper)}
+#bob-desk button:disabled{opacity:.68}
+.bob-grid{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(330px,1fr)}
+.bob-grid section{min-width:0;padding:20px 24px}
+.bob-grid .bob-stage{background:var(--paper);align-self:stretch}
+.bob-frame{isolation:isolate;position:relative;overflow:hidden;background:white;aspect-ratio:880/716;border:1px solid var(--line);border-radius:6px}
+#bob-shot{position:absolute;width:127.27273%;max-width:none;left:-13.63636%;top:-6.98324%}
+#bob-target{position:absolute;transform:translate(-50%,-50%);width:4.15%;aspect-ratio:1;border:clamp(2px,.25vw,3px) solid #ba351e;border-radius:50%;outline:2px solid white}
+#bob-placeholder{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted)}
+.bob-transport{margin-top:14px;font-size:.9rem;font-variant-numeric:tabular-nums}
+#bob-play{min-width:84px}
+#bob-seek{flex:1;min-width:0;accent-color:var(--accent)}
+#bob-count{min-width:4em;text-align:right}
+.bob-guide{gap:10px;min-height:96px;margin-bottom:12px}
+.bob-guide p{font-size:1.13rem;line-height:1.32;font-weight:500;overflow-wrap:anywhere}
+.bob-guide .bob-sprite{width:84px}
+#bob-desk label{display:grid;gap:4px;font-size:.88rem;color:var(--muted);min-width:0}
+#bob-desk :is(select,input[type=time]){width:100%;min-width:0;height:42px;padding:5px 8px;font-size:1rem;color:var(--ink);background:white;border:1px solid #93a6b8;border-radius:5px}
+#bob-brief,#bob-outcome,#bob-note,#bob-desk nav{margin-top:14px}
+#bob-outcome{padding:10px 12px;border-left:3px solid var(--accent);background:#eff4fa;font-size:.93rem}
+#bob-desk nav{gap:22px}
+@media(max-width:850px){
+  .bob-grid{grid-template-columns:1fr}
+  .bob-grid section{padding:12px 16px}
+  .bob-frame{max-width:470px;margin:auto}
+  .bob-guide .bob-sprite{width:60px}
+  .bob-guide{min-height:68px}
+  #bob-title{font-size:1.16rem}
+}
+@media(prefers-reduced-motion:reduce){.bob-sprite{animation:none!important}}
+/* The ring is the model prediction. The companion always sits beside it. */
+.bob-pointer{
+  position:absolute;pointer-events:none;top:50%;right:130%;width:300%;transform:translateY(-46%);
+  --row:60%;animation:bob-frames .78s steps(5,end) 2 alternate;
+}
+[data-side=right]>.bob-pointer{left:130%;right:auto;transform:translateY(-46%) scaleX(-1)}
+#bob-target,#dot:has(.bob-pointer){transition:left .28s ease-out,top .28s ease-out}
+.bob-open .bob-sprite[data-pose=idle]{animation-iteration-count:2}
+@media(min-width:851px) and (max-height:790px){
+  .bob-grid section{padding:14px 18px}
+  .bob-guide .bob-sprite{width:63px}
+  .bob-guide{min-height:70px;margin-bottom:6px}
+}
+/* Only one Bob on the stage. Keep the caption aligned as he moves. */
+.bob-grid:has(#bob-target:not([hidden])) .bob-guide .bob-sprite{visibility:hidden}
+.bob-grid:has(#bob-target:not([hidden])) .bob-guide{position:relative}
+.bob-grid:has(#bob-target:not([hidden])) .bob-guide::before{
+  content:"";position:absolute;left:8px;width:40px;height:40px;border-radius:50%;
+  border:1px solid var(--line);background:center / 20px 20px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='%23294f83' fill='none' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M4 3l6 17 2-7 7-2Z'/%3E%3Cpath d='m13 13 7 7'/%3E%3C/svg%3E");
+}
+.bob-frame:active .bob-pointer,#window:active .bob-pointer{opacity:0}
+#bob-alternatives:not(:empty){display:grid;gap:7px;margin-top:12px}
+#bob-alternatives button{white-space:normal;text-align:left;font-size:.92rem}
+
+#bob-desk[data-edit=true] .bob-grid{display:block}
+#bob-desk[data-edit=true] .bob-grid>.bob-stage{display:none}
+#bob-desk #bob-form>.primary{width:100%;margin-top:5px}
+#bob-desk[data-edit=false] #bob-form{display:none}
+
+#bob-desk nav{flex-wrap:wrap}
+#bob-desk .bob-controls:has(#bob-alternatives:not(:empty)) #bob-form>.primary{display:none}
+
+/* Only the recorded experiments use this layout. Live coordinates retain
+   the original Easy!Appointments viewport and target overlay. */
+#bob-desk[data-view=replay] .bob-grid {
+  border:1px solid #87adb2;
+  box-shadow:0 4px 0 #34646e22;
+  grid-template-columns:minmax(0,1.9fr) minmax(340px,1fr);
+}
+#bob-case {
+  grid-column:1/-1;
+  display:flex;
+  border-bottom:1px solid var(--line);
+}
+#bob-desk #bob-case button {
+  flex:1;border:0;border-radius:0;color:var(--muted);
+  font-size:1rem;line-height:1.2;min-height:60px;
+}
+#bob-case span {font-variant-numeric:tabular-nums;font-size:.8rem;margin-right:8px}
+#bob-desk #bob-case button[aria-pressed=true] {
+  background:var(--accent);color:white;box-shadow:inset 0 -4px #ffbf63;
+}
+#bob-desk #bob-case button:focus-visible {outline-offset:-6px;outline-color:#eb8c16}
+#bob-desk[data-view=replay] .bob-stage {align-self:center;background:var(--paper)}
+[data-view=replay] .bob-frame {aspect-ratio:1.23;background:#f4f7fc;border-radius:10px}
+[data-run=cards] .bob-frame {background:#e6f4ee}
+[data-run=time] .bob-frame {background:white}
+#bob-desk[data-run] #bob-shot {
+  width:136%;left:-18%;top:0;
+}
+#bob-desk[data-run=column] #bob-shot {width:156%;left:-28%;top:-1%}
+#bob-desk[data-run=column][data-form-frame=true] #bob-shot {width:119%;left:-9.5%}
+#bob-desk[data-run=cards] #bob-shot {width:129%;left:-14.5%}
+#bob-desk[data-run=time] #bob-shot {width:130%;left:-15%;top:-7%}
+#bob-expand:not([hidden]) {
+  display:grid;place-items:center;flex:0 0 40px;height:40px;
+  border:1px solid var(--line);border-radius:6px;background:white;color:var(--accent);
+}
+#bob-expand:hover {background:var(--paper)}
+@media(max-width:360px) {
+  #bob-desk .bob-transport button:not(#bob-play) {min-width:32px;padding:4px}
+  #bob-expand:not([hidden]) {flex-basis:32px}
+}
+#bob-desk .bob-transport {gap:8px}
+#bob-desk .bob-transport button {min-width:42px;min-height:42px;font-size:1.4rem;line-height:1}
+#bob-desk #bob-play {background:#ffbf63;color:var(--ink);border:1.5px solid var(--ink);border-radius:11px;font-size:.96rem;font-weight:600;min-width:84px;box-shadow:0 2px var(--ink)}
+#bob-desk #bob-play:hover {background:#ffd293}
+#bob-desk[data-view=replay] .bob-controls {display:flex;flex-direction:column;justify-content:center;gap:17px}
+[data-view=replay] #bob-title {font-size:clamp(25px,2.4vw,36px);margin:0}
+[data-view=replay] #bob-brief {order:-1;margin:0;font-size:1.15rem;line-height:1.42}
+[data-view=replay] #bob-title {order:-2}
+[data-view=replay] .bob-guide {border-block:1px solid var(--line);margin:0;padding:12px 0;min-height:116px}
+[data-view=replay] .bob-guide .bob-sprite {width:68px}
+[data-view=replay] #bob-caption {font-size:1.04rem;line-height:1.32;margin-top:3px}
+[data-view=replay] #bob-note,[data-view=replay] #bob-outcome {margin:0}
+[data-view=replay] #bob-note {font-size:.97rem}
+#bob-desk[data-view=replay] #bob-links {gap:12px 20px;margin-top:0;font-size:.96rem}
+#bob-links a:first-child {font-weight:600}
+[data-view=replay] #bob-outcome {background:#e0f5eb;border-color:#207356}
+[data-run=time] #bob-outcome {background:#fff1df;border-color:#b45220}
+@media(min-width:851px) {
+  #bob-desk[data-view=replay] .bob-grid {max-width:clamp(960px,134vh,1140px)}
+  #bob-desk[data-view=replay] .bob-stage {align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+}
+@media(max-width:850px) {
+  #bob-desk[data-view=replay] .bob-grid {
+    display:grid;max-width:580px;grid-template-columns:100%;margin-top:0;
+    grid-template-areas:"cases" "brief" "guide" "stage" "outcome" "note" "links";
+  }
+  #bob-case {grid-area:cases}
+  #bob-desk #bob-case button {font-size:.89rem;padding:8px 4px;min-height:54px}
+  #bob-case span {display:none}
+  #bob-desk[data-view=replay] .bob-controls {display:contents}
+  [data-view=replay] #bob-title {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  [data-view=replay] #bob-brief {grid-area:brief;margin:14px 16px 0;font-size:1rem}
+  [data-view=replay] .bob-guide {grid-area:guide;min-height:84px;border:0;padding:4px 12px}
+  [data-view=replay] .bob-guide .bob-sprite {width:46px}
+  [data-view=replay] #bob-caption {font-size:.96rem}
+  #bob-desk[data-view=replay] .bob-stage {grid-area:stage;padding:8px 10px 14px}
+  [data-view=replay] .bob-frame {width:100%;max-width:none}
+  [data-view=replay] #bob-outcome {grid-area:outcome;margin:12px 15px 0}
+  [data-view=replay] #bob-note {grid-area:note;margin:12px 16px 0;font-size:.9rem}
+  #bob-desk[data-view=replay] #bob-links {grid-area:links;margin:10px 16px 14px}
+  #bob-desk .bob-transport {gap:5px;margin-top:10px}
+  #bob-desk #bob-play {min-width:68px;padding:5px}
+  #bob-count {min-width:3.3em;font-size:.82rem}
+  #bob-seek {width:100%;margin:0}
+}
+#bob-desk[data-view=live][data-calendar=true] .bob-grid{max-width:1140px}
+#bob-desk[data-calendar=true] .bob-controls{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px}
+#bob-desk[data-calendar=true] #bob-title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#bob-desk[data-calendar=true] .bob-guide{margin:0;min-height:0}
+#bob-desk[data-calendar=true] .bob-guide .bob-sprite{width:50px}
+#bob-desk[data-calendar=true] .bob-guide p{font-size:1rem}
+#bob-desk[data-calendar=true] #bob-source::before{content:"Condorchito · ";font-weight:600}
+#bob-desk[data-calendar=true] :is(#bob-calendar,#bob-note,#bob-progress,#bob-alternatives){grid-column:1/-1;min-width:0}
+#bob-desk[data-calendar=true] #bob-switch{grid-area:1/2}
+#bob-desk[data-calendar=true] #bob-alternatives:not(:empty){grid-row:2;display:flex;flex-wrap:wrap}
+#bob-desk[data-calendar=true] #bob-progress{display:none}
+#bob-desk[data-calendar=true] #bob-note{margin:0}
+#bob-desk[data-calendar=false] #bob-switch{margin-bottom:12px}
+#bob-desk .bob-grid #bob-review{background:#ffbf65;border-color:var(--ink);font-weight:600}
+@media(max-width:700px){
+ #bob-desk[data-calendar=true] .bob-controls{display:block;padding:10px}
+ #bob-desk[data-calendar=true] .bob-guide p{font-size:.93rem}
+ #bob-desk[data-calendar=true] #bob-switch{margin:4px 0 8px;min-height:34px;font-size:.88rem}
+ #bob-desk[data-calendar=true] #bob-note{margin-top:8px}
+}

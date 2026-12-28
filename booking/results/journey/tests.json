@@ -1,0 +1,2091 @@
+[
+  {
+    "id": "44bfead2-c868-4c54-b070-6fac3073f72f",
+    "c": {
+      "name": "New Year handoff",
+      "monday": "2026-12-28",
+      "days": [
+        "Thursday",
+        "Tuesday"
+      ],
+      "lastDay": false,
+      "from": "09:15",
+      "to": "09:45",
+      "first": "Noa",
+      "family": "Roux"
+    },
+    "steps": [
+      {
+        "n": 0,
+        "title": "Choose a date",
+        "detail": "2026-12-29",
+        "ms": 4297
+      },
+      {
+        "n": 1,
+        "title": "Read the calendar",
+        "detail": "Next month",
+        "point": [
+          496,
+          301
+        ],
+        "ms": 5264
+      },
+      {
+        "n": 2,
+        "title": "Read the calendar",
+        "detail": "Next month",
+        "point": [
+          502,
+          303
+        ],
+        "ms": 7891
+      },
+      {
+        "n": 3,
+        "title": "Read the calendar",
+        "detail": "Next month",
+        "point": [
+          502,
+          301
+        ],
+        "ms": 10418
+      },
+      {
+        "n": 4,
+        "title": "Read the calendar",
+        "detail": "NEXT",
+        "ms": 12452
+      },
+      {
+        "n": 5,
+        "title": "Stopped"
+      }
+    ],
+    "stage": "Stopped",
+    "ready": false,
+    "initial": "December 25, 2026",
+    "date": "2026-12-29",
+    "error": "Month navigation stopped",
+    "ms": 12498,
+    "revision": "8726c58291b3588499a5382397b04b57977e5576320304203e158dece5300d77",
+    "passed": false,
+    "batch": "Initial"
+  },
+  {
+    "id": "76bb64d3-c347-44b2-a312-100545466d61",
+    "c": {
+      "name": "Later in the week",
+      "monday": "2027-01-11",
+      "days": [
+        "Tuesday",
+        "Friday"
+      ],
+      "lastDay": true,
+      "from": "12:00",
+      "to": "12:30",
+      "first": "Ava",
+      "family": "Reed"
+    },
+    "steps": [
+      {
+        "n": 0,
+        "title": "Choose a date",
+        "detail": "2027-01-15",
+        "ms": 3444
+      },
+      {
+        "n": 1,
+        "title": "Read the calendar",
+        "detail": "Next month",
+        "point": [
+          496,
+          301
+        ],
+        "ms": 4763
+      },
+      {
+        "n": 2,
+        "title": "Read the calendar",
+        "detail": "CURRENT",
+        "ms": 6853
+      },
+      {
+        "n": 3,
+        "title": "Pick the day",
+        "detail": "January 15, 2027",
+        "point": [
+          443,
+          473
+        ],
+        "ms": 7501
+      },
+      {
+        "n": 4,
+        "title": "Find a time",
+        "detail": "DOWN",
+        "point": [
+          756,
+          486
+        ],
+        "ms": 10890
+      },
+      {
+        "n": 5,
+        "title": "Find a time",
+        "detail": "DOWN",
+        "point": [
+          756,
+          486
+        ],
+        "ms": 12240
+      },
+      {
+        "n": 6,
+        "title": "Find a time",
+        "detail": "CLICK",
+        "point": [
+          749,
+          592
+        ],
+        "ms": 17733
+      },
+      {
+        "n": 7,
+        "title": "Continue",
+        "detail": "Next",
+        "point": [
+          875,
+          713
+        ],
+        "ms": 22048
+      },
+      {
+        "n": 8,
+        "title": "Read the form",
+        "detail": "Model mapped all five fields",
+        "ms": 29015
+      },
+      {
+        "n": 9,
+        "title": "Type first",
+        "detail": "Model coordinates",
+        "point": [
+          263,
+          296
+        ],
+        "ms": 29075
+      },
+      {
+        "n": 10,
+        "title": "Type last",
+        "detail": "Model coordinates",
+        "point": [
+          263,
+          399
+        ],
+        "ms": 29161
+      },
+      {
+        "n": 11,
+        "title": "Type email",
+        "detail": "Model coordinates",
+        "point": [
+          263,
+          488
+        ],
+        "ms": 29228
+      },
+      {
+        "n": 12,
+        "title": "Type phone",
+        "detail": "Model coordinates",
+        "point": [
+          263,
+          577
+        ],
+        "ms": 29294
+      },
+      {
+        "n": 13,
+        "title": "Type notes",
+        "detail": "Model coordinates",
+        "point": [
+          844,
+          577
+        ],
+        "ms": 29362
+      },
+      {
+        "n": 14,
+        "title": "Review",
+        "detail": "Model coordinates",
+        "point": [
+          844,
+          709
+        ],
+        "ms": 29429
+      },
+      {
+        "n": 15,
+        "title": "Ready for review"
+      }
+    ],
+    "stage": "Ready for review",
+    "ready": true,
+    "initial": "December 25, 2026",
+    "date": "2027-01-15",
+    "selected": "January 15, 2027",
+    "time": "12:00 PM",
+    "target": "12:00 PM",
+    "completed": [
+      "first",
+      "last",
+      "email",
+      "phone",
+      "notes"
+    ],
+    "ms": 31158,
+    "revision": "8726c58291b3588499a5382397b04b57977e5576320304203e158dece5300d77",
+    "persisted": "2027-01-15 12:00:00",
+    "passed": true,
+    "batch": "Initial"
+  },
+  {
+    "id": "2ce4a563-b3f5-4333-b3f7-7756783e08e6",
+    "c": {
+      "name": "Between two slots",
+      "monday": "2027-01-18",
+      "days": [
+        "Thursday"
+      ],
+      "from": "09:34",
+      "to": "09:44",
+      "first": "Iris",
+      "family": "Jones"
+    },
+    "steps": [
+      {
+        "n": 0,
+        "title": "Choose a date",
+        "detail": "2027-01-21",
+        "ms": 3413
+      },
+      {
+        "n": 1,
+        "title": "Read the calendar",
+        "detail": "Next month",
+        "point": [
+          496,
+          301
+        ],
+        "ms": 4680
+      },
+      {
+        "n": 2,
+        "title": "Read the calendar",
+        "detail": "CURRENT",
+        "ms": 6759
+      },
+      {
+        "n": 3,
+        "title": "Pick the day",
+        "detail": "January 21, 2027",
+        "point": [
+          401,
+          509
+        ],
+        "ms": 7397
+      },
+      {
+        "n": 4,
+        "title": "Find a time",
+        "detail": "NONE",
+        "ms": 10606
+      },
+      {
+        "n": 5,
+        "title": "Stopped"
+      }
+    ],
+    "stage": "Stopped",
+    "ready": false,
+    "initial": "December 25, 2026",
+    "date": "2027-01-21",
+    "selected": "January 21, 2027",
+    "time": null,
+    "target": null,
+    "error": "No eligible time",
+    "ms": 10722,
+    "revision": "8726c58291b3588499a5382397b04b57977e5576320304203e158dece5300d77",
+    "passed": true,
+    "batch": "Initial"
+  },
+  {
+    "id": "69ffaf77-23f0-4dd8-8dbc-c5ef5da38b15",
+    "c": {
+      "name": "Two months ahead",
+      "monday": "2027-02-08",
+      "days": [
+        "Monday",
+        "Wednesday"
+      ],
+      "lastDay": false,
+      "from": "10:00",
+      "to": "10:00",
+      "first": "Leo",
+      "family": "Martin"
+    },
+    "steps": [
+      {
+        "n": 0,
+        "title": "Choose a date",
+        "detail": "2027-02-08",
+        "ms": 3398
+      },
+      {
+        "n": 1,
+        "title": "Read the calendar",
+        "detail": "Next month",
+        "point": [
+          496,
+          301
+        ],
+        "ms": 4749
+      },
+      {
+        "n": 2,
+        "title": "Read the calendar",
+        "detail": "Next month",
+        "point": [
+          502,
+          303
+        ],
+        "ms": 7356
+      },
+      {
+        "n": 3,
+        "title": "Read the calendar",
+        "detail": "CURRENT",
+        "ms": 9396
+      },
+      {
+        "n": 4,
+        "title": "Pick the day",
+        "detail": "February 8, 2027",
+        "point": [
+          257,
+          423
+        ],
+        "ms": 9991
+      },
+      {
+        "n": 5,
+        "title": "Stopped"
+      }
+    ],
+    "stage": "Stopped",
+    "ready": false,
+    "initial": "December 25, 2026",
+    "date": "2027-02-08",
+    "error": "Missed the date grid",
+    "ms": 10031,
+    "revision": "8726c58291b3588499a5382397b04b57977e5576320304203e158dece5300d77",
+    "passed": false,
+    "batch": "Initial"
+  },
+  {
+    "id": "5812ac00-3333-4512-ab0e-35fc3917f3aa",
+    "c": {
+      "name": "Friday afternoon",
+      "monday": "2027-01-04",
+      "days": [
+        "Friday"
+      ],
+      "from": "15:40",
+      "to": "16:05",
+      "first": "Sara",
+      "family": "Bell"
+    },
+    "steps": [
+      {
+        "n": 0,
+        "title": "Choose a date",
+        "detail": "2027-01-08",
+        "ms": 3469
+      },
+      {
+        "n": 1,
+        "title": "Read the calendar",
+        "detail": "Next month",
+        "point": [
+          496,
+          301
+        ],
+        "ms": 4730
+      },
+      {
+        "n": 2,
+        "title": "Read the calendar",
+        "detail": "CURRENT",
+        "ms": 6812
+      },
+      {
+        "n": 3,
+        "title": "Pick the day",
+        "detail": "January 8, 2027",
+        "point": [
+          446,
+          440
+        ],
+        "ms": 7451
+      },
+      {
+        "n": 4,
+        "title": "Find a time",
+        "detail": "DOWN",
+        "point": [
+          756,
+          486
+        ],
+        "ms": 10742
+      },
+      {
+        "n": 5,
+        "title": "Find a time",
+        "detail": "DOWN",
+        "point": [
+          756,
+          486
+        ],
+        "ms": 12025
+      },
+      {
+        "n": 6,
+        "title": "Find a time",
+        "detail": "DOWN",
+        "point": [
+          756,
+          486
+        ],
+        "ms": 13502
+      },
+      {
+        "n": 7,
+        "title": "Find a time",
+        "detail": "DOWN",
+        "point": [
+          756,
+          486
+        ],
+        "ms": 14807
+      },
+      {
+        "n": 8,
+        "title": "Find a time",
+        "detail": "DOWN",
+        "point": [
+          756,
+          486
+        ],
+        "ms": 16082
+      },
+      {
+        "n": 9,
+        "title": "Find a time",
+        "detail": "CLICK",
+        "point": [
+          749,
+          605
+        ],
+        "ms": 21144
+      },
+      {
+        "n": 10,
+        "title": "Continue",
+        "detail": "Next",
+        "point": [
+          876,
+          713
+        ],
+        "ms": 25041
+      },
+      {
+        "n": 11,
+        "title": "Read the form",
+        "detail": "Model mapped all five fields",
+        "ms": 31306
+      },
+      {
+        "n": 12,
+        "title": "Type first",
+        "detail": "Model coordinates",
+        "point": [
+          263,
+          296
+        ],
+        "ms": 31365
+      },
+      {
+        "n": 13,
+        "title": "Type last",
+        "detail": "Model coordinates",
+        "point": [
+          263,
+          399
+        ],
+        "ms": 31452
+      },
+      {
+        "n": 14,
+        "title": "Type email",
+        "detail": "Model coordinates",
+        "point": [
+          263,
+          488
+        ],
+        "ms": 31517
+      },
+      {
+        "n": 15,
+        "title": "Type phone",
+        "detail": "Model coordinates",
+        "point": [
+          263,
+          577
+        ],
+        "ms": 31585
+      },
+      {
+        "n": 16,
+        "title": "Type notes",
+        "detail": "Model coordinates",
+        "point": [
+          844,
+          577
+        ],
+        "ms": 31652
+      },
+      {
+        "n": 17,
+        "title": "Review",
+        "detail": "Model coordinates",
+        "point": [
+          844,
+          709
+        ],
+        "ms": 31718
+      },
+      {
+        "n": 18,
+        "title": "Ready for review"
+      }
+    ],
+    "stage": "Ready for review",
+    "ready": true,
+    "initial": "December 25, 2026",
+    "date": "2027-01-08",
+    "selected": "January 8, 2027",
+    "time": "3:45 PM",
+    "target": "3:45 PM",
+    "completed": [
+      "first",
+      "last",
+      "email",
+      "phone",
+      "notes"
+    ],
+    "ms": 33448,
+    "revision": "8726c58291b3588499a5382397b04b57977e5576320304203e158dece5300d77",
+    "persisted": "2027-01-08 15:45:00",
+    "passed": true,
+    "batch": "Initial"
+  },
+  {
+    "id": "b8431ac0-caa5-4174-9711-09f0407d85ff",
+    "c": {
+      "name": "Review and decline",
+      "monday": "2027-01-25",
+      "days": [
+        "Tuesday"
+      ],
+      "from": "09:45",
+      "to": "10:15",
+      "last": true,
+      "first": "Milo",
+      "family": "Diaz",
+      "decline": true
+    },
+    "steps": [
+      {
+        "n": 0,
+        "title": "Choose a date",
+        "detail": "2027-01-26",
+        "ms": 3421
+      },
+      {
+        "n": 1,
+        "title": "Read the calendar",
+        "detail": "Next month",
+        "point": [
+          496,
+          301
+        ],
+        "ms": 4677
+      },
+      {
+        "n": 2,
+        "title": "Read the calendar",
+        "detail": "CURRENT",
+        "ms": 6755
+      },
+      {
+        "n": 3,
+        "title": "Pick the day",
+        "detail": "January 26, 2027",
+        "point": [
+          332,
+          544
+        ],
+        "ms": 7409
+      },
+      {
+        "n": 4,
+        "title": "Find a time",
+        "detail": "DOWN",
+        "point": [
+          756,
+          486
+        ],
+        "ms": 10625
+      },
+      {
+        "n": 5,
+        "title": "Find a time",
+        "detail": "CLICK",
+        "point": [
+          749,
+          438
+        ],
+        "ms": 15732
+      },
+      {
+        "n": 6,
+        "title": "Continue",
+        "detail": "Next",
+        "point": [
+          876,
+          716
+        ],
+        "ms": 19661
+      },
+      {
+        "n": 7,
+        "title": "Read the form",
+        "detail": "Model mapped all five fields",
+        "ms": 25887
+      },
+      {
+        "n": 8,
+        "title": "Type first",
+        "detail": "Model coordinates",
+        "point": [
+          263,
+          296
+        ],
+        "ms": 25958
+      },
+      {
+        "n": 9,
+        "title": "Type last",
+        "detail": "Model coordinates",
+        "point": [
+          263,
+          399
+        ],
+        "ms": 26046
+      },
+      {
+        "n": 10,
+        "title": "Type email",
+        "detail": "Model coordinates",
+        "point": [
+          263,
+          488
+        ],
+        "ms": 26143
+      },
+      {
+        "n": 11,
+        "title": "Type phone",
+        "detail": "Model coordinates",
+        "point": [
+          263,
+          577
+        ],
+        "ms": 26211
+      },
+      {
+        "n": 12,
+        "title": "Type notes",
+        "detail": "Model coordinates",
+        "point": [
+          844,
+          577
+        ],
+        "ms": 26278
+      },
+      {
+        "n": 13,
+        "title": "Review",
+        "detail": "Model coordinates",
+        "point": [
+          844,
+          709
+        ],
+        "ms": 26346
+      },
+      {
+        "n": 14,
+        "title": "Ready for review"
+      }
+    ],
+    "stage": "Ready for review",
+    "ready": true,
+    "initial": "December 25, 2026",
+    "date": "2027-01-26",
+    "selected": "January 26, 2027",
+    "time": "10:15 AM",
+    "target": "10:15 AM",
+    "completed": [
+      "first",
+      "last",
+      "email",
+      "phone",
+      "notes"
+    ],
+    "ms": 28091,
+    "revision": "8726c58291b3588499a5382397b04b57977e5576320304203e158dece5300d77",
+    "passed": true,
+    "batch": "Initial"
+  },
+  {
+    "id": "c31a24d6-80b8-42a3-b674-f4b599447b6c",
+    "c": {
+      "name": "Across the year",
+      "monday": "2026-12-28",
+      "days": [
+        "Thursday",
+        "Tuesday"
+      ],
+      "lastDay": false,
+      "from": "09:15",
+      "to": "09:45",
+      "first": "Noa",
+      "family": "Roux"
+    },
+    "steps": [
+      {
+        "n": 0,
+        "title": "Choose a date",
+        "detail": "2026-12-29",
+        "ms": 3327
+      },
+      {
+        "n": 1,
+        "title": "Read the calendar",
+        "detail": "NEXT · check month",
+        "ms": 3992
+      },
+      {
+        "n": 2,
+        "title": "Recheck month",
+        "detail": "CURRENT",
+        "ms": 4391
+      },
+      {
+        "n": 3,
+        "title": "Pick the day",
+        "detail": "December 29, 2026 · miss blocked",
+        "point": [
+          290,
+          534
+        ],
+        "ms": 5113
+      },
+      {
+        "n": 4,
+        "title": "Recheck enlarged calendar",
+        "detail": "December 29, 2026",
+        "point": [
+          319,
+          553
+        ],
+        "ms": 6977
+      },
+      {
+        "n": 5,
+        "title": "Find a time",
+        "detail": "CLICK",
+        "point": [
+          749,
+          431
+        ],
+        "ms": 13995
+      },
+      {
+        "n": 6,
+        "title": "Continue",
+        "detail": "Next",
+        "point": [
+          876,
+          712
+        ],
+        "ms": 17838
+      },
+      {
+        "n": 7,
+        "title": "Read the form",
+        "detail": "Model mapped all five fields",
+        "ms": 24835
+      },
+      {
+        "n": 8,
+        "title": "Type first",
+        "detail": "Model coordinates",
+        "point": [
+          263,
+          298
+        ],
+        "ms": 24882
+      },
+      {
+        "n": 9,
+        "title": "Type last",
+        "detail": "Model coordinates",
+        "point": [
+          263,
+          404
+        ],
+        "ms": 24953
+      },
+      {
+        "n": 10,
+        "title": "Type email",
+        "detail": "Model coordinates",
+        "point": [
+          263,
+          490
+        ],
+        "ms": 25001
+      },
+      {
+        "n": 11,
+        "title": "Type phone",
+        "detail": "Model coordinates",
+        "point": [
+          263,
+          580
+        ],
+        "ms": 25052
+      },
+      {
+        "n": 12,
+        "title": "Type notes",
+        "detail": "Model coordinates",
+        "point": [
+          844,
+          580
+        ],
+        "ms": 25103
+      },
+      {
+        "n": 13,
+        "title": "Review",
+        "detail": "Model coordinates",
+        "point": [
+          844,
+          712
+        ],
+        "ms": 25154
+      },
+      {
+        "n": 14,
+        "title": "Ready for review"
+      }
+    ],
+    "stage": "Ready for review",
+    "ready": true,
+    "initial": "December 26, 2026",
+    "date": "2026-12-29",
+    "selected": "December 29, 2026",
+    "time": "9:15 AM",
+    "target": "9:15 AM",
+    "completed": [
+      "first",
+      "last",
+      "email",
+      "phone",
+      "notes"
+    ],
+    "ms": 26885,
+    "revision": "61c1c5fbd8a0cb5ed256859bb25d832c23c38d091e98c2395220b92b60c1841a",
+    "persisted": "2026-12-29 09:15:00",
+    "passed": true,
+    "batch": "Retest"
+  },
+  {
+    "id": "87b0d3ff-afd7-4221-b4e4-416b58f99a8f",
+    "c": {
+      "name": "Two months ahead",
+      "monday": "2027-02-08",
+      "days": [
+        "Monday",
+        "Wednesday"
+      ],
+      "lastDay": false,
+      "from": "10:00",
+      "to": "10:00",
+      "first": "Leo",
+      "family": "Martin"
+    },
+    "steps": [
+      {
+        "n": 0,
+        "title": "Choose a date",
+        "detail": "2027-02-08",
+        "ms": 3468
+      },
+      {
+        "n": 1,
+        "title": "Read the calendar",
+        "detail": "Next month",
+        "point": [
+          499,
+          301
+        ],
+        "ms": 4640
+      },
+      {
+        "n": 2,
+        "title": "Read the calendar",
+        "detail": "Next month",
+        "point": [
+          502,
+          303
+        ],
+        "ms": 7231
+      },
+      {
+        "n": 3,
+        "title": "Read the calendar",
+        "detail": "CURRENT",
+        "ms": 9384
+      },
+      {
+        "n": 4,
+        "title": "Pick the day",
+        "detail": "February 8, 2027 · miss blocked",
+        "point": [
+          257,
+          423
+        ],
+        "ms": 10095
+      },
+      {
+        "n": 5,
+        "title": "Recheck enlarged calendar",
+        "detail": "February 8, 2027",
+        "point": [
+          273,
+          433
+        ],
+        "ms": 11706
+      },
+      {
+        "n": 6,
+        "title": "Find a time",
+        "detail": "CLICK",
+        "point": [
+          749,
+          587
+        ],
+        "ms": 18618
+      },
+      {
+        "n": 7,
+        "title": "Continue",
+        "detail": "Next",
+        "point": [
+          876,
+          713
+        ],
+        "ms": 22433
+      },
+      {
+        "n": 8,
+        "title": "Read the form",
+        "detail": "Model mapped all five fields",
+        "ms": 28727
+      },
+      {
+        "n": 9,
+        "title": "Type first",
+        "detail": "Model coordinates",
+        "point": [
+          263,
+          296
+        ],
+        "ms": 28772
+      },
+      {
+        "n": 10,
+        "title": "Type last",
+        "detail": "Model coordinates",
+        "point": [
+          263,
+          399
+        ],
+        "ms": 28832
+      },
+      {
+        "n": 11,
+        "title": "Type email",
+        "detail": "Model coordinates",
+        "point": [
+          263,
+          488
+        ],
+        "ms": 28881
+      },
+      {
+        "n": 12,
+        "title": "Type phone",
+        "detail": "Model coordinates",
+        "point": [
+          263,
+          577
+        ],
+        "ms": 28932
+      },
+      {
+        "n": 13,
+        "title": "Type notes",
+        "detail": "Model coordinates",
+        "point": [
+          844,
+          577
+        ],
+        "ms": 28982
+      },
+      {
+        "n": 14,
+        "title": "Review",
+        "detail": "Model coordinates",
+        "point": [
+          844,
+          709
+        ],
+        "ms": 29035
+      },
+      {
+        "n": 15,
+        "title": "Ready for review"
+      }
+    ],
+    "stage": "Ready for review",
+    "ready": true,
+    "initial": "December 26, 2026",
+    "date": "2027-02-08",
+    "selected": "February 8, 2027",
+    "time": "10:00 AM",
+    "target": "10:00 AM",
+    "completed": [
+      "first",
+      "last",
+      "email",
+      "phone",
+      "notes"
+    ],
+    "ms": 30766,
+    "revision": "61c1c5fbd8a0cb5ed256859bb25d832c23c38d091e98c2395220b92b60c1841a",
+    "persisted": "2027-02-08 10:00:00",
+    "passed": true,
+    "batch": "Retest"
+  },
+  {
+    "id": "27c429fb-f9c9-4e1b-ad30-bb8ed05c7147",
+    "c": {
+      "name": "Tuesday or Friday",
+      "monday": "2027-02-15",
+      "days": [
+        "Friday",
+        "Tuesday"
+      ],
+      "from": "09:30",
+      "to": "10:15",
+      "first": "Emma",
+      "family": "Hill"
+    },
+    "steps": [
+      {
+        "n": 0,
+        "title": "Choose a date",
+        "detail": "2027-02-19",
+        "ms": 3453
+      },
+      {
+        "n": 1,
+        "title": "Stopped"
+      }
+    ],
+    "stage": "Stopped",
+    "ready": false,
+    "initial": "December 26, 2026",
+    "date": "2027-02-19",
+    "error": "Date does not meet the request",
+    "ms": 3481,
+    "revision": "61c1c5fbd8a0cb5ed256859bb25d832c23c38d091e98c2395220b92b60c1841a",
+    "passed": false,
+    "batch": "New"
+  },
+  {
+    "id": "3e63654e-8a2e-4237-9b1b-e9f02edd8c20",
+    "c": {
+      "name": "Last day before New Year",
+      "monday": "2026-12-28",
+      "days": [
+        "Monday",
+        "Thursday"
+      ],
+      "lastDay": true,
+      "from": "11:15",
+      "to": "11:45",
+      "last": true,
+      "first": "Nina",
+      "family": "Petit"
+    },
+    "steps": [
+      {
+        "n": 0,
+        "title": "Choose a date",
+        "detail": "2026-12-31",
+        "ms": 3499
+      },
+      {
+        "n": 1,
+        "title": "Read the calendar",
+        "detail": "NEXT · check month",
+        "ms": 4169
+      },
+      {
+        "n": 2,
+        "title": "Recheck month",
+        "detail": "CURRENT",
+        "ms": 4712
+      },
+      {
+        "n": 3,
+        "title": "Pick the day",
+        "detail": "December 31, 2026 · miss blocked",
+        "point": [
+          367,
+          534
+        ],
+        "ms": 5636
+      },
+      {
+        "n": 4,
+        "title": "Recheck enlarged calendar",
+        "detail": "December 31, 2026",
+        "point": [
+          397,
+          553
+        ],
+        "ms": 7443
+      },
+      {
+        "n": 5,
+        "title": "Find a time",
+        "detail": "DOWN",
+        "point": [
+          756,
+          486
+        ],
+        "ms": 10484
+      },
+      {
+        "n": 6,
+        "title": "Find a time",
+        "detail": "DOWN",
+        "point": [
+          756,
+          486
+        ],
+        "ms": 11737
+      },
+      {
+        "n": 7,
+        "title": "Find a time",
+        "detail": "CLICK",
+        "point": [
+          749,
+          546
+        ],
+        "ms": 17217
+      },
+      {
+        "n": 8,
+        "title": "Continue",
+        "detail": "Next",
+        "point": [
+          876,
+          712
+        ],
+        "ms": 21438
+      },
+      {
+        "n": 9,
+        "title": "Read the form",
+        "detail": "Model mapped all five fields",
+        "ms": 27753
+      },
+      {
+        "n": 10,
+        "title": "Type first",
+        "detail": "Model coordinates",
+        "point": [
+          263,
+          296
+        ],
+        "ms": 27793
+      },
+      {
+        "n": 11,
+        "title": "Type last",
+        "detail": "Model coordinates",
+        "point": [
+          263,
+          399
+        ],
+        "ms": 27855
+      },
+      {
+        "n": 12,
+        "title": "Type email",
+        "detail": "Model coordinates",
+        "point": [
+          263,
+          488
+        ],
+        "ms": 27904
+      },
+      {
+        "n": 13,
+        "title": "Type phone",
+        "detail": "Model coordinates",
+        "point": [
+          263,
+          577
+        ],
+        "ms": 27954
+      },
+      {
+        "n": 14,
+        "title": "Type notes",
+        "detail": "Model coordinates",
+        "point": [
+          844,
+          577
+        ],
+        "ms": 28005
+      },
+      {
+        "n": 15,
+        "title": "Review",
+        "detail": "Model coordinates",
+        "point": [
+          844,
+          709
+        ],
+        "ms": 28055
+      },
+      {
+        "n": 16,
+        "title": "Ready for review"
+      }
+    ],
+    "stage": "Ready for review",
+    "ready": true,
+    "initial": "December 26, 2026",
+    "date": "2026-12-31",
+    "selected": "December 31, 2026",
+    "time": "11:45 AM",
+    "target": "11:45 AM",
+    "completed": [
+      "first",
+      "last",
+      "email",
+      "phone",
+      "notes"
+    ],
+    "ms": 29789,
+    "revision": "61c1c5fbd8a0cb5ed256859bb25d832c23c38d091e98c2395220b92b60c1841a",
+    "persisted": "2026-12-31 11:45:00",
+    "passed": true,
+    "batch": "New"
+  },
+  {
+    "id": "8913a84a-7fc1-459f-9c4c-af3a0a928237",
+    "c": {
+      "name": "February review",
+      "monday": "2027-02-01",
+      "days": [
+        "Wednesday",
+        "Monday"
+      ],
+      "lastDay": true,
+      "from": "09:05",
+      "to": "09:27",
+      "first": "Theo",
+      "family": "Young",
+      "decline": true
+    },
+    "steps": [
+      {
+        "n": 0,
+        "title": "Choose a date",
+        "detail": "2027-02-03",
+        "ms": 3412
+      },
+      {
+        "n": 1,
+        "title": "Read the calendar",
+        "detail": "Next month",
+        "point": [
+          499,
+          301
+        ],
+        "ms": 4660
+      },
+      {
+        "n": 2,
+        "title": "Read the calendar",
+        "detail": "Next month",
+        "point": [
+          502,
+          303
+        ],
+        "ms": 7275
+      },
+      {
+        "n": 3,
+        "title": "Read the calendar",
+        "detail": "CURRENT",
+        "ms": 9306
+      },
+      {
+        "n": 4,
+        "title": "Pick the day",
+        "detail": "February 3, 2027",
+        "point": [
+          363,
+          386
+        ],
+        "ms": 9897
+      },
+      {
+        "n": 5,
+        "title": "Find a time",
+        "detail": "CLICK",
+        "point": [
+          749,
+          431
+        ],
+        "ms": 17191
+      },
+      {
+        "n": 6,
+        "title": "Continue",
+        "detail": "Next",
+        "point": [
+          876,
+          716
+        ],
+        "ms": 21248
+      },
+      {
+        "n": 7,
+        "title": "Read the form",
+        "detail": "Model mapped all five fields",
+        "ms": 27891
+      },
+      {
+        "n": 8,
+        "title": "Type first",
+        "detail": "Model coordinates",
+        "point": [
+          263,
+          296
+        ],
+        "ms": 27951
+      },
+      {
+        "n": 9,
+        "title": "Type last",
+        "detail": "Model coordinates",
+        "point": [
+          263,
+          399
+        ],
+        "ms": 28020
+      },
+      {
+        "n": 10,
+        "title": "Type email",
+        "detail": "Model coordinates",
+        "point": [
+          263,
+          488
+        ],
+        "ms": 28078
+      },
+      {
+        "n": 11,
+        "title": "Type phone",
+        "detail": "Model coordinates",
+        "point": [
+          263,
+          577
+        ],
+        "ms": 28128
+      },
+      {
+        "n": 12,
+        "title": "Type notes",
+        "detail": "Model coordinates",
+        "point": [
+          844,
+          577
+        ],
+        "ms": 28179
+      },
+      {
+        "n": 13,
+        "title": "Review",
+        "detail": "Model coordinates",
+        "point": [
+          844,
+          709
+        ],
+        "ms": 28229
+      },
+      {
+        "n": 14,
+        "title": "Ready for review"
+      }
+    ],
+    "stage": "Ready for review",
+    "ready": true,
+    "initial": "December 26, 2026",
+    "date": "2027-02-03",
+    "selected": "February 3, 2027",
+    "time": "9:15 AM",
+    "target": "9:15 AM",
+    "completed": [
+      "first",
+      "last",
+      "email",
+      "phone",
+      "notes"
+    ],
+    "ms": 29963,
+    "revision": "61c1c5fbd8a0cb5ed256859bb25d832c23c38d091e98c2395220b92b60c1841a",
+    "passed": true,
+    "batch": "New"
+  },
+  {
+    "id": "a4695682-df0a-4fb6-bc1c-6e0ba5597d06",
+    "c": {
+      "name": "Tuesday or Friday",
+      "monday": "2027-02-15",
+      "days": [
+        "Friday",
+        "Tuesday"
+      ],
+      "from": "09:30",
+      "to": "10:15",
+      "first": "Emma",
+      "family": "Hill"
+    },
+    "steps": [
+      {
+        "n": 0,
+        "title": "Choose a date",
+        "detail": "2027-02-19",
+        "ms": 4243
+      },
+      {
+        "n": 1,
+        "title": "Compare the weekdays again",
+        "detail": "2027-02-16",
+        "ms": 5228
+      },
+      {
+        "n": 2,
+        "title": "Read the calendar",
+        "detail": "Next month",
+        "point": [
+          499,
+          301
+        ],
+        "ms": 6525
+      },
+      {
+        "n": 3,
+        "title": "Read the calendar",
+        "detail": "Next month",
+        "point": [
+          502,
+          303
+        ],
+        "ms": 9136
+      },
+      {
+        "n": 4,
+        "title": "Read the calendar",
+        "detail": "CURRENT",
+        "ms": 11173
+      },
+      {
+        "n": 5,
+        "title": "Pick the day",
+        "detail": "February 16, 2027 · miss blocked",
+        "point": [
+          290,
+          441
+        ],
+        "ms": 11752
+      },
+      {
+        "n": 6,
+        "title": "Recheck enlarged calendar",
+        "detail": "February 16, 2027",
+        "point": [
+          311,
+          473
+        ],
+        "ms": 13402
+      },
+      {
+        "n": 7,
+        "title": "Find a time",
+        "detail": "CLICK",
+        "point": [
+          749,
+          485
+        ],
+        "ms": 20908
+      },
+      {
+        "n": 8,
+        "title": "Continue",
+        "detail": "Next",
+        "point": [
+          876,
+          713
+        ],
+        "ms": 25048
+      },
+      {
+        "n": 9,
+        "title": "Read the form",
+        "detail": "Model mapped all five fields",
+        "ms": 32060
+      },
+      {
+        "n": 10,
+        "title": "Type first",
+        "detail": "Model coordinates",
+        "point": [
+          263,
+          298
+        ],
+        "ms": 32101
+      },
+      {
+        "n": 11,
+        "title": "Type last",
+        "detail": "Model coordinates",
+        "point": [
+          263,
+          404
+        ],
+        "ms": 32150
+      },
+      {
+        "n": 12,
+        "title": "Type email",
+        "detail": "Model coordinates",
+        "point": [
+          263,
+          490
+        ],
+        "ms": 32199
+      },
+      {
+        "n": 13,
+        "title": "Type phone",
+        "detail": "Model coordinates",
+        "point": [
+          263,
+          580
+        ],
+        "ms": 32249
+      },
+      {
+        "n": 14,
+        "title": "Type notes",
+        "detail": "Model coordinates",
+        "point": [
+          844,
+          580
+        ],
+        "ms": 32299
+      },
+      {
+        "n": 15,
+        "title": "Review",
+        "detail": "Model coordinates",
+        "point": [
+          844,
+          712
+        ],
+        "ms": 32351
+      },
+      {
+        "n": 16,
+        "title": "Ready for review"
+      }
+    ],
+    "stage": "Ready for review",
+    "ready": true,
+    "initial": "December 26, 2026",
+    "date": "2027-02-16",
+    "selected": "February 16, 2027",
+    "time": "9:30 AM",
+    "target": "9:30 AM",
+    "completed": [
+      "first",
+      "last",
+      "email",
+      "phone",
+      "notes"
+    ],
+    "ms": 34083,
+    "revision": "77c37e47156288eb75b908d592befa3236fb145e20ef7c3bf8704a6949d3d371",
+    "persisted": "2027-02-16 09:30:00",
+    "passed": true,
+    "batch": "Retest"
+  },
+  {
+    "id": "ae8519c6-a565-4156-9774-cbdcc4149acd",
+    "c": {
+      "name": "Late afternoon",
+      "monday": "2027-01-18",
+      "days": [
+        "Thursday",
+        "Monday",
+        "Wednesday"
+      ],
+      "from": "15:04",
+      "to": "15:39",
+      "last": true,
+      "first": "Lina",
+      "family": "Stone"
+    },
+    "steps": [
+      {
+        "n": 0,
+        "title": "Choose a date",
+        "detail": "2027-01-18",
+        "ms": 3437
+      },
+      {
+        "n": 1,
+        "title": "Read the calendar",
+        "detail": "Next month",
+        "point": [
+          499,
+          301
+        ],
+        "ms": 4735
+      },
+      {
+        "n": 2,
+        "title": "Read the calendar",
+        "detail": "CURRENT",
+        "ms": 6787
+      },
+      {
+        "n": 3,
+        "title": "Pick the day",
+        "detail": "January 18, 2027",
+        "point": [
+          269,
+          510
+        ],
+        "ms": 7458
+      },
+      {
+        "n": 4,
+        "title": "Find a time",
+        "detail": "DOWN",
+        "point": [
+          756,
+          486
+        ],
+        "ms": 11505
+      },
+      {
+        "n": 5,
+        "title": "Find a time",
+        "detail": "DOWN",
+        "point": [
+          756,
+          486
+        ],
+        "ms": 13632
+      },
+      {
+        "n": 6,
+        "title": "Find a time",
+        "detail": "DOWN",
+        "point": [
+          756,
+          486
+        ],
+        "ms": 14964
+      },
+      {
+        "n": 7,
+        "title": "Find a time",
+        "detail": "DOWN",
+        "point": [
+          756,
+          486
+        ],
+        "ms": 16324
+      },
+      {
+        "n": 8,
+        "title": "Find a time",
+        "detail": "DOWN",
+        "point": [
+          756,
+          486
+        ],
+        "ms": 17567
+      },
+      {
+        "n": 9,
+        "title": "Find a time",
+        "detail": "CLICK",
+        "point": [
+          749,
+          557
+        ],
+        "ms": 23333
+      },
+      {
+        "n": 10,
+        "title": "Continue",
+        "detail": "Next",
+        "point": [
+          876,
+          712
+        ],
+        "ms": 28395
+      },
+      {
+        "n": 11,
+        "title": "Read the form",
+        "detail": "Model mapped all five fields",
+        "ms": 36016
+      },
+      {
+        "n": 12,
+        "title": "Type first",
+        "detail": "Model coordinates",
+        "point": [
+          263,
+          296
+        ],
+        "ms": 36121
+      },
+      {
+        "n": 13,
+        "title": "Type last",
+        "detail": "Model coordinates",
+        "point": [
+          263,
+          399
+        ],
+        "ms": 36209
+      },
+      {
+        "n": 14,
+        "title": "Type email",
+        "detail": "Model coordinates",
+        "point": [
+          263,
+          490
+        ],
+        "ms": 36275
+      },
+      {
+        "n": 15,
+        "title": "Type phone",
+        "detail": "Model coordinates",
+        "point": [
+          263,
+          593
+        ],
+        "ms": 36335
+      },
+      {
+        "n": 16,
+        "title": "Type notes",
+        "detail": "Model coordinates",
+        "point": [
+          844,
+          593
+        ],
+        "ms": 36385
+      },
+      {
+        "n": 17,
+        "title": "Review",
+        "detail": "Model coordinates",
+        "point": [
+          844,
+          711
+        ],
+        "ms": 36434
+      },
+      {
+        "n": 18,
+        "title": "Ready for review"
+      }
+    ],
+    "stage": "Ready for review",
+    "ready": true,
+    "initial": "December 26, 2026",
+    "date": "2027-01-18",
+    "selected": "January 18, 2027",
+    "time": "3:30 PM",
+    "target": "3:30 PM",
+    "completed": [
+      "first",
+      "last",
+      "email",
+      "phone",
+      "notes"
+    ],
+    "ms": 38165,
+    "revision": "77c37e47156288eb75b908d592befa3236fb145e20ef7c3bf8704a6949d3d371",
+    "persisted": "2027-01-18 15:30:00",
+    "passed": true,
+    "batch": "New"
+  },
+  {
+    "id": "691f2f40-67c9-4dfa-8a77-77b240b37278",
+    "c": {
+      "name": "Three options in February",
+      "monday": "2027-02-08",
+      "days": [
+        "Monday",
+        "Friday",
+        "Wednesday"
+      ],
+      "lastDay": true,
+      "from": "10:16",
+      "to": "10:40",
+      "first": "Marc",
+      "family": "Lake",
+      "decline": true
+    },
+    "steps": [
+      {
+        "n": 0,
+        "title": "Choose a date",
+        "detail": "2027-02-12",
+        "ms": 3569
+      },
+      {
+        "n": 1,
+        "title": "Read the calendar",
+        "detail": "Next month",
+        "point": [
+          499,
+          301
+        ],
+        "ms": 5438
+      },
+      {
+        "n": 2,
+        "title": "Read the calendar",
+        "detail": "Next month",
+        "point": [
+          502,
+          303
+        ],
+        "ms": 8519
+      },
+      {
+        "n": 3,
+        "title": "Read the calendar",
+        "detail": "CURRENT",
+        "ms": 10583
+      },
+      {
+        "n": 4,
+        "title": "Pick the day",
+        "detail": "February 12, 2027 · miss blocked",
+        "point": [
+          446,
+          413
+        ],
+        "ms": 11626
+      },
+      {
+        "n": 5,
+        "title": "Recheck enlarged calendar",
+        "detail": "February 12, 2027",
+        "point": [
+          448,
+          433
+        ],
+        "ms": 13984
+      },
+      {
+        "n": 6,
+        "title": "Find a time",
+        "detail": "DOWN",
+        "point": [
+          756,
+          486
+        ],
+        "ms": 17090
+      },
+      {
+        "n": 7,
+        "title": "Find a time",
+        "detail": "CLICK",
+        "point": [
+          749,
+          492
+        ],
+        "ms": 23573
+      },
+      {
+        "n": 8,
+        "title": "Continue",
+        "detail": "Next",
+        "point": [
+          876,
+          716
+        ],
+        "ms": 29109
+      },
+      {
+        "n": 9,
+        "title": "Read the form",
+        "detail": "Model mapped all five fields",
+        "ms": 36448
+      },
+      {
+        "n": 10,
+        "title": "Type first",
+        "detail": "Model coordinates",
+        "point": [
+          263,
+          298
+        ],
+        "ms": 36493
+      },
+      {
+        "n": 11,
+        "title": "Type last",
+        "detail": "Model coordinates",
+        "point": [
+          263,
+          404
+        ],
+        "ms": 36552
+      },
+      {
+        "n": 12,
+        "title": "Type email",
+        "detail": "Model coordinates",
+        "point": [
+          263,
+          490
+        ],
+        "ms": 36604
+      },
+      {
+        "n": 13,
+        "title": "Type phone",
+        "detail": "Model coordinates",
+        "point": [
+          263,
+          580
+        ],
+        "ms": 36654
+      },
+      {
+        "n": 14,
+        "title": "Type notes",
+        "detail": "Model coordinates",
+        "point": [
+          844,
+          580
+        ],
+        "ms": 36705
+      },
+      {
+        "n": 15,
+        "title": "Review",
+        "detail": "Model coordinates",
+        "point": [
+          844,
+          712
+        ],
+        "ms": 36755
+      },
+      {
+        "n": 16,
+        "title": "Ready for review"
+      }
+    ],
+    "stage": "Ready for review",
+    "ready": true,
+    "initial": "December 26, 2026",
+    "date": "2027-02-12",
+    "selected": "February 12, 2027",
+    "time": "10:30 AM",
+    "target": "10:30 AM",
+    "completed": [
+      "first",
+      "last",
+      "email",
+      "phone",
+      "notes"
+    ],
+    "ms": 38487,
+    "revision": "77c37e47156288eb75b908d592befa3236fb145e20ef7c3bf8704a6949d3d371",
+    "passed": true,
+    "batch": "New"
+  }
+]

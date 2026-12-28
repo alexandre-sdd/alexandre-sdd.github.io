@@ -1,0 +1,297 @@
+[
+  {
+    "id": "6cb04ac1-dbea-4f35-a690-a4968572a8dc",
+    "day": "December 28, 2026",
+    "scenario": {
+      "name": "Through a service gap",
+      "day": 1,
+      "from": "14:08",
+      "to": "14:52",
+      "start": "bottom"
+    },
+    "legacy": false,
+    "read": true,
+    "steps": [
+      {
+        "frame": 0,
+        "action": "UP",
+        "visible": [
+          "4:30 PM",
+          "4:45 PM",
+          "5:00 PM",
+          "5:15 PM",
+          "5:30 PM"
+        ],
+        "point": [
+          756,
+          486
+        ],
+        "ms": 2649
+      },
+      {
+        "frame": 1,
+        "action": "UP",
+        "visible": [
+          "3:30 PM",
+          "3:45 PM",
+          "4:00 PM",
+          "4:15 PM",
+          "4:30 PM"
+        ],
+        "point": [
+          756,
+          486
+        ],
+        "ms": 4096
+      },
+      {
+        "frame": 2,
+        "action": "NONE",
+        "visible": [
+          "1:45 PM",
+          "2:00 PM",
+          "3:00 PM",
+          "3:15 PM",
+          "3:30 PM"
+        ],
+        "ms": 5531
+      }
+    ],
+    "hit": null,
+    "reason": "no slot",
+    "elapsed": 5531,
+    "target": null,
+    "correct": true,
+    "record": "",
+    "passed": true
+  },
+  {
+    "id": "80d4fce8-add8-4470-8827-264a70538fa8",
+    "day": "December 25, 2026",
+    "scenario": {
+      "name": "Last before midday",
+      "day": 0,
+      "from": "11:08",
+      "to": "11:59",
+      "last": true,
+      "start": "top"
+    },
+    "legacy": false,
+    "read": true,
+    "steps": [
+      {
+        "frame": 0,
+        "action": "DOWN",
+        "visible": [
+          "9:00 AM",
+          "9:15 AM",
+          "9:30 AM",
+          "9:45 AM",
+          "10:00 AM"
+        ],
+        "point": [
+          756,
+          486
+        ],
+        "ms": 1330
+      },
+      {
+        "frame": 1,
+        "action": "DOWN",
+        "visible": [
+          "10:00 AM",
+          "10:15 AM",
+          "10:30 AM",
+          "10:45 AM",
+          "11:00 AM"
+        ],
+        "point": [
+          756,
+          486
+        ],
+        "ms": 3402
+      },
+      {
+        "frame": 2,
+        "action": "CLICK",
+        "visible": [
+          "11:00 AM",
+          "11:15 AM",
+          "11:30 AM",
+          "11:45 AM",
+          "12:00 PM"
+        ],
+        "point": [
+          749,
+          546
+        ],
+        "ms": 11100
+      }
+    ],
+    "hit": "11:45 AM",
+    "reason": "selected",
+    "elapsed": 11139,
+    "target": "11:45 AM",
+    "correct": true,
+    "record": "2026-12-25 11:45:00",
+    "passed": true
+  },
+  {
+    "id": "9d8a29d6-d8aa-4fe3-a007-83cfc5f986e1",
+    "day": "December 25, 2026",
+    "scenario": {
+      "name": "Early gap",
+      "day": 0,
+      "from": "09:32",
+      "to": "09:43",
+      "start": "top"
+    },
+    "legacy": false,
+    "read": true,
+    "steps": [
+      {
+        "frame": 0,
+        "action": "NONE",
+        "visible": [
+          "9:00 AM",
+          "9:15 AM",
+          "9:30 AM",
+          "9:45 AM",
+          "10:00 AM"
+        ],
+        "ms": 1135
+      }
+    ],
+    "hit": null,
+    "reason": "no slot",
+    "elapsed": 1135,
+    "target": null,
+    "correct": true,
+    "record": "",
+    "passed": true
+  },
+  {
+    "id": "b13e0494-2f7d-42c3-9dc7-8bd1d7a6197f",
+    "day": "December 25, 2026",
+    "scenario": {
+      "name": "After 15:46",
+      "day": 0,
+      "from": "15:46",
+      "to": "16:22",
+      "start": "bottom"
+    },
+    "legacy": false,
+    "read": true,
+    "steps": [
+      {
+        "frame": 0,
+        "action": "UP",
+        "visible": [
+          "4:30 PM",
+          "4:45 PM",
+          "5:00 PM",
+          "5:15 PM",
+          "5:30 PM"
+        ],
+        "point": [
+          756,
+          486
+        ],
+        "ms": 1105
+      },
+      {
+        "frame": 1,
+        "action": "CLICK",
+        "visible": [
+          "3:30 PM",
+          "3:45 PM",
+          "4:00 PM",
+          "4:15 PM",
+          "4:30 PM"
+        ],
+        "point": [
+          749,
+          477
+        ],
+        "ms": 6583
+      }
+    ],
+    "hit": "4:00 PM",
+    "reason": "selected",
+    "elapsed": 6590,
+    "target": "4:00 PM",
+    "correct": true,
+    "record": "2026-12-25 16:00:00",
+    "passed": true
+  },
+  {
+    "id": "233d2db4-9128-433c-8d4e-6dffa46a093d",
+    "day": "December 25, 2026",
+    "scenario": {
+      "name": "Cross noon",
+      "day": 0,
+      "from": "11:52",
+      "to": "12:18",
+      "start": "top"
+    },
+    "legacy": false,
+    "read": true,
+    "steps": [
+      {
+        "frame": 0,
+        "action": "DOWN",
+        "visible": [
+          "9:00 AM",
+          "9:15 AM",
+          "9:30 AM",
+          "9:45 AM",
+          "10:00 AM"
+        ],
+        "point": [
+          756,
+          486
+        ],
+        "ms": 1133
+      },
+      {
+        "frame": 1,
+        "action": "DOWN",
+        "visible": [
+          "10:00 AM",
+          "10:15 AM",
+          "10:30 AM",
+          "10:45 AM",
+          "11:00 AM"
+        ],
+        "point": [
+          756,
+          486
+        ],
+        "ms": 2667
+      },
+      {
+        "frame": 2,
+        "action": "CLICK",
+        "visible": [
+          "11:00 AM",
+          "11:15 AM",
+          "11:30 AM",
+          "11:45 AM",
+          "12:00 PM"
+        ],
+        "point": [
+          749,
+          592
+        ],
+        "ms": 8621
+      }
+    ],
+    "hit": "12:00 PM",
+    "reason": "selected",
+    "elapsed": 8663,
+    "target": "12:00 PM",
+    "correct": true,
+    "record": "2026-12-25 12:00:00",
+    "passed": true
+  }
+]

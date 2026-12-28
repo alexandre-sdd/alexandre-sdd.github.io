@@ -1,0 +1,152 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inside the calendar · AI-lexandre</title>
+<link rel="stylesheet" href="/base.css"><link rel="stylesheet" href="/styles.css">
+<style>
+.page{max-width:1220px;padding-top:26px}.site-header{margin-bottom:26px}
+[hidden]{display:none!important}.site-header{flex-wrap:wrap}.site-header a{font-size:15px}.site-nav{gap:4px 18px}
+h1{font-size:clamp(28px,4vw,36px);line-height:1.14;letter-spacing:-.035em}
+h2{font-size:23px;letter-spacing:-.02em;margin-bottom:8px}
+.intro{color:var(--muted);margin:10px 0 24px;max-width:78ch}
+.workspace{display:grid;grid-template-columns:minmax(0,1.95fr) minmax(315px,1fr);gap:30px;align-items:start}
+.row,.toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.toolbar{border-bottom:1px solid var(--line);padding-bottom:15px;margin-bottom:15px}
+button,select,input{font:inherit;min-width:0;max-width:100%;background:white;color:var(--ink);border:1px solid var(--line);padding:8px 12px;border-radius:5px;min-height:42px}
+button:hover:not(:disabled),select:hover{border-color:var(--accent)}
+button:disabled{opacity:.55;cursor:default}
+button[aria-pressed=true],.primary{color:white;background:var(--accent);border-color:var(--accent)}
+#tabs{display:flex;gap:6px}#tabs button{font-weight:500}
+#actions{display:flex;gap:6px;flex-wrap:wrap;margin:13px 0}
+#actions button{font-variant-numeric:tabular-nums;font-size:15px;min-width:42px;padding:7px}
+#frame{background:white;border:1px solid var(--line);border-radius:5px;position:relative;aspect-ratio:880/706;overflow:hidden}
+#shot{width:127.273%;max-width:none;position:absolute;left:-13.636%;top:-7.08%}
+#mark{position:absolute;transform:translate(-50%,-50%);border-radius:50%;width:32px;height:32px;background:#17459c;color:white;font-size:22px;line-height:27px;text-align:center;box-shadow:0 0 0 3px white;pointer-events:none}
+#mark.click{width:19px;height:19px;background:#b52f28;box-shadow:0 0 0 3px white,0 0 0 8px #bc1d1630}
+small,figcaption,label,.note,footer{color:var(--muted);font-size:14px}
+figcaption{margin:10px 0}
+aside{padding-top:4px}aside p{margin:7px 0 14px}
+#goal{font-size:22px;line-height:1.35;font-weight:500;margin:5px 0 12px}
+#action{font-weight:500}#answer{margin:14px 0 8px;border-left:3px solid var(--accent);padding:10px 15px;background:#edf3fb}
+#answer.bad{border-color:#ab3c32;background:#fbefed}
+#case,#version{width:100%;margin:3px 0 12px}
+fieldset{margin:0;border:0;padding:0;display:grid;gap:10px;grid-template-columns:1fr 1fr}
+form label{display:grid;gap:4px}form input,form select{width:100%}
+form .primary,.wide{grid-column:1/-1}
+#bench{margin-top:40px;padding-top:26px;border-top:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums;white-space:nowrap}
+td,th{padding:12px 18px 12px 0;border-bottom:1px solid var(--line)}th{font-size:14px;font-weight:500;color:var(--muted)}
+td button{padding:0;border:0;color:var(--accent);background:transparent;text-decoration:underline;text-underline-offset:3px;text-align:left;min-height:32px}
+#bench p{max-width:83ch;margin:10px 0 18px}
+footer{padding-top:24px}
+@media(max-width:850px){.workspace{grid-template-columns:1fr;gap:10px}.page{padding:20px 16px}.site-header{margin-bottom:20px;flex-wrap:wrap;gap:10px}.toolbar{gap:10px}.site-nav{gap:14px}#mark{font-size:16px;width:22px;height:22px;line-height:20px}#mark.click{width:11px;height:11px}#goal{font-size:19px}#bench{margin-top:24px}}
+@media(max-width:850px){
+ .workspace aside{display:contents}
+ .workspace{grid-template-columns:minmax(0,1fr);gap:8px}
+ #recorded,#custom{grid-row:1}
+ #goal{grid-row:2;font-size:17px;margin:0}
+ #answer{grid-row:3;margin:0 0 4px;padding:6px 10px}
+ #recorded{display:grid;grid-template-columns:1fr 1fr;column-gap:12px}
+ #recorded label{grid-row:1}
+ #case,#version{margin-bottom:4px;font-size:14px;padding-inline:5px}
+ #actions{margin:0 0 6px}
+ #mode{order:1}
+ #details{order:2}
+ .site-nav{gap:2px 14px}
+ .intro{margin-bottom:14px}
+}
+@media(max-width:360px){#recorded{display:block}}
+</style></head><body><div class="page">
+<header class="site-header"><a class="brand-name" data-interview-return href="/interview/">← AI-lexandre</a><nav class="site-nav" aria-label="Technical pages"><a id="journey" href="/booking/journey.html">Booking replays</a><a href="#bench">Test results</a></nav></header>
+<main><h1>Holo scroll tests</h1>
+<p class="intro">Holo-3.1 4B has to find a time outside the visible list. Switch methods to compare the same request in Easy!Appointments.</p>
+<div class="toolbar"><strong>Recorded tests</strong><small id="date"></small></div>
+<div class="workspace">
+<figure><div id="frame"><img id="shot" alt="Easy!Appointments date picker and available times"><span id="mark" hidden></span></div>
+<figcaption class="row"><span id="action" aria-live="polite"></span><a id="full" target="_blank" rel="noopener">Full screenshot ↗</a></figcaption></figure>
+<aside>
+<div id="recorded">
+<label for="case">Scenario</label><select id="case"></select>
+<label for="version">Navigation</label><select id="version"><option value="new">Direction first · 4B</option><option value="old">Original · 4B</option><option value="read">Read times + rules</option></select>
+</div>
+<small id="mode"></small><p id="goal"></p>
+<div id="actions" role="group" aria-label="Steps"></div>
+<div class="row"><button id="prev">← Back</button><button id="next">Next step →</button></div>
+<div id="answer" role="status"></div><p class="note" id="details"></p>
+</aside></div>
+<section id="bench"><h2>Eight requests, two methods</h2><p id="summary"></p>
+<div tabindex="0" role="region" aria-label="Scroll test results" style="overflow:auto"><table><thead><tr><th>Inspect a test</th><th>Expected · UTC</th><th>Original</th><th>Direction first</th><th>Moves</th><th>Time</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p>The original agent sees the full page and can click or scroll down up to five times. The second picks a direction from the visible list, then locates the button on the full page. Its limit is twelve actions. Both start on a date set by the browser.</p>
+<h2>Five new requests with rule-based scrolling</h2>
+<p id="extra"></p>
+<div tabindex="0" role="region" aria-label="Additional time windows" style="overflow:auto"><table><thead><tr><th>Inspect a test</th><th>Expected · UTC</th><th>Read times + rules</th><th>Moves</th><th>Time</th></tr></thead><tbody id="holdout"></tbody></table></div>
+<p>Each case runs once per method. For a correct selection, the test harness submits a fictitious appointment, checks MariaDB and removes its own test record. Incorrect clicks are blocked. New local runs stop before the form.</p></section></main>
+<footer>Recorded locally · Demo calendar · UTC &nbsp; </footer>
+</div>
+<script defer src="/navigation.js"></script>
+<script type="module">
+const $=id=>document.getElementById(id);
+const text=(id,value)=>$(id).textContent=value;
+const button=(label,on)=>{const b=document.createElement('button');b.textContent=label;b.onclick=on;return b};
+let tests=[],run=null,index=0;
+const names={DOWN:'Scroll down',UP:'Scroll up',CLICK:'Click',NONE:'No matching time',INVALID:'Invalid response',reading:'Inspecting the visible times…'};
+function task(c){return c.from===c.to?'Find '+c.from+' UTC.':'Find the '+(c.last?'last':'first')+' start from '+c.from+' to '+c.to+' UTC.'}
+function show(i){
+ if(!run)return;
+ const end=run.elapsed!=null,n=run.steps.length;
+ index=Math.max(0,Math.min(i,end?n:n-1));
+ const t=run.steps[index],last=!t,screen=last?'end':t.frame;
+ const src='/booking/results/calendar/'+run.id+'/'+screen+'.png';
+ $('full').hidden=false;$('shot').src=src;$('full').href=src;$('frame').style.visibility='visible';
+ text('date',run.day+' · UTC');text('goal',task(run.scenario));
+ text('mode',run.scenario.name==='Live request'?'Live run · No write':'Recorded run · '+(run.read?'Read times + rules':run.legacy?'Original':'Direction first'));
+ $('mark').hidden=!t?.point;
+ if(t?.point){
+  $('mark').style.left=(t.point[0]-120+(t.action==='CLICK'?0:175))/8.8+'%';$('mark').style.top=(t.point[1]-50)/7.06+'%';
+  $('mark').className=t.action==='CLICK'?'click':'';
+  text('mark',t.action==='DOWN'?'↓':t.action==='UP'?'↑':'');
+ }
+ text('action',last?'Final calendar state':('Step '+(index+1)+' · '+(names[t.action]||t.action)+(t.ms?' · '+(t.ms/1000).toFixed(1)+' s':'')));
+ $('actions').replaceChildren();
+ for(let j=0;j<n+Number(end);j++){
+  const b=button(j===n?'Result':String(j+1),()=>show(j));
+  b.setAttribute('aria-pressed',String(j===index));$('actions').append(b)
+ }
+ $('prev').disabled=index===0;$('next').disabled=index>=n-Number(!end);
+ const ok=run.passed??run.correct;
+ $('answer').className=end&&!ok?'bad':'';
+ text('answer',!end?'Running locally…':(ok?'Correct':'Stopped')+' · '+(run.hit||run.reason)+' · '+(run.elapsed/1000).toFixed(1)+' s');
+ text('details', (t?.visible?'4B read '+t.visible.join(', ')+'. ':'')+(!end?'The calendar updates after each model decision.':'Expected '+(run.target||'no slot')+'. '+(run.record?'Verified in MariaDB and removed after the test.':run.hit&&!ok?'The selected time did not match the request. No booking.':'No booking made.')));
+}
+function load(){
+ const options=tests.filter(r=>r.scenario.name===$('case').value);
+ const read=options[0].read;
+ for(const o of $('version').options)o.disabled=!!read!==(o.value==='read');
+ if(read)$('version').value='read';
+ else if($('version').value==='read')$('version').value='new';
+ run=options.find(r=>r.legacy===($('version').value==='old'));
+ if(run)show(0)
+}
+$('case').onchange=$('version').onchange=load;
+$('prev').onclick=()=>show(index-1);$('next').onclick=()=>show(index+1);
+async function archive(){
+ const parts=await Promise.all(['paired','holdout'].map(async name=>
+  (await fetch('/booking/results/calendar/'+name+'.json')).json()));
+ return parts.flat();
+}
+archive().then(data=>{
+ tests=data;
+ const old=data.filter(r=>r.legacy),now=data.filter(r=>!r.legacy&&!r.read),extra=data.filter(r=>r.read);
+ const count=rows=>rows.filter(r=>r.passed).length;
+ text('summary','Direction first passed '+count(now)+' of '+now.length+' requests. The original passed '+count(old)+' of '+old.length+'. Times include navigation and inference, excluding form entry.');
+ const result=r=>r?(r.passed?'Pass':'Miss')+' · '+(r.hit||r.reason):'Pending';
+ text('extra','On '+extra.length+' separate time windows, Holo transcribed the visible labels and located the button. Code chose the scroll direction and checked the time window. '+count(extra)+' of '+extra.length+' passed. These are different requests from the comparison above.');
+ for(const row of [...now,...extra]){
+  const name=row.scenario.name;
+  $('case').add(new Option(name,name));
+  const tr=$(row.read?'holdout':'rows').insertRow();
+  tr.insertCell().append(button(name,()=>{$('case').value=name;$('version').value='new';load();window.scrollTo(0,0)}));
+  for(const s of [row.target||'None',...(row.read?[]:[result(old.find(r=>r.scenario.name===name))]),result(row),row.steps.length,(row.elapsed/1000).toFixed(1)+' s'])tr.insertCell().textContent=s;
+ }
+ load();
+}).catch(()=>text('answer','Test archive unavailable.'));
+</script></body></html>

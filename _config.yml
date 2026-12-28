@@ -1,3 +1,20 @@
 theme: jekyll-theme-minimal
 title: Alexandre SDD's homepage
 description: Bookmark this to keep an eye on my project updates!
+
+# Keep development files out of the Pages site.
+exclude:
+  - apps
+  - packages
+  - scripts
+  - test
+  - docs
+  - node_modules
+  - README.md
+  - DESIGN.md
+  - PRODUCT.md
+  - TODO.md
+  - package.json
+  - package-lock.json
+  - skills-lock.json
+  - tsconfig.base.json

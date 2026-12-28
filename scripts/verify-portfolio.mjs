@@ -36,16 +36,24 @@ try {
     const context=await browser.newContext({viewport:{width,height:width===1280?720:844}});
     const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
     await page.goto(`${site}/?api=${api}`);await ready(page);await page.evaluate(()=>document.fonts.ready);
-    for(const selector of ['#question-input','#submit-button','.identity-nav a:first-child','.identity-nav a:last-child']) {
+    for(const selector of ['#question-input','#submit-button','.identity-contact summary','.identity-nav a:last-child','.bob-open']) {
       const box=await page.locator(selector).boundingBox();assert.ok(box && box.y>=0 && box.y+box.height<=page.viewportSize().height,`${selector} outside first viewport`);
     }
+    await overflow(page);let axeChecks=await accessibility(page);await screenshot(page,`after-home-${width}`);
+    await page.locator('.identity-contact summary').click();
+    const work=page.getByRole('link',{name:'Work',exact:true});
+    assert.equal(await work.getAttribute('href'),'/work/');
+    const rect=await work.boundingBox();
+    assert.ok(rect && rect.y>=0 && rect.y+rect.height<=page.viewportSize().height);
     const contact=page.getByRole('navigation',{name:'Contact Alexandre'});
-    for(const [name,href] of [['Email the real me',`mailto:${links.email}`],['LinkedIn',links.linkedin],['GitHub',links.github]]) {
+    for(const [name,href] of [['Email Alexandre',`mailto:${links.email}`],['LinkedIn',links.linkedin],['GitHub',links.github]]) {
       const link=contact.getByRole('link',{name,exact:true});
       assert.ok(await link.isVisible());
       assert.equal(await link.getAttribute('href'),href);
     }
-    await overflow(page);let axeChecks=await accessibility(page);await screenshot(page,`after-home-${width}`);
+    await overflow(page);axeChecks+=await accessibility(page);
+    await page.keyboard.press('Escape');
+    assert.equal(await contact.isVisible(),false);
     await page.locator('#starter-prompts summary').click();
     await page.getByRole('button',{name:'Why did CHANEL need two anomaly detectors?',exact:true}).click();
     assert.equal(await page.locator('#question-input').inputValue(),'Why did CHANEL need two anomaly detectors?');
@@ -229,7 +237,9 @@ try {
   const context=await browser.newContext({javaScriptEnabled:false,viewport:{width:390,height:844}});const page=await context.newPage();
   await page.goto(site);await page.locator('noscript strong').waitFor({state:'visible'});
   assert.equal(await page.locator('.identity-nav a:last-child').getAttribute('href'),'/assets/resume/resume_april.pdf');
-  await screenshot(page,'after-no-js-390');await page.locator('.identity-nav a:first-child').click();
+  await screenshot(page,'after-no-js-390');
+  await page.locator('.identity-contact summary').click();
+  await page.locator('.menu-work').click();
   await page.waitForURL('**/work/');assert.ok((await page.locator('#projects').innerText()).includes('CHANEL'));
   assert.ok((await page.locator('#experience').innerText()).includes('68 validated price changes'));assert.equal(await page.locator('#education-0').count(),1);
   await screenshot(page,'after-work-no-js-390');await context.close();
@@ -239,9 +249,11 @@ try {
   const page=await browser.newPage({viewport:{width:1280,height:720}});
   await page.goto(`${site}/interview/?api=${api}`);await ready(page);
   await page.keyboard.press('Tab');assert.equal(await page.locator(':focus').innerText(),'Skip to interview');
-  await page.keyboard.press('Tab');assert.equal(await page.locator(':focus').innerText(),'Browse my work');
+  await page.keyboard.press('Tab');assert.equal(await page.locator(':focus').innerText(),'Work');
   await page.keyboard.press('Tab');assert.equal(await page.locator(':focus').innerText(),'Résumé');
-  for(const name of ['Email the real me','LinkedIn','GitHub']) {
+  await page.keyboard.press('Tab');assert.equal(await page.locator(':focus').innerText(),'Contact');
+  await page.keyboard.press('Enter');
+  for(const name of ['Email Alexandre','LinkedIn','GitHub']) {
     await page.keyboard.press('Tab');assert.equal(await page.locator(':focus').innerText(),name);
   }
   await page.keyboard.press('Tab');assert.equal(await page.locator(':focus').getAttribute('id'),'question-input');
@@ -273,8 +285,24 @@ try {
   for(const width of [1280,390,320]) await check(`long streamed answer, sources, scroll and reduced motion at ${width}px`,async()=>{
     const page=await browser.newPage({viewport:{width,height:width===1280?720:844},reducedMotion:'reduce'});
     await page.goto(`${site}/?api=http://127.0.0.1:8949`);await ready(page);
+    await page.evaluate(()=>document.fonts.ready);
+    const opening=await page.locator('#interview-form').boundingBox();
+    const landscape=await page.locator('.interview-stage').evaluate(el=>getComputedStyle(el,'::before').backgroundImage);
+    assert.ok(landscape.includes('/assets/skyline/'));
     await page.locator('#question-input').fill('Why did CHANEL need two anomaly detectors?');await page.locator('#submit-button').click();
     await page.waitForFunction(()=>document.querySelector('.answer').textContent.length>200);
+    const background=await page.locator('.interview-layout').evaluate(el=>{
+      const style=getComputedStyle(el,'::before');
+      return {image:style.backgroundImage,position:style.position};
+    });
+    assert.deepEqual(background,{image:landscape,position:'fixed'});
+    assert.equal(await page.locator('.discussion #conversation').count(),1);
+    assert.equal(await page.locator('.discussion #interview-form').count(),0);
+    assert.equal(await page.evaluate(()=>scrollY),0,'first turn should keep the header in view');
+    const reply=await page.locator('#interview-form').boundingBox();
+    assert.equal(reply.width,opening.width);
+    assert.ok(reply.height>=(width>700?62:58),'keep room for a wrapped placeholder while busy');
+    assert.equal(await page.locator('.answer').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(234, 244, 245)');
     assert.equal(await page.locator('#submit-button').getAttribute('aria-busy'),'true');
     assert.equal(await page.locator('.message-details').count(),0);
     assert.equal(await page.locator(':focus').getAttribute('id'),'question-input');
@@ -285,8 +313,18 @@ try {
     await page.waitForFunction(()=>document.getElementById('submit-status').textContent.startsWith('Answer ready'));
     assert.equal(await page.locator('#question-input').inputValue(),'How did you validate the results?');
     assert.equal(await page.locator(':focus').getAttribute('id'),'question-input');
+    await page.locator('#question-input').fill('');
+    assert.equal((await page.locator('#interview-form').boundingBox()).height,width>700?62:58,'keep original single-line reply height');
     assert.ok((await page.evaluate(()=>scrollY))<8,'stream stole the reader scroll position');
     assert.equal(await page.evaluate(()=>document.getAnimations().length),0);await overflow(page);await accessibility(page);
+    const thread=page.locator('#thread-scroll');
+    const beforeScroll=await page.locator('#interview-form').boundingBox();
+    const offset=await thread.evaluate(el=>{el.scrollTop=120;return el.scrollTop});
+    assert.ok(offset>0,'history must scroll independently');
+    assert.equal((await page.locator('#interview-form').boundingBox()).y,beforeScroll.y);
+    await page.reload();await ready(page);
+    await page.waitForFunction(y=>Math.abs(document.querySelector('#thread-scroll').scrollTop-y)<2,offset);
+    await thread.evaluate(el=>{el.scrollTop=0});
     await screenshot(page,`after-long-answer-${width}`);
     await page.locator('.message-details summary').click();
     await page.locator('.evidence-list').scrollIntoViewIfNeeded();

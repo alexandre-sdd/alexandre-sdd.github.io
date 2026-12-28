@@ -1,0 +1,302 @@
+/* Shared by the interview and Condorchito. The technical labs keep
+   their existing theme. Reserve space below the controls for the horizon. */
+@font-face {
+  font-family: "Instrument Sans";
+  font-weight: 400 700;
+  font-display: swap;
+  src: url(/assets/fonts/instrument-sans/latin.woff2) format("woff2");
+}
+:root {
+  --ink:#1a3b46; --muted:#425d67; --accent:#155865; --accent-hover:#083d49;
+  --line:#b3cbcd; --focus:#135865; --paper:#f6fbfb;
+  --sky:linear-gradient(#cae9f2, #e8f7f6 51%, #fff3d4 87%, #ffe1af);
+  --horizon:url(/assets/skyline/desktop.svg);
+  --clouds:url(/assets/skyline/clouds-desktop.svg);
+  --cloud-top:11vh;
+  --header:106px; --intro:59px; --portrait:108px; --nav-gap:32px;
+  --bob-header:94px;
+  --display-size:72px;
+
+
+}
+body {font:400 1rem/1.5 "Instrument Sans",system-ui,sans-serif; -webkit-font-smoothing:auto}
+.skyline-header, .interview-column:not(.in-chat) .interview-stage {
+  font-size:17px; font-weight:500; line-height:1.45;
+}
+.skyline-header {
+  display:flex; align-items:center; gap:var(--nav-gap);
+  width:min(89%,1300px); min-height:var(--header); margin:auto;
+  position:relative; z-index:2;
+}
+.brand {display:flex; align-items:center; gap:12px; margin-right:auto; font-size:19px; font-weight:600; letter-spacing:-.015em}
+.brand img {border-radius:50%; width:47px; height:47px; border:2px solid white; object-fit:cover}
+.identity-description {font-weight:400; font-size:14px; opacity:.82}
+.brand small {display:block; font-size:13px; font-weight:500}
+.identity-nav,.identity-contact {font-size:16px}
+.identity-nav {display:flex; gap:var(--nav-gap)}
+.identity-nav a,.identity-contact summary,.identity-contact a,#bob-modes button,#bob-modes a {
+  display:flex; align-items:center; min-height:44px;
+  padding:0; font:inherit; color:inherit; text-decoration:none;
+  background:none; border:none;
+}
+.identity-nav a:last-child,#bob-modes #bob-close {font-weight:600}
+.identity-contact {position:relative}
+.identity-contact summary::-webkit-details-marker {display:none}
+.identity-contact nav {
+  position:absolute; top:100%; right:0; min-width:190px; border-radius:14px;
+  padding:6px 18px; border:1px solid var(--line); background:white; box-shadow:0 6px 18px #204a5117;
+}
+.identity-contact .menu-work,.menu-icon,#bob-recorded span:last-child {display:none}
+.skyline-header :is(summary,a,button):hover,.try-question button:hover {text-decoration:underline; text-underline-offset:4px; color:var(--accent-hover)}
+
+/* The scene grows with enlarged text, expanded controls or a multi-line draft. */
+.interview-column:not(.in-chat) .interview-stage {
+  isolation:isolate; position:relative; text-align:center;
+  min-height:calc(100svh - var(--header));
+  padding:var(--intro) 0 max(112px,11vw);
+}
+.interview-column:not(.in-chat) .interview-stage::before,
+.interview-layout:has(.in-chat)::before,
+.in-chat .dock-scenery::before,
+#bob-desk::before {
+  background:var(--horizon) center bottom / 100% auto no-repeat,
+             var(--clouds) center var(--cloud-top) / 100% auto no-repeat,
+             var(--sky);
+}
+.interview-column:not(.in-chat) .interview-stage::before {
+  content:""; position:absolute; inset:calc(-1 * var(--header)) 0 0;
+  pointer-events:none; z-index:-1;
+}
+.interview-stage > *, .interview-tools {width:min(89%,740px); margin-inline:auto}
+.interview-tools {padding:24px 0 36px}
+.interview-tools .recruiter-actions {gap:0 22px}
+.interview-tools .role-settings {min-width:0}
+.interview-tools .role-settings select {font-size:16px}
+.interview-tools summary {min-height:44px}
+.interview-tools .interview-note {margin:10px 0 0}
+.header-avatar {
+  margin:0 auto 15px; width:var(--portrait); border-radius:50%; background:white;
+  border:3px solid white; box-shadow:0 4px 0 #92c2c9;
+}
+.interview-welcome h1 {font-weight:560; font-size:var(--display-size); letter-spacing:-.042em; line-height:1.08}
+.interview-welcome p {font-size:21px; font-weight:400; margin:16px auto 28px; max-width:49ch}
+.thread-actions {justify-content:center}
+.service-notice {text-align:left; background:#fff}
+.composer-dock .composer {
+  align-items:center; padding:10px 10px 10px 21px; border:1.5px solid #406970;
+  border-radius:19px; box-shadow:0 4px 0 #a9c5c6;
+}
+.composer-dock .composer textarea {font-size:17px}
+.composer textarea::placeholder {color:#58717c}
+.composer-dock .submit-button {
+  background:#ffbf65; color:#1b3444; border:1.5px solid #1e3f48;
+  box-shadow:0 2px 0 #1e3f48; padding:0 24px;
+  font-weight:600; min-height:46px; border-radius:12px;
+}
+.composer-dock .submit-button:hover {background:#ffcc83}
+.composer-dock .submit-button:disabled {background:#f1ddbd}
+.try-question {margin:24px auto 0; font-size:15px; text-wrap:balance}
+.try-question .starter-button {
+  display:inline; width:auto; font:inherit; color:var(--accent); min-height:0;
+  padding:10px 0; margin:-10px 0 -10px 5px;
+  text-decoration-color:currentColor; text-underline-offset:4px;
+}
+.interview-column:not(.in-chat) .bob-open {
+  margin:22px auto 0; padding:4px 22px 4px 10px; gap:10px;
+  border:1.2px solid #50838d; border-radius:46px; background:#f7ffffc7;
+  text-align:left; box-shadow:0 2px 0 #88a6aa; font-size:16px; color:var(--ink); font-weight:600;
+}
+.interview-column:not(.in-chat) .bob-open:hover {background:white}
+.interview-column:not(.in-chat) .bob-open .bob-purpose {
+  display:block; font-weight:450; font-size:14px; margin-top:2px;
+}
+.interview-column:not(.in-chat) .bob-open .bob-purpose::before {content:none}
+.interview-column:not(.in-chat) .bob-open svg {vertical-align:-2px; margin-left:3px; width:15px}
+.interview-column:not(.in-chat) .bob-open .bob-sprite {width:52px}
+.bob-open[data-active=false] .bob-sprite {
+  animation:none; background-position:14.2857% 30%;
+}
+
+/* The skyline stays behind the thread, independent of streamed text height. */
+.interview-layout:has(.in-chat) {isolation:isolate}
+.interview-layout:has(.in-chat)::before, .in-chat .dock-scenery::before {
+  content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
+}
+.in-chat .interview-stage {
+  --panel-radius:22px;
+  --panel-edge:1px solid #799fa4;
+  --panel-shadow:0 4px 0 #34646e30;
+  --panel-fill:#fbfefd;
+  display:flex; flex-direction:column;
+  min-height:calc(100svh - var(--header));
+  padding-top:12px;
+}
+.in-chat .discussion {
+  --inset:24px;
+  flex:1 0 auto;
+  background:var(--panel-fill); border:var(--panel-edge);
+  border-radius:var(--panel-radius); box-shadow:var(--panel-shadow);
+}
+.in-chat .interview-welcome {
+  display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+  padding:12px var(--inset); border-bottom:1px solid #c8dedf;
+  background:#e9f7f6; border-radius:inherit; border-bottom-left-radius:0; border-bottom-right-radius:0;
+}
+.in-chat .header-avatar {margin:0; width:44px; border-width:1px; box-shadow:none}
+.in-chat .interview-welcome h1 {font-size:1.35rem}
+.in-chat .interview-welcome :is(p,h1 span),.in-chat .try-question {display:none}
+.in-chat .thread-actions {margin-left:auto}
+.in-chat .conversation:not(:empty) {padding:20px var(--inset) var(--panel-radius)}
+.in-chat .composer-dock {flex:none; padding-bottom:max(30px,env(safe-area-inset-bottom))}
+/* When the input sticks over a long answer, reveal the same part of the
+   viewport behind it. The transcript still scrolls with the document. */
+.dock-scenery {display:none}
+.in-chat .dock-scenery {
+  display:block; position:absolute;
+  inset:calc(-12px - var(--panel-radius)) -3px 0;
+  z-index:-1; clip-path:inset(0);
+}
+.in-chat .dock-scenery::after {
+  content:""; position:absolute; inset:0 3px auto; height:var(--panel-radius);
+  box-sizing:border-box; border:var(--panel-edge); border-top:none; background:var(--panel-fill);
+  border-radius:0 0 var(--panel-radius) var(--panel-radius); box-shadow:var(--panel-shadow);
+}
+.in-chat .composer {padding-block:7px; box-shadow:none}
+.in-chat .bob-open {
+  margin:12px auto 0; padding:0 16px 0 8px; border:var(--panel-edge);
+  border-radius:24px; background:#f7fffff5;
+}
+.in-chat .bob-purpose {display:none}
+.in-chat .interview-tools {
+  width:100%; padding:16px max(5.5%, (100% - 740px) / 2) 32px;
+  background:var(--paper);
+}
+.in-chat .evidence-list {border-color:var(--line)}
+
+/* Full-screen dialog retains native Escape, focus trapping and draft return. */
+#bob-desk {
+  position:fixed; inset:0; margin:0; padding:0; width:100%; height:100dvh;
+  max-width:none; max-height:none; border:0; color:var(--ink); overflow:auto;
+  background:linear-gradient(#cae9f2,var(--paper) 280px); overscroll-behavior:contain;
+}
+#bob-desk::backdrop {background:var(--paper)}
+#bob-desk::before {
+  content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
+}
+#bob-desk .skyline-header {min-height:var(--bob-header)}
+#bob-modes {display:flex; gap:var(--nav-gap); font-size:16px; font-weight:500}
+#bob-desk .bob-grid {width:min(95%,1140px); margin:12px auto 40px; background:white; border-radius:18px; overflow:hidden}
+#bob-desk[data-edit=true] .bob-grid {max-width:560px}
+#bob-title {font-weight:600; margin-bottom:6px}
+#bob-desk[data-view=live] .bob-grid {border:1px solid #799fa4; box-shadow:0 4px 0 #34646e30}
+#bob-desk[data-view=live] #bob-links {display:none}
+#bob-alternatives:empty {display:none}
+#bob-desk .bob-controls #bob-alternatives {padding:0}
+#bob-desk[data-view=live] #bob-note {margin-top:18px}
+#bob-progress {margin:8px 0 16px; font-size:.94rem}
+#bob-progress div {display:flex; justify-content:space-between; gap:4px 12px; flex-wrap:wrap; padding:10px 0; border-top:1px solid var(--line)}
+#bob-progress dd {margin:0; font-weight:600; color:var(--accent)}
+#bob-desk #bob-form>.primary {
+  background:#ffbf65; color:var(--ink); border:1px solid #1e3f48;
+  box-shadow:0 2px 0 #1e3f48; border-radius:12px; font-weight:600; min-height:46px;
+}
+#bob-desk #bob-form>.primary:hover {background:#ffcc83}
+#bob-picker .week-days :checked+span {background:var(--accent); color:white; border-color:var(--accent)}
+#bob-picker .week-days :checked+span b {color:white}
+#bob-title:focus {outline:none}
+@media (min-width:701px) and (max-height:870px) {
+  :root {
+    --header:84px; --intro:32px; --portrait:93px; --bob-header:84px;
+  }
+}
+@media (min-width:701px) and (max-height:780px) {
+  :root {
+    --header:74px; --intro:26px; --bob-header:74px;
+  }
+  .interview-column:not(.in-chat) .interview-stage {padding-bottom:max(80px,9vw)}
+}
+@media (min-width:701px) and (max-width:970px) {
+  :root {--nav-gap:18px; --display-size:clamp(50px,7vw,68px)}
+  .identity-description {max-width:285px}
+  .skyline-header {width:93%}
+  .interview-welcome p {max-width:40ch}
+}
+@media (max-width:700px) {
+  :root {
+    --horizon:url(/assets/skyline/mobile.svg);
+    --clouds:url(/assets/skyline/clouds-mobile.svg);
+    --cloud-top:68px; --header:74px; --intro:65px; --portrait:90px; --nav-gap:14px;
+    --display-size:clamp(31px,9.3vw,44px);
+    --bob-header:74px;
+
+
+  }
+  .brand {font-size:15px; letter-spacing:-.018em; gap:9px; line-height:1.2}
+  .brand img {width:37px; height:37px}
+  .brand p:first-child span {display:block}
+  .identity-description {font-size:12px; font-weight:450; letter-spacing:0; margin-top:3px; opacity:1}
+  .identity-description span,.identity-nav a:first-child,.identity-contact summary>span:first-child {display:none}
+  #bob-recorded span:last-child {display:block}
+  .identity-contact .menu-work {display:flex}
+  .identity-nav,.identity-contact,#bob-modes {font-size:14px}
+  .menu-icon {display:grid; width:26px; gap:5px}
+  .menu-icon::before,.menu-icon::after {content:""; width:23px; height:2px; background:currentColor; border-radius:2px}
+  .menu-icon::after {width:16px; margin-left:7px}
+  .skyline-header,.interview-column:not(.in-chat) .interview-stage {font-size:15px}
+  .interview-column:not(.in-chat) .interview-stage {padding-bottom:44vw}
+  .interview-welcome p {font-size:17px}
+  .composer-dock .composer {padding:8px 9px 8px 14px}
+  .composer-dock .composer textarea {font-size:16px}
+  .composer-dock .submit-button {padding-inline:18px}
+  .try-question {font-size:14px; margin-top:18px; display:flex; gap:6px; justify-content:center; align-items:baseline}
+  .try-question .starter-button {margin-inline:0; text-align:center; text-wrap:balance}
+  .interview-column:not(.in-chat) .bob-open {margin-top:16px}
+  .interview-tools .recruiter-actions {gap:0 12px}
+  .interview-tools .recruiter-actions button {font-size:14px}
+  .in-chat .interview-stage {--panel-radius:18px}
+  .in-chat .discussion {--inset:14px}
+  .in-chat .conversation:not(:empty) {padding-top:14px}
+  .in-chat .interview-welcome {gap:8px; padding-block:8px}
+  .in-chat .interview-welcome h1 {font-size:18px}
+  .in-chat .thread-actions {font-size:13px}
+  .in-chat .header-avatar {width:33px}
+  .in-chat .composer {padding:5px 6px 5px 10px}
+  .in-chat .composer .submit-button {padding-inline:11px}
+  #bob-desk .brand {font-size:16px}
+  #bob-desk .brand img,#bob-recorded span:first-child {display:none}
+  #bob-modes {flex-wrap:wrap; justify-content:flex-end; row-gap:0}
+  #bob-desk .skyline-header:has(#bob-live:not([hidden])) {width:94%; flex-wrap:wrap; gap:0 12px}
+}
+@media(max-height:440px) {
+  .in-chat .dock-scenery {display:none}
+}
+@media (max-width:700px) and (max-height:798px) {
+  :root {
+    --intro:24px; --portrait:76px; --bob-header:60px;
+
+
+  }
+}
+@media (max-width:360px) {
+  :root {--nav-gap:10px;}
+  .brand {font-size:14px; gap:6px}
+  .try-question {gap:4px}
+  .try-question .starter-button {text-align:left; text-wrap:pretty}
+  .brand img {width:32px; height:32px}
+  .skyline-header {width:92%}
+}
+
+/* Keep the composer visible as the conversation grows. Short windows
+   (including landscape phones) can still scroll the entire page. */
+.interview-column:not(.in-chat) #thread-scroll {display:none}
+@media (min-height:540px) {
+  .in-chat .interview-stage {height:calc(100dvh - var(--header)); min-height:0}
+  .in-chat .discussion {display:flex; flex-direction:column; flex:1 1 auto; min-height:0}
+  .in-chat .interview-welcome {flex:none}
+  .in-chat #thread-scroll {
+    flex:1 1 0; min-height:0; overflow-y:auto; overscroll-behavior-y:contain;
+    border-radius:0 0 var(--panel-radius) var(--panel-radius);
+  }
+  .in-chat .composer-dock {position:relative}
+  .in-chat .dock-scenery {display:none}
+}
