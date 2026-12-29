@@ -15,3 +15,4 @@ export type {
   SourceKnowledgeNote,
   SourceType
 } from "./types.js";
+export { scoreSupport, type ScoreSupport, type SupportScores } from "./entailment.js";

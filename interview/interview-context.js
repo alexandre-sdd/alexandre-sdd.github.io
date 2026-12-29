@@ -53,21 +53,30 @@ function projectForReportRequest(question, titles) {
   if (matches.length === 1) return matches[0];
 }
 
-// Exclude both sides before examining references, labels or older turns.
-// Public exchanges are counted independently of UI commands and private turns.
+// Structural exclusions always remove the entire pair, including metadata.
+// The same rule is used for the in-memory journal and session restoration.
 function eligible(m,role){
   return m?.role===role&&typeof m.content==='string'&&m.content.trim()&&
     !m.local&&!m.handoff&&!m.action&&!m.artifact&&!m.contact&&!m.private&&
     !m.isStreaming&&!m.interrupted&&!m.failed&&!m.error&&!m.slot&&!m.frame&&!m.trace&&
-    !['fallback','connection','local','error'].includes(m.origin)&&!privateInput(m.content);
+    !['fallback','connection','local','error'].includes(m.origin);
+}
+function exchangeKind(user,answer){
+  if(!eligible(user,'user')||user.content.length>2000||!eligible(answer,'assistant')||
+     privateInput(user.content))return 'omit';
+  // A screened generated answer is never evidence, a reference, or a label
+  // source. The public question still belongs in the visitor's chronology.
+  return answer.visitorOnly===true||privateInput(answer.content)?'visitor':'pair';
+}
+export function visitorOnly(user,answer){
+  return exchangeKind(user,answer)==='visitor';
 }
 function exchanges(messages){
   const pairs=[];
   for(let i=1;i<messages.length;i++){
     const user=messages[i-1],answer=messages[i];
-    if(eligible(user,'user')&&user.content.length<=2000&&eligible(answer,'assistant')){
-      pairs.push({turn:pairs.length+1,user,answer});
-    }
+    const kind=exchangeKind(user,answer);
+    if(kind!=='omit')pairs.push({turn:pairs.length+1,user,answer:kind==='pair'?answer:null});
   }
   return pairs;
 }
@@ -110,9 +119,9 @@ export function interviewContext(messages,question,limit=8){
   const pairs=exchanges(messages);
   const maximum=Math.max(0,Math.min(4,Math.floor(limit/2)));
   let split=pairs.length;
-  // A long generated answer moves the exchange to the user-only ledger.
+  // A long or withheld answer moves the exchange to the user-only ledger.
   // Never send a clipped half of a claim or break a recent pair.
-  while(split>0&&pairs.length-split<maximum&&pairs[split-1].answer.content.length<=2000)split--;
+  while(split>0&&pairs.length-split<maximum&&pairs[split-1].answer?.content.length<=2000)split--;
   const recent=pairs.slice(split);
   const history=recent.flatMap(({user,answer})=>[
     {role:'user',content:user.content},{role:'assistant',content:answer.content}
@@ -121,7 +130,7 @@ export function interviewContext(messages,question,limit=8){
   const last=pairs.at(-1)?.answer;
   const citations=Array.isArray(last?.citations)?last.citations:[];
   const references=[...new Set(citations.map(c=>c?.id)
-    .filter(id=>typeof id==='string'&&id.trim()&&id.length<=256))].slice(0,8);
+    .filter(id=>typeof id==='string'&&/^[a-z0-9][a-z0-9:_-]{0,255}$/i.test(id)&&!privateInput(id)))].slice(0,8);
   const journal={earlier,omitted:split-earlier.length,references};
   const prior=messages.at(-1);
   const replay=prior?.handoff==='replay'?prior.run:prior?.handoff==='about'?prior.replay:undefined;

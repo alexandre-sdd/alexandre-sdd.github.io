@@ -14,17 +14,9 @@ function normalizeTimes(text){
     String(Number(hours)%12+(suffix.toLowerCase()==='pm'?12:0)).padStart(2,'0')+':'+(minutes||'00'));
 }
 
-function asksForMeeting(text){
-  // Require a direct invitation or an explicit meeting object. In particular,
-  // “meet” and “talk” can also introduce ordinary interview questions.
-  return [
-    /^(?:can|could|may) (?:we|i) (?:meet|chat|talk|speak)(?:$| (?:on|at|next|this|tomorrow|today|in person|for (?:a |an )?(?:call|interview|meeting))\b)/i,
-    /^(?:are you|is (?:he|alexandre)) (?:free|available) (?:to (?:meet|chat|talk)(?:$| (?:on|at|next|this|tomorrow|today)\b)|for (?:a |an )?(?:call|interview|meeting)\b)/i,
-    /^(?:i['’]d like to |i want to |let['’]s |can you |could you )?(?:book|schedule|set up|arrange) (?:an? )?(?:interview|meeting|call|chat|appointment)\b/i,
-    /^(?:i['’]d like to |i want to |let['’]s )(?:meet|interview (?:you|alexandre))(?:$| (?:on|at|next|this|tomorrow|today)\b)/i
-  ].some(pattern=>pattern.test(text));
-}
-const timeReply=/^(?:(?:what about|how about|instead|try|make it|and|can we do|let['’]s do|move it to) )?(?:(?:next|this|on|at|from|between|after|before) )?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|lundi|mardi|mercredi|jeudi|vendredi|tomorrow|today|\d{4}-\d\d-\d\d|\d{1,2}:\d\d)\b/i;
+// A privacy pause alone is not consent to consult local calendars. Only a
+// complete slot reply can refine a review that already has an active slot.
+const timeReply=/^(?:(?:what about|how about|instead|try|make it|and|can we do|let['’]s do|move it to) )?(?:(?:next|this|on|at|from|between|after|before) )?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|lundi|mardi|mercredi|jeudi|vendredi|tomorrow|today|\d{4}-\d\d-\d\d|\d{1,2}:\d\d)(?: (?:at |from |between )?\d{1,2}:\d\d)?(?: (?:to|and) \d{1,2}:\d\d)?(?: UTC)?(?: instead| please)?$/i;
 
 // Only the loopback private review invokes this path. It receives structured
 // weekday and time fields. The user's text stays in the browser.
@@ -68,25 +60,25 @@ export function conversationTurn(input,prior,today=new Date(),live=false){
   const command=bobCommand(input);
   const intent=schedulingIntent(text);
   const explicitCheck=/^(?:check|show|open)(?: me)?(?: my)? (?:calendars?|availability)$/i.test(text);
-  const invitation=intent==='live'||asksForMeeting(text);
-  const slot=/\b(?:monday|tuesday|wednesday|thursday|friday|lundi|mardi|mercredi|jeudi|vendredi|\d{4}-\d\d-\d\d|\d{1,2}:\d\d)\b/i.test(text);
   // A scheduling hint protects free text but does not authorize a read.
   // Outside an active review require an explicit command or a whole
   // invitation with a specific time, never an incidental weekday.
   const appointment=/^(?:can|could|may) we meet (?:on )?(?:next )?(?:monday|tuesday|wednesday|thursday|friday|\d{4}-\d\d-\d\d) (?:at )?\d{1,2}:\d\d(?: UTC)?$/i;
-  const refining=prior?.handoff==='live' && (timeReply.test(text)||(invitation&&slot));
+  const refining=prior?.handoff==='live'&&prior.slot&&timeReply.test(text);
   if(live&&(explicitCheck||appointment.test(text)||refining)){
     return propose(text,prior,today);
   }
   // Unknown text in a private sequence cannot escape via a demo command,
   // follow-up, or model request. Returning requires a separate UI action.
-  if(privateMode(prior)||explicitCheck||invitation||command==='live'||privateInput(input)){
+  if(privateMode(prior)||explicitCheck||intent==='live'||command==='live'||privateInput(input)){
     return {
       handoff:live?'live':'private',
       ...(live&&prior?.slot?{slot:prior.slot}:{}),
       content:live
-        ?'Calendar details stay on this Mac. Nothing has been booked. Enter a weekday and time in UTC or return to the interview.'
-        :'This page only plays recordings. I can’t check calendars or book a meeting. You can contact Alexandre directly.'
+        ?'Calendar details stay on this Mac. Nothing has been booked. '+
+          (prior?.slot?'Enter a weekday and time in UTC':'Enter “Check my calendars” for a local review')+
+          ' or select “Back to interview” to resume.'
+        :'This page only plays recordings. I can’t check calendars or book a meeting. Contact Alexandre directly or select “Back to interview” to resume.'
     };
   }
   if(command==='demo')return {handoff:'lab',content:'Use the separate lab to try a simulated calendar.'};

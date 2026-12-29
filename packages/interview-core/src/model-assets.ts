@@ -24,3 +24,16 @@ export async function checkAssets() {
   }
   return true;
 }
+
+// Classifier assets are installed separately. A smaller host can run the
+// native API with extractive evidence and no second ONNX session.
+export const verifier = {
+  repository: "Xenova/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7",
+  revision: "0864ced79bf1ef851bfaf9dd9de0aa54d735d9d0",
+  modelRoot: fileURLToPath(new URL("../models/xnli-int8/", import.meta.url)),
+  artifacts: [
+    ["onnx/model_int8.onnx", "0e00534691cac71d2a9a0319bce19df9d7c6f003acea00bef9967560584c1a77"],
+    ["tokenizer.json", "e23095eb61ba944c7be3a5d3e8ec19e37ce7ced0daa03550bde03e83c21b3f8a"],
+    ["tokenizer_config.json", "64c74bfe22b045501100885982d45e3280d33fd17e8ea576cdca4988e10a6ad9"]
+  ]
+} as const;

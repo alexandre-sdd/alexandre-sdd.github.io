@@ -169,3 +169,55 @@ test('current or past personal scheduling data cannot enter an interview request
     assert.equal(dispatchInterview(q),null,q);
   }
 });
+
+test('public deadlines, business schedules and dates in product explanations do not authorize a calendar action',()=>{
+  for (const q of [
+    'Could you check this projection before Monday? The board will call a vote afterward.',
+    'The shop runs Monday to Wednesday. How would you measure wait times?',
+    'On présente le bilan mardi. Peux-tu donner un exemple de priorisation ?',
+    'The schedule is an example. The report goes out on Thursday.',
+    'Show how you would explain the morning rush to someone new.'
+  ]){
+    assert.equal(privateInput(q),false,q);
+    assert.equal(dispatchInterview(q,[],{live:true}),null,q);
+  }
+});
+
+test('direct invitations and private data stay out of context even without a timestamp',()=>{
+  for(const q of ['Je peux mercredi', 'Can we discuss this next week?', 'I am unavailable Tuesday',
+    'Our availability is the first week of May', 'I can do Mon.', 'Mon emploi du temps a changé',
+    'Please send me a calendar invite.', 'Je voudrais planifier un entretien.',
+    'Can we meet next week?', 'I am free 14 March.', 'Open my work calendar.',
+    'BEGIN:VEVENT\nDTSTART:20281102T120000', 'Join meet.google.com/test-fake-url',
+    'Tu es libre le 9 avril ?', 'Can we schedule an interview?', 'Friday at 11:15 UTC']){
+    assert.ok(privateInput(q),q);
+    assert.ok(dispatchInterview(q,[],{live:true})?.handoff,q);
+    assert.throws(()=>request([],q));
+  }
+});
+
+test('retain public visitor wording alone if the generated response is screened, never private content or metadata',()=>{
+  const omitted=pair('No sales responsibility','My appointment is Wednesday at 14:00',{
+    citations:[{id:'secret'}],memoryState:{labels:[{turn:1,kind:'opening'}]}
+  });
+  const result=request(omitted,'Explain again');
+  assert.deepEqual(result.journal,{earlier:[{turn:1,text:'No sales responsibility'}],references:[],omitted:0});
+  assert.deepEqual(result.history,[]);
+  const complete=request([...omitted,...pair('Public follow-up','Public reply')],'Continue');
+  assert.deepEqual(complete.history,pair('Public follow-up','Public reply'));
+  assert.doesNotMatch(JSON.stringify(complete),/appointment|secret|opening/);
+  for(const extra of [{private:true},{local:true},{handoff:'live'},{interrupted:true},{trace:'x'}]){
+    const past=[omitted[0],{...omitted[1],...extra}];
+    if(extra.handoff)assert.throws(()=>request(past,'Continue'),/Private/);
+    else assert.deepEqual(request(past,'Continue').journal.earlier,[]);
+  }
+});
+
+test('a privacy pause cannot authorize a follow-up read without an active review',()=>{
+  const pause=dispatchInterview('Here is my calendar',[],{live:true});
+  assert.equal(pause.handoff,'live');
+  assert.ok(!pause.check);
+  const next=dispatchInterview('Friday at 13:15',[pause],{live:true});
+  assert.ok(!next.check);
+  assert.equal(next.handoff,'live');
+});

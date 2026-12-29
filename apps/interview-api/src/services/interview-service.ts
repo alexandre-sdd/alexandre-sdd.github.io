@@ -6,8 +6,12 @@ import type { InterviewTurn, RetrievalMatch, RolePreset } from "@portfolio/inter
 import type { AppConfig } from "../config.js";
 import type { InterviewRequest, TurnLabel } from "../schemas.js";
 import { checkClaims, citation, timeline } from "./grounding.js";
+import type { GroundingResult } from "./checked-reply.js";
+
+const protocol = "semantic-v2";
 
 export interface LlmAnswer {
+  grounding?: GroundingResult;
   answer: string;
   citationIds?: string[];
   labels?: TurnLabel[];
@@ -110,7 +114,7 @@ export function createInterviewService(config: AppConfig, llm: LlmService) {
 
   async function run(params: InterviewRequest, emit?: Emit) {
     const role = ROLE_PRESET_MAP.get(params.roleId ?? "") ?? ROLE_PRESET_MAP.get(DEFAULT_ROLE_ID)!;
-    await emit?.({type:"meta", mode, role, citations:[], projectsUsed:[]});
+    await emit?.({type:"meta", protocol, mode, role, citations:[], projectsUsed:[]});
     const ping = /^(?:test|testing|just testing|ping)[.!?]*$/i.test(params.question);
     const input = ping ? undefined : await prepare(params, role);
     let result: LlmAnswer;
@@ -141,15 +145,26 @@ export function createInterviewService(config: AppConfig, llm: LlmService) {
     const ids = [...new Set(result.citationIds ?? [])];
     const cited = ids.flatMap(id => pool.get(id) ?? []);
     const projectsUsed = sourceViews(cited);
-    const checks = checkClaims(result.answer, cited.map(c => c.chunk), cited.length !== ids.length);
+    // Native checks bind each measurement to its own statement. Never use a
+    // different record or a visitor-provided number to validate that claim.
+    const checks = result.grounding
+      ? [...new Set(result.grounding.checks)]
+      : checkClaims(result.answer, cited.map(c => c.chunk), cited.length !== ids.length);
     const visible = input && visibleTurns(input);
-    const labels = result.labels?.filter(l => visible?.has(l.turn)).slice(0,32) ?? [];
+    const updated = result.labels?.filter(l => visible?.has(l.turn)) ?? [];
+    const retained = input?.journal.labels?.filter(l => !updated.some(next=>next.turn===l.turn)) ?? [];
+    const labels = [...new Map([...retained,...updated].map(l=>[l.turn+"/"+l.kind,l])).values()].slice(-32);
     const memoryState = ping && params.memoryState ? params.memoryState : {
       activeTopic:"general", lastIntent:"general", askedEntities:[], labels,
       recentSources:projectsUsed.slice(0,4).map(({title, sourceType}) => ({title,sourceType}))
     };
     const payload = {
-      origin, mode, role, answer:result.answer, citations:cited.map(citation), projectsUsed,
+      protocol, origin, mode, role, answer:result.answer, projectsUsed,
+      grounding:result.grounding?.path,
+      citations:cited.map(item => {
+        const excerpts=result.grounding?.excerpts.get(item.chunk.id);
+        return {...citation(item),...(excerpts?.length ? {excerpt:excerpts.join(" … ")} : {})};
+      }),
       confidence:checks.length || (!ping && !cited.length) ? "low" : result.confidence ?? "medium",
       checks, memoryState, followUps:result.followUps ?? [], usage:result.usage,
       retrieval:{
@@ -169,7 +184,7 @@ export function createInterviewService(config: AppConfig, llm: LlmService) {
     answerQuestion: (params: InterviewRequest) => run(params),
     streamQuestion: (params: InterviewRequest, emit: Emit) => run(params, emit),
     getConfigPayload: () => ({
-      defaultRoleId:DEFAULT_ROLE_ID, roles:ROLE_PRESETS, seededQuestions:SEEDED_QUESTIONS,
+      protocol, defaultRoleId:DEFAULT_ROLE_ID, roles:ROLE_PRESETS, seededQuestions:SEEDED_QUESTIONS,
       corpus:{generatedAt:corpus.generatedAt, chunkCount:corpus.chunkCount}
     }),
     async searchEvidence(query: string, _roleId?: string, topK = top) {

@@ -1,4 +1,5 @@
-import {dispatchInterview,interviewContext,interviewRequest} from './interview-context.js';
+import {dispatchInterview,interviewContext,interviewRequest,visitorOnly} from './interview-context.js';
+import {connectionTarget,IncompatibleService,validateService,validateStream} from './connection.js';
 import {privateMode} from './condorchito-chat.js';
 import {privateInput} from './privacy.js';
 import {liveView,runLive} from './live-review.js';
@@ -9,13 +10,15 @@ import { portfolioDemos } from './recruiter-replies.js';
 import { projectResources } from './project-resources.js';
 
 const MAX_HISTORY_MESSAGES = 8;
-const localRailway = window.INTERVIEW_CONFIG?.apiBaseUrl === '/railway';
-const STORAGE_KEY = 'ai-lexandre-conversation-v1' + (localRailway ? '-railway' : '');
 const params = new URLSearchParams(location.search);
-const privateReview=location.hostname==='127.0.0.1'&&window.INTERVIEW_CONFIG?.privateReview===true;
+const settings = window.INTERVIEW_CONFIG || {};
+const target = connectionTarget(settings,location,params.get('api'));
+const {legacy:localRailway,privateReview,loopback}=target;
+const STORAGE_KEY = 'ai-lexandre-conversation-v1' + (localRailway ? '-railway' : '');
 let navigating=false;
-const loopback = ['localhost','127.0.0.1'].includes(location.hostname);
-const automatic={id:'auto',label:'Automatic',summary:'Follow the roles and priorities you describe in the conversation.'};
+const automatic=localRailway
+  ? {id:'auto',label:'Railway default (AI Engineer)',summary:'The legacy service applies its own role and searches again.'}
+  : {id:'auto',label:'Automatic',summary:'Follow the roles and priorities you describe in the conversation.'};
 const localRoles = [
   automatic,
   {id:'ai-engineer',label:'AI Engineer',summary:'Architecture, shipping, and reliable AI systems.'},
@@ -24,7 +27,7 @@ const localRoles = [
   {id:'research-engineer',label:'Research Engineer',summary:'Experiments, methodology, and research implementation.'},
   {id:'product-data-scientist',label:'Product / Data Scientist',summary:'User needs, stakeholder decisions, and product tradeoffs.'}
 ];
-const state = {apiBaseUrl:'',apiOverride:'',mode:'unknown',roles:localRoles,selectedRoleId:'auto',manualRole:false,messages:[],isStreaming:false,isConnected:false,messageCounter:0,scrollY:0,details:[],undo:null};
+const state = {...target,mode:'unknown',roles:localRoles,selectedRoleId:'auto',manualRole:false,messages:[],isStreaming:false,isConnected:false,messageCounter:0,scrollY:0,details:[],undo:null};
 const $ = (id) => document.getElementById(id);
 const els = Object.fromEntries(['interview','conversation','interview-form','question-input','question-label','submit-status','submit-button','submit-label','clear-thread','undo-clear','suggest-reply','suggested-replies','role-picker','role-summary','role-description','composer-tools','starter-prompts','service-notice','reconnect','dev-panel','dev-status'].map(id=>[id,$(id)]));
 const devMode = loopback && (params.has('dev') || Boolean(window.INTERVIEW_CONFIG?.showDevControls));
@@ -41,6 +44,11 @@ function storedPairs(messages){
     if(u?.role!=='user'||a?.role!=='assistant'||[u,a].some(m=>
       typeof m.content!=='string'||typeof m.id!=='string'||privateMode(m)||m.private||
       m.slot||m.frame||m.trace||m.isStreaming||m.interrupted||m.failed||m.error))continue;
+    if(visitorOnly(u,a)){
+      safe.push({id:u.id,role:'user',content:u.content},
+        {id:a.id,role:'assistant',content:'Reply omitted for privacy.',visitorOnly:true});
+      continue;
+    }
     if(privateInput(u.content)||(!a.local&&privateInput(a.content)))continue;
     safe.push(u,a);
   }
@@ -54,7 +62,7 @@ function storeSession() {
     const paused=privateMode(state.messages.at(-1));
     const input=els['question-input'].value;
     sessionStorage.setItem(STORAGE_KEY,JSON.stringify({
-      version:2,messages:storedPairs(state.messages),paused,messageCounter:state.messageCounter,
+      version:3,scope:state.scope,messages:storedPairs(state.messages),paused,messageCounter:state.messageCounter,
       selectedRoleId:state.selectedRoleId,manualRole:state.manualRole,apiOverride:state.apiOverride,
       draft:paused||privateReview||privateInput(input)?'':input,
       scrollY:window.scrollY,threadTop:$('thread-scroll').scrollTop,details:state.details
@@ -65,22 +73,29 @@ function storeSession() {
 function restoreSession() {
   try {
     const saved=JSON.parse(sessionStorage.getItem(STORAGE_KEY)||'null');
-    if(saved?.version!==2||!Array.isArray(saved.messages))return;
-    state.messages=storedPairs(saved.messages);
-    state.manualRole=saved.manualRole===true;
-    state.selectedRoleId=state.manualRole?saved.selectedRoleId:'auto';
-    state.messageCounter=Number(saved.messageCounter)||state.messages.length;
-    state.scrollY=Number(saved.scrollY)||0;
-    state.threadTop=Number(saved.threadTop)||0;
-    state.details=Array.isArray(saved.details)?saved.details:[];
-    state.apiOverride=saved.apiOverride||'';
+    if(!saved)return;
+    if(saved.version===3&&!params.has('api')&&saved.apiOverride){
+      Object.assign(state,connectionTarget(settings,location,saved.apiOverride));
+    }
+    // Keep an active privacy pause even after an upgrade or service change.
+    // History, role focus and draft belong to one backend and protocol only.
+    const sameService=saved.version===3&&saved.scope===state.scope&&Array.isArray(saved.messages);
+    if(sameService){
+      state.messages=storedPairs(saved.messages);
+      state.manualRole=saved.manualRole===true;
+      state.selectedRoleId=state.manualRole?saved.selectedRoleId:'auto';
+      state.messageCounter=Number(saved.messageCounter)||state.messages.length;
+      state.scrollY=Number(saved.scrollY)||0;
+      state.threadTop=Number(saved.threadTop)||0;
+      state.details=Array.isArray(saved.details)?saved.details:[];
+    }
     if(saved.paused){
       state.messages.push(
         {id:nextMessageId(),role:'user',action:true,local:true,content:'',handoff:'private'},
         {id:nextMessageId(),role:'assistant',local:true,handoff:'private',content:'Interview paused. No calendar details were saved.'}
       );
     }
-    if(!saved.paused&&!privateReview&&typeof saved.draft==='string'&&!privateInput(saved.draft)){
+    if(sameService&&!saved.paused&&!privateReview&&typeof saved.draft==='string'&&!privateInput(saved.draft)){
       els['question-input'].value=saved.draft;
     }
   } catch { /* Ignore older, invalid, or unavailable storage. */ }
@@ -112,10 +127,14 @@ function renderControls() {
   els['clear-thread'].disabled = state.isStreaming;
   els['clear-thread'].hidden = state.messages.length===0;
   els['undo-clear'].hidden = !state.undo;
+  els['undo-clear'].disabled = state.isStreaming;
   els['role-picker'].disabled = state.isStreaming;
   els['starter-prompts'].hidden = state.messages.length>0;
   $('recruiter-actions').hidden = inChat;
   els['service-notice'].hidden = state.isConnected || state.mode==='unknown';
+  els['service-notice'].querySelector('strong').textContent=state.mode==='incompatible'
+    ? 'This interview service uses a different version.'
+    : 'The interview is unavailable right now.';
   els['dev-panel'].hidden = !devMode;
   els['dev-status'].textContent = `API: ${state.apiBaseUrl} · mode: ${state.mode}`;
 }
@@ -450,21 +469,30 @@ function renderStream(message) {
   });
 }
 
-async function reconnect() {
+let connecting;
+function reconnect() {
+  connecting ??= connect().finally(()=>{connecting=null;});
+  return connecting;
+}
+
+async function connect() {
   els.reconnect.disabled=true;
+  state.isConnected=false;
   try {
+    const options={signal:AbortSignal.timeout(6000),redirect:'error',cache:'no-store'};
     const [healthResponse,configResponse]=await Promise.all([
-      fetch(`${state.apiBaseUrl}/v1/health`,{signal:AbortSignal.timeout(6000)}),
-      fetch(`${state.apiBaseUrl}/v1/config`,{signal:AbortSignal.timeout(6000)})
+      fetch(`${state.apiBaseUrl}/v1/health`,options),
+      fetch(`${state.apiBaseUrl}/v1/config`,options)
     ]);
     if(!healthResponse.ok || !configResponse.ok)throw new Error('Interview unavailable');
     const [health,config]=await Promise.all([healthResponse.json(),configResponse.json()]);
+    validateService(health,config,localRailway);
     state.mode=health.mode;
-    if(config.roles?.length)state.roles=[automatic,...config.roles.filter(r=>r.id!=='auto')];
+    state.roles=[automatic,...config.roles.filter(r=>r.id!=='auto')];
     state.isConnected=true;
     if(!state.isStreaming)status();
-  } catch {
-    state.isConnected=false;state.mode='unreachable';
+  } catch (error) {
+    state.mode=error instanceof IncompatibleService?'incompatible':'unreachable';
     if(!state.isStreaming)status('You can browse the work below or try the service again.');
   } finally {
     renderRoles();renderControls();els.reconnect.disabled=false;
@@ -484,18 +512,24 @@ function finishAnswer(message,payload) {
 }
 
 async function streamQuestion(question,message,memory) {
-  const response=await fetch(`${state.apiBaseUrl}/v1/interview/stream`,{method:'POST',headers:{'Content-Type':'application/json',...(localRailway?{'x-approve-generation':'once'}:{})},body:requestBody(question,memory),signal:AbortSignal.timeout(90000)});
-  if(!response.ok || !response.body)throw new Error('Streaming unavailable');
+  const expectedRole=state.selectedRoleId==='auto'&&localRailway?'ai-engineer':state.selectedRoleId;
+  const validate=validateStream(localRailway,state.mode,expectedRole);
+  const response=await fetch(`${state.apiBaseUrl}/v1/interview/stream`,{
+    method:'POST',redirect:'error',signal:AbortSignal.timeout(90000),
+    headers:{'Content-Type':'application/json',...(localRailway?{'x-approve-generation':'once'}:{})},
+    body:requestBody(question,memory)
+  });
+  if(!response.ok||!response.body||!response.headers.get('content-type')?.startsWith('text/event-stream'))throw new Error('Streaming unavailable');
   const reader=response.body.getReader(),decoder=new TextDecoder();
   let buffer='',finished=false;
   function handleFrame(frame) {
     const data=frame.split('\n').filter(line=>line.startsWith('data:')).map(line=>line.slice(5).trimStart()).join('\n');
     if(!data)return;
     const event=JSON.parse(data);
+    validate(event);
     if(event.type==='meta') {message.projectsUsed=event.projectsUsed || [];message.citations=event.citations || [];}
     if(event.type==='token') {message.content+=event.text || '';renderStream(message);}
     if(event.type==='done') {finishAnswer(message,event.payload);finished=true;}
-    if(event.type==='error')throw new Error('Stream failed');
   }
   try {
     while(true) {
@@ -553,13 +587,28 @@ async function submitQuestion(question, {action=false,week}={}) {
     storeSession();
     return;
   }
-  const memory=interviewContext(state.messages,question,MAX_HISTORY_MESSAGES);
-  if(localRailway&&!window.confirm('Send this question and prior interview context to Railway for one potentially billable OpenAI reply? No automatic retry.\n\n'+question)){
+  // Local controls remain usable offline. A model request must wait for the
+  // actual service contract, even if the visitor submits during page load.
+  if(!state.isConnected){
+    state.isStreaming=true;
+    renderControls();
+    await reconnect();
+    state.isStreaming=false;
+    renderControls();
+    if(!state.isConnected){
+      if(!els['question-input'].value)els['question-input'].value=question;
+      status('Interview unavailable. Your question stayed in this tab.','danger');
+      storeSession();
+      return;
+    }
+  }
+  if(localRailway&&!window.confirm('Railway compatibility mode uses legacy retrieval and defaults to AI Engineer. Send this question and prior interview context for one potentially billable OpenAI reply? No automatic retry.\n\n'+question)){
     els['question-input'].value=question;
     status('Question kept as a draft. Nothing sent.');
     storeSession();
     return;
   }
+  const memory=interviewContext(state.messages,question,MAX_HISTORY_MESSAGES);
   visibleCharacters = 0;
   state.messages.push(user,assistant);state.isStreaming=true;state.undo=null;
   appendExchange(user,assistant);renderSuggestedReplies();renderControls();status('Answering…');storeSession();
@@ -567,10 +616,14 @@ async function submitQuestion(question, {action=false,week}={}) {
   try {
     await streamQuestion(question,assistant,memory);
     status('Answer ready.');
-  } catch {
+  } catch (error) {
     assistant.isStreaming=false;assistant.interrupted=true;
+    if(error instanceof IncompatibleService){
+      assistant.content='';
+      assistant.citations=[];assistant.projectsUsed=[];assistant.followUps=[];assistant.checks=[];
+    }
     if(!assistant.content)assistant.content='The interview service couldn’t answer right now. Try again or browse the published work.';
-    state.isConnected=false;state.mode='unreachable';
+    state.isConnected=false;state.mode=error instanceof IncompatibleService?'incompatible':'unreachable';
     if(!els['question-input'].value)els['question-input'].value=question;
     status('The service is unavailable. Try your question again or browse my work.','danger');
   } finally {
@@ -652,18 +705,15 @@ function bindEvents() {
 
 function init() {
   restoreSession();
-  // Local QA may select a loopback fixture. Public URLs cannot redirect chat.
-  const override=params.get('api') || state.apiOverride;
-  state.apiOverride=!privateReview && loopback &&
-    /^http:\/\/(?:127\.0\.0\.1|localhost):\d+$/.test(override) ? override : '';
-  state.apiBaseUrl=(state.apiOverride || window.INTERVIEW_CONFIG?.apiBaseUrl || window.INTERVIEW_CONFIG?.localApiBaseUrl || '').trim().replace(/\/+$/,'');
   if('scrollRestoration' in history)history.scrollRestoration='manual';
   els['question-input'].disabled=false;els['composer-tools'].hidden=false;
   bob=mountBob();
   const trigger=document.querySelector('.bob-open');
   if(privateReview){
-    document.title=localRailway?'Railway · AI-lexandre + Condorchito':'Local · Condorchito + AI-lexandre';
-    const note=element('small','private-mode',localRailway?'Railway · Approval per reply · No booking':'Private · Live Holo 4B · No booking');
+    document.title=localRailway?'Railway compatibility · AI-lexandre + Condorchito':'Local · Condorchito + AI-lexandre';
+    const note=element('small','private-mode',localRailway
+      ? 'Legacy Railway · AI Engineer default · Approve each reply · No booking'
+      : 'Mock answers · Local calendar review · No booking');
     document.querySelector('.identity-description').after(note);
     trigger.querySelector('.bob-link').textContent='Check my calendars';
     trigger.querySelector('.bob-purpose').textContent='Condorchito · Google + iCloud';

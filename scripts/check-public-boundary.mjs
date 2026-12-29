@@ -7,6 +7,8 @@ const origin='http://127.0.0.1:'+Number(process.env.RECRUITER_PORT||18765);
 const site='https://portfolio.invalid';
 const config=execFileSync('git',['show','HEAD:interview/config.js'],{encoding:'utf8'});
 const railway=config.match(/apiBaseUrl: "(https:\/\/[^"]+)"/)[1];
+const legacyConfig={defaultRoleId:'ai-engineer',roles:[{id:'ai-engineer',label:'AI Engineer'}]};
+const nativeConfig={protocol:'semantic-v2',defaultRoleId:'auto',roles:[{id:'auto',label:'Automatic'}]};
 assert.equal((await (await fetch(origin+'/v1/health')).json()).mode,'mock');
 for(const path of ['/docs/agent/events.jsonl','/.env','/apps/interview-api/.env.example',
   '/scripts/agent-check.mjs','/package.json','/assets/resume/resume_feb.pdf',
@@ -20,6 +22,8 @@ try{
     page.setDefaultTimeout(6000);
     const errors=[],posts=[],bodies=[];
     let dropFrame=true;
+    let stale=width===1280;
+    const gate=Promise.withResolvers();
     page.on('pageerror',err=>errors.push(err.name));
     await page.route('**/*',async route=>{
       const req=route.request(),url=new URL(req.url()),path=url.pathname;
@@ -35,6 +39,10 @@ try{
         bodies.push(req.postDataJSON());
       }
       if(path==='/interview/config.js')return route.fulfill({contentType:'application/javascript',body:config});
+      if(stale&&path==='/v1/config'){
+        await gate.promise;
+        return route.fulfill({headers,json:legacyConfig});
+      }
       if(dropFrame && path.startsWith('/assets/condorchito/') && path.endsWith('.png')){
         dropFrame=false;
         return route.abort();
@@ -44,7 +52,20 @@ try{
       if(!res.ok())errors.push(path);
       return route.fulfill({status:res.status(),body:await res.body(),headers:{...headers,'content-type':res.headers()['content-type']}});
     });
-    await page.goto(site+'/?dev&api=http://localhost:9000');
+    await page.goto(site+'/?dev&api=http://localhost:9000',{waitUntil:'domcontentloaded'});
+    if(stale){
+      await page.fill('#question-input','Question before the service is ready');
+      await page.click('#submit-button');
+      await page.waitForSelector('#submit-button:disabled');
+      gate.resolve();
+      await page.waitForSelector('#service-notice:visible');
+      await page.waitForSelector('#submit-button:enabled');
+      assert.match(await page.innerText('#service-notice'),/different version/);
+      assert.equal(await page.inputValue('#question-input'),'Question before the service is ready');
+      assert.deepEqual(posts,[]);
+      stale=false;
+      await page.click('#reconnect');
+    }
     await page.waitForFunction(()=>document.querySelector('#dev-status').textContent.includes('mode: mock'));
     assert.ok(await page.isHidden('#dev-panel'));
     await page.fill('#question-input','Did you use AI agents at Tiffany?');
@@ -119,24 +140,30 @@ try{
   page.setDefaultTimeout(6000);
   const local='http://127.0.0.1:19001';
   const bodies=[],failures=[];
-  let checks=0;
+  let checks=0,legacy=false;
   page.on('pageerror',err=>failures.push(err.name));
   await page.route('**/*',async route=>{
     const req=route.request(),url=new URL(req.url()),path=url.pathname;
     if(url.origin===local){
       if(path==='/interview/config.js')return route.fulfill({contentType:'application/javascript',
-        body:'window.INTERVIEW_CONFIG={apiBaseUrl:location.origin, privateReview:true}'});
-      if(path==='/v1/health')return route.fulfill({json:{mode:'mock'}});
-      if(path==='/v1/config')return route.fulfill({json:{roles:[{id:'ai-engineer',label:'AI Engineer'}]}});
+        body:'window.INTERVIEW_CONFIG='+JSON.stringify({apiBaseUrl:legacy?'/railway':local,privateReview:true,legacyRailway:legacy})});
+      const base=legacy?'/railway':'';
+      if(path===base+'/v1/health')return route.fulfill({json:{mode:'mock'}});
+      if(path===base+'/v1/config')return route.fulfill({json:legacy?legacyConfig:nativeConfig});
       if(path==='/journey/week'){
         checks++;
         return route.fulfill({json:{slots:[{date:req.postDataJSON().monday,weekday:'Monday',time:'13:15'}]}});
       }
-      if(path==='/v1/interview/stream'){
+      if(path===base+'/v1/interview/stream'){
+        if(legacy&&req.headers()['x-approve-generation']!=='once')failures.push('missing approval');
         bodies.push(req.postDataJSON());
+        const service=legacy?legacyConfig:nativeConfig;
+        const identity={protocol:service.protocol,role:{id:service.defaultRoleId},mode:'mock'};
+        const answer=bodies.length===4?'Can we meet on Tuesday at 13:15 with private-canary?':'Public answer';
         const event=bodies.length===2?{type:'token',text:'interrupted-canary'}:
-          {type:'done',payload:{answer:'Public answer',mode:'mock',origin:'mock',citations:[{id:'example'}]}};
-        return route.fulfill({contentType:'text/event-stream',body:'data: '+JSON.stringify(event)+'\n\n'});
+          {type:'done',payload:{...identity,answer,origin:'mock',citations:[{id:'example'}]}};
+        const body=[{type:'meta',...identity},event].map(e=>'data: '+JSON.stringify(e)+'\n\n').join('');
+        return route.fulfill({contentType:'text/event-stream',body});
       }
       if(req.method()==='GET'&&!/^\/(journey|calendar|v1)\//.test(path)){
         const res=await page.request.get(origin+path,{maxRedirects:0});
@@ -171,7 +198,29 @@ try{
   assert.equal(bodies[2].history.length,2);
   assert.equal(bodies[2].history[0].content,'First public question');
   assert.doesNotMatch(JSON.stringify(bodies[2]),/private-canary|interrupted-canary|13:15/);
+  await ask('Retain this public question alone');
+  await page.reload();
+  await page.getByText('Reply omitted for privacy.').waitFor();
+  assert.doesNotMatch(await page.evaluate(()=>JSON.stringify(sessionStorage)),/private-canary|13:15/);
+  await ask('Continue the discussion');
+  assert.equal(bodies[4].journal.earlier.at(-1).text,'Retain this public question alone');
+  assert.doesNotMatch(JSON.stringify(bodies[4]),/private-canary|13:15|Reply omitted/);
+  legacy=true;
+  await page.reload();
+  await page.waitForSelector('.private-mode');
+  assert.match(await page.innerText('.private-mode'),/Legacy Railway.*AI Engineer/);
+  assert.equal(await page.locator('.exchange').count(),0);
+  let confirmation;
+  page.once('dialog',dialog=>{confirmation=dialog.message();return dialog.dismiss()});
+  await ask('Approve each reply separately');
+  assert.match(confirmation,/legacy retrieval.*AI Engineer/);
+  assert.equal(bodies.length,5);
+  page.once('dialog',dialog=>dialog.accept());
+  await ask('Approve each reply separately');
+  assert.equal(bodies.length,6);
+  assert.deepEqual(bodies[5].history,[]);
+  assert.equal(await page.innerText('.answer'),'Public answer');
   assert.deepEqual(failures,[]);
-  console.log('PASS isolated private controls, synthetic calendar, interrupted stream, no retry');
+  console.log('PASS isolated controls, synthetic calendar, interrupted stream, screened history and simulated legacy approval');
   await page.close();
 }finally{await browser.close()}

@@ -276,14 +276,15 @@ try {
  // Long-answer fixture uses published CHANEL facts. It exercises pacing and
  // scrolling; it does not stand in for model-answer quality or live API QA.
  const payload=JSON.parse(await fs.readFile(new URL('../docs/redesign/long-answer-fixture.json',import.meta.url),'utf8'));
+ const identity={mode:'mock',protocol:'semantic-v2',role:{id:'auto'}};
  const fixtureServer=http.createServer(async(req,res)=>{
    res.setHeader('Access-Control-Allow-Origin',new URL(site).origin);res.setHeader('Access-Control-Allow-Headers','content-type');
    if(req.method==='OPTIONS'){res.end();return;}
    if(req.url==='/v1/health' || req.url==='/v1/config'){const response=await fetch(api+req.url);res.setHeader('Content-Type','application/json');res.end(await response.text());return;}
    res.setHeader('Content-Type','text/event-stream');res.setHeader('Cache-Control','no-cache');res.flushHeaders();
-   res.write(`data: ${JSON.stringify({type:'meta',projectsUsed:payload.projectsUsed,citations:payload.citations})}\n\n`);
+   res.write(`data: ${JSON.stringify({type:'meta',...identity,projectsUsed:payload.projectsUsed,citations:payload.citations})}\n\n`);
    for(const text of payload.answer.match(/.{1,100}/gs)) {res.write(`data: ${JSON.stringify({type:'token',text})}\n\n`);await delay(80);}
-   res.end(`data: ${JSON.stringify({type:'done',payload})}\n\n`);
+   res.end(`data: ${JSON.stringify({type:'done',payload:{...payload,...identity}})}\n\n`);
  });
  await new Promise(resolve=>fixtureServer.listen(8949,'127.0.0.1',resolve));
  try {

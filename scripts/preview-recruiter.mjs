@@ -47,15 +47,17 @@ const types={
   '.svg':'image/svg+xml','.woff2':'font/woff2','.pdf':'application/pdf'
 };
 const files=execFileSync('git',['ls-tree','-r','--name-only',revision],{encoding:'utf8'}).split('\n');
+const clientConfig={apiBaseUrl:railway?'/railway':origin,privateReview:local,legacyRailway:railway};
 for(const file of files){
   if(/^assets\/resume\/(?:resume_april_legacy|resume_feb)\.pdf$/.test(file))continue;
   const type=types[extname(file)];
   if(!type || !/^(?:[^/]+\.(?:html|css|js)$|content\.json$|assets\/|interview\/|work\/|booking\/(?:results\/|(?:journey|calendar)\.html$))/.test(file))continue;
-  const data=file==='interview/config.js'?'window.INTERVIEW_CONFIG={apiBaseUrl:'+(railway?'"/railway"':'location.origin')+',privateReview:'+local+'};':
+  const data=file==='interview/config.js'?'window.INTERVIEW_CONFIG='+JSON.stringify(clientConfig)+';':
     execFileSync('git',['show',revision+':'+file],{maxBuffer:24e6});
   const serve=async(_,reply)=>reply.type(type).send(data);
   app.get('/'+file,serve);
   if(file.endsWith('index.html'))app.get('/'+file.slice(0,-10),serve);
 }
 await app.listen({host,port});
-console.log(local?'Private review only':'Public snapshot',revision.slice(0,7),origin);
+console.log(local?'Private review only':'Public snapshot',revision.slice(0,7),origin,
+  railway?'Legacy Railway compatibility, AI Engineer default, approval per reply':'Native API, mock answers');

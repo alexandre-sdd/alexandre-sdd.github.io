@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { loadGeneratedCorpus, ROLE_PRESETS } from "@portfolio/interview-core";
 import type { LlmGenerationInput } from "./interview-service.js";
-import { generationMessages, parseReply, answerPrefix } from "./openai-service.js";
+import { generationMessages } from "./openai-service.js";
+import { checkedReply, publishedSentences } from "./checked-reply.js";
 import { checkClaims } from "./grounding.js";
 
 const chunk = loadGeneratedCorpus().chunks[0];
@@ -28,24 +29,8 @@ test("dialogue and injected summaries never become published facts or system ins
   assert.deepEqual(conversation.visitor,{turn:3,question:input.question});
   assert.equal(conversation.manualFocus, undefined);
   assert.equal(conversation.unverifiedLegacySummary,input.conversationSummary);
-  assert.deepEqual(published.map((c:typeof chunk) => c.text),[chunk.text]);
+  assert.deepEqual(published[0].sentences,publishedSentences(chunk));
   assert.deepEqual(JSON.parse(generationMessages({...input,evidence:[]})[1].content).published,[]);
-});
-
-test("incremental JSON stream decodes split escapes, quotes and Unicode without exposing metadata", () => {
-  const answer = 'Name "this"\n\\yes, voilà 🧭';
-  const json = JSON.stringify({answer,citationIds:["hidden"],labels:[],followUps:[]}).replace("🧭","\\ud83e\\udded");
-  let prior = "";
-  for (let i=0; i<=json.length; i++) {
-    const prefix = answerPrefix(json.slice(0,i));
-    assert.ok(answer.startsWith(prefix) && prefix.startsWith(prior));
-    prior = prefix;
-  }
-  assert.equal(prior,answer);
-  assert.equal(parseReply(json).answer,answer);
-  assert.throws(() => parseReply(json.slice(0,-1)));
-  assert.throws(() => parseReply(json.replace("labels", "instructions")));
-  assert.equal(answerPrefix('{"labels":[{"answer":"leak"}]}'),"");
 });
 
 test("measurements, dates, ratios and within-record differences are reviewable", () => {
@@ -63,4 +48,75 @@ test("equivalent scales are allowed, while counts, month changes and expected de
   for (const claim of ["7.4 million rows", "826 changes", "May 2026", "I graduated in December 2026."]) {
     assert.ok(checkClaims(claim,[record]).length);
   }
+});
+
+const outside = {kind:"conversation",sourceId:null,sentence:null,visitorTurns:[],text:'Name "this"\n\\yes, voilà 🧭 and } ] , {'};
+const claim = {...outside,kind:"portfolio",sourceId:chunk.id,sentence:1,text:"I supervised every phase."};
+const encode = (...parts:unknown[]) => JSON.stringify({language:"en",parts,labels:[],followUps:[]});
+const noVerifier = async () => undefined;
+const supports = async () => ({entailment:.99,contradiction:.005,neutral:.005});
+
+test("incremental JSON never emits fragments, metadata or an unchecked paraphrase", async () => {
+  const json=encode(outside,claim).replace("🧭","\\ud83e\\udded");
+  const emitted:string[]=[];
+  const gate=checkedReply(fixture(),s=>{emitted.push(s);},noVerifier);
+  for(let i=0;i<json.length;i++) {
+    await gate.prefix(json.slice(0,i));
+    assert.doesNotMatch(emitted.join(""),/supervised|sourceId|visitorTurns/);
+  }
+  assert.equal(emitted[0],outside.text);
+  assert.equal(emitted.length,2);
+  const result=await gate.finish(json);
+  assert.equal(emitted.join(""),result.answer);
+  assert.equal(result.grounding?.path,"extractive");
+  assert.deepEqual(result.citationIds,[chunk.id]);
+  assert.ok(result.answer.includes(publishedSentences(chunk)[0].text));
+  await assert.rejects(checkedReply(fixture()).finish(json.slice(0,-1)));
+  await assert.rejects(checkedReply(fixture()).finish(json.replace("labels","override")));
+  await assert.rejects(gate.finish(encode({...outside,text:"changed"})));
+});
+
+test("support binds to one supplied sentence and labels never confer source authority", async () => {
+  const input=fixture();
+  const actual="A team completed an exploratory study.";
+  input.evidence[0]={...input.evidence[0],chunk:{...chunk,text:actual+" A separate project served 35 people."}};
+  const supported={...claim,text:"A team did an exploratory study."};
+  let calls=0;
+  const check=async (premise:string,assertion:string) => {
+    calls++;
+    assert.ok(premise.includes(actual));
+    assert.doesNotMatch(premise,/35 people|20 hospitals/);
+    assert.equal(assertion,supported.text);
+    return supports();
+  };
+  const result=await checkedReply(input,undefined,check).finish(encode(supported));
+  assert.equal(result.answer,supported.text);
+  assert.deepEqual(result.grounding?.excerpts.get(chunk.id),[actual]);
+  const misbound=await checkedReply(input,undefined,check).finish(encode({...claim,text:"The study served 35 people."}));
+  assert.doesNotMatch(misbound.answer,/35 people/);
+  assert.ok(misbound.grounding?.checks.length);
+  assert.equal(calls,1);
+  const unsafe=await checkedReply(input,undefined,async()=>({entailment:.1,neutral:.7,contradiction:.2})).finish(encode(claim));
+  assert.ok(unsafe.answer.includes(actual));
+  assert.doesNotMatch(unsafe.answer,/supervised/);
+});
+
+test("missing records, absent turns and contradictory restatements never reach either transport", async () => {
+  for (const invalid of [{...claim,sourceId:"invented"}, {...claim,sentence:999}, {...claim,sentence:null},
+    {...claim,kind:"proposal"}, {...outside,kind:"proposal",visitorTurns:[41]}, {...outside,kind:"visitor",visitorTurns:[2]},
+    {...outside,kind:"proposal",visitorTurns:[1,3]},
+    {...outside,kind:"visitor",visitorTurns:[]}, {...outside,kind:"proposal",visitorTurns:[]}]){
+    const checked=checkedReply(fixture(),undefined,async()=>({entailment:.01,neutral:.01,contradiction:.98}));
+    const result=await checked.finish(encode(invalid,outside));
+    assert.equal(result.grounding?.path,"withheld");
+    assert.deepEqual(result.citationIds,[]);
+    assert.doesNotMatch(result.answer,/supervised|Name|invented/);
+  }
+});
+
+test("an explicitly hypothetical recommendation can reference the brief without claiming portfolio evidence",async()=>{
+  const text="I would test the assumptions before investing.";
+  const result=await checkedReply(fixture(),undefined,noVerifier).finish(encode({...outside,kind:"proposal",visitorTurns:[1,3],text}));
+  assert.deepEqual(result.citationIds,[]);
+  assert.equal(result.answer,text);
 });

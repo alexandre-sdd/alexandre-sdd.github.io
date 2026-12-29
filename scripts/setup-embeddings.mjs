@@ -4,9 +4,12 @@ import { copyFile, mkdir, rename, rm } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { parseArgs } from "node:util";
-import { artifacts, modelRoot, revision, verified } from "../packages/interview-core/src/model-assets.ts";
+import { artifacts as e5Files, modelRoot as e5Root, revision as e5Revision, verified, verifier } from "../packages/interview-core/src/model-assets.ts";
 
-const { values } = parseArgs({ options: { from: { type: "string" } } });
+const { values } = parseArgs({ options: { from: { type: "string" }, verifier: { type: "boolean" } } });
+const { artifacts, modelRoot, revision, repository } = values.verifier ? verifier : {
+  artifacts:e5Files, modelRoot:e5Root, revision:e5Revision, repository:"Xenova/multilingual-e5-small"
+};
 for (const [file, digest] of artifacts) {
   const target = join(modelRoot, file);
   if (await verified(target, digest)) continue;
@@ -20,7 +23,7 @@ for (const [file, digest] of artifacts) {
         await copyFile(join(values.from, basename(file)), tmp);
       });
     } else {
-      const url = `https://huggingface.co/Xenova/multilingual-e5-small/resolve/${revision}/${file}`;
+      const url = `https://huggingface.co/${repository}/resolve/${revision}/${file}`;
       const response = await fetch(url, { signal: AbortSignal.timeout(240000) });
       if (!response.ok || !response.body) throw new Error(`Download failed for ${file} (HTTP ${response.status})`);
       await pipeline(response.body, createWriteStream(tmp));
@@ -31,4 +34,4 @@ for (const [file, digest] of artifacts) {
     await rm(tmp, { force: true });
   }
 }
-console.log("Verified multilingual E5 small q8", revision);
+console.log("Verified", repository, revision);

@@ -1,32 +1,70 @@
-// Shared by the browser and the API. This is a second line of defense for
-// free text. Calendar data and live traces never enter the interview channel.
+// The UI isolates calendar exchanges by channel. This shared browser/API
+// check is additional protection for free text, never permission to act.
 const contact = /[\w.+%-]{1,128}@[\w.-]+\.[a-z]{2,}|(?:^|[^\d])(?:\+?\d[ ()\-.]*){9,14}\d(?!\d)/i;
-const personal = /\b(?:(?:my|your|our|his|alexandre['’]s)\s+(?:(?:personal|private|work|next|other|google|icloud)\s+)*(?:calendars?|appointments?|meetings?|busy slots?|free times?)|(?:mon|ton|son|notre|votre)\s+(?:prochain\s+)?(?:agenda|calendrier|rendez-vous|rdv)|(?:event|meeting|appointment)\s+(?:names?|titles?|attendees|guests)|(?:mes|tes|ses|nos|vos)\s+(?:rendez-vous|rdv|disponibilités|créneaux))\b/iu;
-const clock = /\b(?:[01]?\d|2[0-3])(?::[0-5]\d|\s*h(?:[0-5]\d)?|\s*(?:am|pm))\b/i;
-const date = /\b(?:\d{4}-\d\d-\d\d|monday|tuesday|wednesday|thursday|friday|saturday|sunday|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)\b/i;
-const shortDate = /\b(?:mon|tue|wed|thu|fri|sat|sun|today|tomorrow|aujourd'hui|demain)\b/i;
-const period = /\b(?:morning|noon|afternoon|evening|matin|midi|soir)\b/i;
-const arranging = /\b(?:schedule|arrange|free|available|busy|book(?:ed)?|blocked|meet(?:ing)?|call|appointment|interview|calendar|slot|work for|can we|can you|i can|je peux|libre|dispo(?:nible)?|entretien|appel|créneau|rendez-vous|rdv|réunion)\b/iu;
+const calendarData = /\b(?:\d{4}-\d{2}-\d{2}t\d{2}:\d{2}|begin:(?:vcalendar|vevent)|(?:dtstart|dtend|attendee|organizer|freebusy)[:;]|(?:meet\.google\.com|(?:[\w-]+\.)?zoom\.us|teams\.microsoft\.com)\/)/;
+const personal = [
+  /\b(?:(?:my|our) (?:personal |private |work )?(?:schedule|availability)|(?:mon|notre) emploi du temps)\b/,
+  /\b(?:my|your|our|his|her|their|alexandre's) (?:(?:personal|private|work|next|other|google|icloud) )*(?:calendars?|appointments?|meetings?|busy slots?|free times?)\b/,
+  /\b(?:mon|ton|son|notre|votre|leur) (?:prochain )?(?:agenda|calendrier|rendez[- ]vous|rdv)\b/,
+  /\b(?:mes|tes|ses|nos|vos|leurs) (?:rendez[- ]vous|rdv|disponibilites|creneaux)\b/,
+  /\b(?:i have|i've got|we have|j'ai|nous avons) (?:a|an|un|une) (?:meeting|appointment|rendez[- ]vous|reunion|rdv)\b/,
+  /\b(?:event|meeting|appointment) (?:names?|titles?|attendees|guests|invitation|invite)\b/,
+];
+
+// An undated invitation needs a direct request or a meeting object.
+// Discussion verbs alone can introduce ordinary portfolio questions.
+const invitation = [
+  /\b(?:send|share|accept|decline) (?:me )?(?:a |an |the )?(?:calendar |meeting )?(?:invite|invitation)\b/,
+  /(?:^|\b(?:please|(?:can|could|would) (?:you|we)|i'd like to|i want to|let's) )(?:book|schedule|reschedule|set up|arrange|find|move|cancel) (?:me )?(?:(?:a|an|the|my|quick|brief|short|interview) )*(?:meeting|call|chat|appointment|interview|slot|time)\b/,
+  /(?:^|\b(?:pourrais-je|pouvez-vous|peux-tu|je voudrais) )(?:prends?|trouve|reserve|planifie|programme|fixe|annule|decale)(?:r|-moi)? (?:un |le |notre )?(?:rdv|rendez[- ]vous|entretien|creneau|appel|reunion)\b/,
+  /\b(?:(?:are you|is (?:he|alexandre)) (?:free|available)|do you have time) for (?:a |an )?(?:call|interview|meeting|chat)\b/,
+  /\b(?:can|could|may|shall|should) (?:we|i) (?:(?:meet|chat|talk|speak)(?:$| (?:in person|for (?:a |an )?(?:call|interview|meeting))\b)|have (?:a |an )?(?:call|interview|meeting)\b)/,
+  /\b(?:i'd like to|i want to|let's|do you want to|would you like to|(?:available|free) to|invite me to) (?:meet|chat|talk|speak|interview (?:you|alexandre))(?:$| (?:with|if|after|before|in person|for a|for an)\b)/,
+  /\b(?:invite me|invite you) to meet\b/,
+  /\b(?:on (?:peut )?se (?:voit|voir|parle|parler|rencontre|rencontrer)|(?:peut-on|pourrait-on) se (?:voir|parler|rencontrer)|(?:nous|vous) rencontrer)$/,
+];
+
+// Match exact date components. A month followed only by a year is common
+// in a CV. A bare day, a date paired with a time, or a proposed slot stays local.
+const month = '(?:jan(?:uary|vier)?|feb(?:ruary)?|fevr?(?:ier)?|mar(?:ch|s)?|apr(?:il)?|avr(?:il)?|may|mai|jun(?:e)?|juin|jul(?:y)?|juil(?:let)?|aug(?:ust)?|aout|sep(?:t(?:ember|embre)?)?|oct(?:ober|obre)?|nov(?:ember|embre)?|dec(?:ember|embre)?)';
+const day = '(?:0?[1-9]|[12]\\d|3[01])(?:st|nd|rd|th|er)?';
+const weekday = '(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)';
+const shortDay = '(?:mon|tues?|wed|thu(?:rs?)?|fri|sat|sun|lun|mar|mer|jeu|ven|sam|dim)';
+const date = `(?:${weekday}|\\d{4}[-/]\\d{1,2}[-/]\\d{1,2}|\\d{1,2}[-/]\\d{1,2}[-/]\\d{2,4}|${day}/${day}|${day} (?:of )?${month}|${month} ${day}|the \\d{1,2}(?:st|nd|rd|th))`;
+const relative = "(?:today|tomorrow|tonight|demain|aujourd'hui|ce soir|(?:next|this) week|(?:la semaine prochaine|cette semaine))";
+const period = '(?:morning|noon|afternoon|evening|lunch|matin|midi|apres-midi|soir)';
+const hour = '(?:[01]?\\d|2[0-3])';
+const clock = `${hour}(?::[0-5]\\d| ?h(?: ?[0-5]\\d|eures?)?| ?(?:am|pm))`;
+const time = `(?:${clock}|${period}|(?:at|a|vers|after|before|apres|avant) ${hour})`;
+const when = `(?:${date}|${relative}|${time})`;
+const abbreviatedDate = new RegExp(`\\b${shortDay}\\.? (?=\\d{1,2} ${month}\\b)`, 'g');
+const abbreviation = new RegExp(`\\b(${month}|${shortDay})\\.(?= \\d)`, 'g');
+const datedTime = new RegExp(`\\b(?:${date}|${relative}|${shortDay})[, ]+(?:at |a |vers )?${time}\\b`);
+const slotReply = new RegExp(`^(?:(?:and|at|on|next|this|how about|what about|instead|try|et|a|plutot|vers|le|ce|cet) )*${when}(?:$|[, ]+(?:instead|please|with|for|utc|avec|plutot|prochain)\\b)`);
+const proposal = new RegExp(`\\b${when} (?:would |could |will |does |ne )?(?:works?|suits?|ok|possible|conviendrait|convient|irait|arrange|me va)\\b`);
+
+// Bind a scheduling expression to a nearby time. Generic modal verbs and
+// numbers in another clause provide no evidence of an appointment.
+const activity = "(?:meet|chat|talk|speak|dial|call|meeting|appointment|interview|calendar|slot|book(?:ed)?|blocked(?: time)?|schedule|confirm|can do|can make it|je peux|(?:can|could) (?:we|you) do|se voir|se voit|se parler|se parle|se rencontrer|rencontrons-nous|rappeler|entretien|appel|creneau|rendez[- ]vous|rdv|reunion|disponibilite)";
+const link = '(?:(?:me|you|us|him|her|it|up|for|on|at|from|this|next|until|after|before|between|de|du|le|a|ce|cet|en|pour|vers|des|apres|avant) ){0,4}';
+const shortSlot = new RegExp(`\\b${activity}[, ]+${link}${shortDay}\\b`);
+const scheduled = new RegExp(`\\b${activity}[, ]+${link}${when}\\b`);
+const personalTime = new RegExp(`\\b(?:i|i'm|we|we're|je|j'ai|nous)\\b.*\\b(?:at|from|until|a|vers|jusqu'a) ${clock}\\b`);
+const temporal = new RegExp(`\\b${when}\\b`);
+const personalSlot = /(?:^|\b(?:i'm|i am|we're|we are|are you|is he|je suis|es-tu|etes-vous|tu es|vous etes|je serai) )(?:not |pas )?(?:unavailable|available|busy|free|tied up|(?:in)?dispo(?:nible)?|libre|occupe)\b|\b(?:meeting|interview|appointment|call|meet) with\b|\b(?:reunion|appel|rdv|rendez[- ]vous|entretien) avec\b/;
 
 export function privateInput(text) {
   if(typeof text !== 'string')return false;
-  const value = text.normalize('NFKC').replaceAll('’',"'").trim();
-  if (contact.test(value) || personal.test(value)) return true;
-  if (/\b(?:meet|call|chat|talk|available|free|busy|libre|disponible)\s+(?:today|tomorrow|aujourd'hui|demain)\b/i.test(value))return true;
-  if (/\b(?:on se voit|se voir|rendez-vous) (?:demain|aujourd'hui)\b/i.test(value))return true;
-  if (arranging.test(value) && (period.test(value) || /(?:\bat|à|vers)\s+\d{1,2}\b/iu.test(value)))return true;
-  const relative = /\b(?:today|tomorrow(?![ -]you\b)|tonight|demain|aujourd'hui|ce soir)\b/i;
-  const day = /\b(?:the \d{1,2}(?:st|nd|rd|th)|\d{1,2}\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|fév|avr|mai|juin|juil|aoû|déc)\p{L}*|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\p{L}*\s+\d{1,2})\b/iu;
-  if (value.split(/[.!?;\n]/).some(clause =>
-    (relative.test(clause) || day.test(clause)) && arranging.test(clause))) return true;
-  const hasTime = clock.test(value);
-  if(hasTime&&/\b(?:would|could|will|work|suit|possible|confirm|conviendrait|irait|arrange|plutôt)\b/i.test(value))return true;
-  // Weekday abbreviations also occur as ordinary words in English and French.
-  const hasDate = date.test(value) || ((hasTime || period.test(value)) && shortDate.test(value));
-  if (!hasTime && !hasDate) return false;
-  // A published comparison of two times in a recording is ordinary evidence.
-  // A proposed slot, including a bare time or weekday reply, stays local.
-  const reply = value.replace(/^(?:(?:and|at|on|next|how about|what about|instead|try|et|à|plutôt|vers|le)\s+)*/i,'');
-  return (hasDate && (hasTime || period.test(value))) || arranging.test(value) ||
-    clock.exec(reply)?.index===0 || date.exec(reply)?.index===0;
+  const value = text.normalize('NFKD').replace(/\p{M}|\p{Cf}/gu,'').replaceAll('’',"'")
+    .toLowerCase().replace(/[^\S\n]+/g,' ').trim();
+  if (contact.test(value) || calendarData.test(value) || personal.some(pattern=>pattern.test(value)))return true;
+  return value.replace(abbreviatedDate,'').replace(abbreviation,'$1').split(/[.!?;\n]+/).some(part=>{
+    const clause=part.trim();
+    if(invitation.some(pattern=>pattern.test(clause)))return true;
+    if(shortSlot.test(clause))return true;
+    if(!temporal.test(clause))return false;
+    if(/^(?:can|could|may|shall|should) we (?:speak|chat|talk|discuss|meet)\b/.test(clause))return true;
+    return personalSlot.test(clause) || personalTime.test(clause) || slotReply.test(clause) || datedTime.test(clause) ||
+      proposal.test(clause) || scheduled.test(clause);
+  });
 }
