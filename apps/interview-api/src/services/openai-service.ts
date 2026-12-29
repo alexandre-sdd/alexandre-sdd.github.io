@@ -22,7 +22,7 @@ const policy = [
 export function generationMessages(input: LlmGenerationInput) {
   const { question, history, journal, role, turn, asOf } = input;
   const published = [...input.evidence, ...input.chronology].map(({chunk}) => ({
-    id:chunk.id, title:chunk.title, type:chunk.sourceType, section:chunk.section,
+    sourceId:chunk.id, title:chunk.title, type:chunk.sourceType, section:chunk.section,
     academic:chunk.academic, sentences:publishedSentences(chunk)
   }));
   const conversation = {

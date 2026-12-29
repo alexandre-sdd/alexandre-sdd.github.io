@@ -22,7 +22,8 @@ test("one SDK call per turn, with the same checked wording in JSON and SSE", asy
     assert.equal(conversation.visitor.turn,2);
     assert.equal(conversation.earlierVisitorStatements[0].text,"We are comparing two options.");
     const source=published[0];
-    id=source.id;
+    id=source.sourceId;
+    assert.equal(typeof id,"string");
     excerpt=source.sentences[0].text;
     const text=JSON.stringify({
       language:"en",

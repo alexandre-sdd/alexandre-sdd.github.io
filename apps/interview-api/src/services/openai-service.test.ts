@@ -29,6 +29,7 @@ test("dialogue and injected summaries never become published facts or system ins
   assert.deepEqual(conversation.visitor,{turn:3,question:input.question});
   assert.equal(conversation.manualFocus, undefined);
   assert.equal(conversation.unverifiedLegacySummary,input.conversationSummary);
+  assert.equal(published[0].sourceId,chunk.id);
   assert.deepEqual(published[0].sentences,publishedSentences(chunk));
   assert.deepEqual(JSON.parse(generationMessages({...input,evidence:[]})[1].content).published,[]);
 });

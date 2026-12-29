@@ -18,7 +18,7 @@ const service=createInterviewService({...loadConfig(),useMockResponses:true},{
   async generate(){throw Error('Generation forbidden in offline replay')}
 });
 const stats={questions:0,oldModelTurns:0,oldLocalTurns:0,publicNow:0,priorVisitorOpportunities:0,
-  retained:0,fullRecentWindows:0,windows:0,screenedAnswers:0,requestsMissingVisitor:0,
+  archivedRetained:0,retained:0,fullRecentWindows:0,windows:0,screenedAnswers:0,requestsMissingVisitor:0,
   changedDispatch:0,generations:0};
 const modes=new Set(),sizes=[];
 for(let id=1;id<=10;id++){
@@ -46,6 +46,7 @@ for(let id=1;id<=10;id++){
     for(let i=0;i<input.history.length;i+=2)quotes.set(start+i/2,input.history[i].content);
     const kept=previous.filter((m,i)=>quotes.get(i+1)===m.content).length;
     stats.priorVisitorOpportunities+=previous.length;
+    stats.archivedRetained+=row.local.history/2+row.local.earlierTurns.length;
     stats.retained+=kept;
     if(kept!==previous.length)stats.requestsMissingVisitor++;
     if(previous.length>=4){
