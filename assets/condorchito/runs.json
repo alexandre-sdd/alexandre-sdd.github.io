@@ -1,0 +1,203 @@
+[
+  {
+    "key": "column",
+    "trace": "f8b26f0e-d912-4b98-a324-3944a8500ec5",
+    "scenario": "Column",
+    "model": "4b",
+    "pass": true,
+    "calls": 10,
+    "elapsedMs": 45085,
+    "frames": [
+      {
+        "file": "column-0.png",
+        "op": "click",
+        "elapsedMs": 4002,
+        "sha256": "969dc9c0b0158cc1c9c6e702bee2aed67e3aec9beaaa84a8151531b9af8101d1"
+      },
+      {
+        "file": "column-1.png",
+        "op": "click",
+        "elapsedMs": 8286,
+        "sha256": "0bb309da6d98af45d5a4593495fab4a67e6a355b49855e28774fa6f12b715ae4"
+      },
+      {
+        "file": "column-2.png",
+        "op": "click",
+        "elapsedMs": 12378,
+        "sha256": "09c26c788b73a35e216a9f2a6b86f0ee1c332335af99ee52426c838fcd445a42"
+      },
+      {
+        "file": "column-3.png",
+        "op": "click",
+        "elapsedMs": 16778,
+        "sha256": "4aca9d120d2f447d75603f33e79370482c6cc18dde9513e526723923d84b096d"
+      },
+      {
+        "file": "column-4.png",
+        "op": "type",
+        "elapsedMs": 21123,
+        "sha256": "7c3c3b0efd6539026fbed5f8b8e29b26c0a474463a29ce745e2d4c115eff5186"
+      },
+      {
+        "file": "column-5.png",
+        "op": "type",
+        "elapsedMs": 25456,
+        "sha256": "c938096823b491946d2a1f3b138d4e763a8b7cef0c5ee7a4a80e7deaea5f738c"
+      },
+      {
+        "file": "column-6.png",
+        "op": "type",
+        "elapsedMs": 30028,
+        "sha256": "45cda971269c6b192b7c03ab9d59ea4ed35060b2f626f8d5e600ecf83754968a"
+      },
+      {
+        "file": "column-7.png",
+        "op": "type",
+        "elapsedMs": 35166,
+        "sha256": "d795e43b85eac6066fa4b368676de9a2d01d1b68d216ccafbf11efeb8b8b7319"
+      },
+      {
+        "file": "column-8.png",
+        "op": "type",
+        "elapsedMs": 39790,
+        "sha256": "2ae6a09668526dc56e746985eb5aa749af4152458c28116794778a2a94b96e10"
+      },
+      {
+        "file": "column-9.png",
+        "op": "click",
+        "elapsedMs": 44851,
+        "sha256": "56646909c6dbbcb57a1e608d54a6c1ee72da5b8963509b4380d1c6f24ac2d4fb"
+      }
+    ]
+  },
+  {
+    "key": "cards",
+    "trace": "52434bb0-7c69-4e52-b8c8-601260c27fc1",
+    "scenario": "Cards",
+    "model": "4b",
+    "pass": true,
+    "calls": 9,
+    "elapsedMs": 42907,
+    "frames": [
+      {
+        "file": "cards-0.png",
+        "op": "click",
+        "elapsedMs": 4120,
+        "sha256": "0cab238a73d34c61d2e625f7442149f4157c1151ca96c41b270c70824c5eb5bf"
+      },
+      {
+        "file": "cards-1.png",
+        "op": "click",
+        "elapsedMs": 8341,
+        "sha256": "9d16fcf87f8fb943f9706b353819b685a5ea975a1029d96b66162319325be73d"
+      },
+      {
+        "file": "cards-2.png",
+        "op": "click",
+        "elapsedMs": 12602,
+        "sha256": "59298102f67ae2a57c8819d5c49f0d960079bbd852c850bd101a235d47feb796"
+      },
+      {
+        "file": "cards-3.png",
+        "op": "type",
+        "elapsedMs": 17118,
+        "sha256": "926f4ea7369bc0f74dba4693f07f16b7c86a8e761c85b8129bcbd24b11065133"
+      },
+      {
+        "file": "cards-4.png",
+        "op": "type",
+        "elapsedMs": 23568,
+        "sha256": "c0b9051bc8ff7eb5981214a2f81d6434d97a35fca0e6264e148457c6f7e68294"
+      },
+      {
+        "file": "cards-5.png",
+        "op": "type",
+        "elapsedMs": 28267,
+        "sha256": "7b25a56ff3c41e3e4a71fd7360f3bd30972fd279c882202ea6dbb86fb86de2fa"
+      },
+      {
+        "file": "cards-6.png",
+        "op": "type",
+        "elapsedMs": 32928,
+        "sha256": "2f0ef549a9c5d65e3363dd40d73ac3403f3785ad61022efe2ebc2546c4911200"
+      },
+      {
+        "file": "cards-7.png",
+        "op": "type",
+        "elapsedMs": 37804,
+        "sha256": "1509f8c9cf107d82ba82f7a685b0401d3f5ce9eb9caafb89d5144a907ba81474"
+      },
+      {
+        "file": "cards-8.png",
+        "op": "click",
+        "elapsedMs": 42678,
+        "sha256": "604d743b52295de125d7cce74771459a6fe2892479287ddeefc378e39c403629"
+      }
+    ]
+  },
+  {
+    "key": "time",
+    "trace": "cbe0eb54-f9ad-45e0-a1ec-aca64ef59d2f",
+    "scenario": "Easy!Appointments",
+    "model": "35b",
+    "pass": false,
+    "calls": 9,
+    "elapsedMs": 53740,
+    "frames": [
+      {
+        "file": "time-0.png",
+        "op": "click",
+        "elapsedMs": 5960,
+        "sha256": "b0d96fbdeca150db64d823228c80dd00ff7e4d646cfcff8511d91c737e78a6c0"
+      },
+      {
+        "file": "time-1.png",
+        "op": "click",
+        "elapsedMs": 12278,
+        "sha256": "1c6f29f5bb283fe3b2cda6dfc19da56ed6d2a863653e4af9e9a70b4aa2f1077a"
+      },
+      {
+        "file": "time-2.png",
+        "op": "click",
+        "elapsedMs": 18448,
+        "sha256": "7fefa3608131f00fadc994bba2f6c96bae9f5497a2555726a513dd99b55ff6eb"
+      },
+      {
+        "file": "time-3.png",
+        "op": "type",
+        "elapsedMs": 24733,
+        "sha256": "712525ae2c96d0f84a6d783aaf8088a267842d86bee73ebe7c5a8084bbb584e8"
+      },
+      {
+        "file": "time-4.png",
+        "op": "type",
+        "elapsedMs": 30830,
+        "sha256": "a985ca6c1e9c88a11e4be74fa7693676a6a0ddbff0f1031b79d57b13bc35a78d"
+      },
+      {
+        "file": "time-5.png",
+        "op": "type",
+        "elapsedMs": 37139,
+        "sha256": "e43ff5d2258947682db40453135b812ffb83cf740e7269b60bae3faafb81b741"
+      },
+      {
+        "file": "time-6.png",
+        "op": "type",
+        "elapsedMs": 43226,
+        "sha256": "102fe5f1550c7e46ebb807b2676554e637243bb7ff2770349b374cf768a3424f"
+      },
+      {
+        "file": "time-7.png",
+        "op": "type",
+        "elapsedMs": 49471,
+        "sha256": "c2e7d4437c8429802d9008e1328c22bc1993823ddb8473ff7270d18fee187657"
+      },
+      {
+        "file": "time-8.png",
+        "op": "click",
+        "elapsedMs": 55584,
+        "sha256": "68ae0f366b884714b57304f8a974d1ebd1879adb8e4de98b08387a83b770cca0"
+      }
+    ]
+  }
+]

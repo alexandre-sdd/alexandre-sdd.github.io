@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f7f9fb">
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#cae9f2">
   <meta name="description" content="Interview Alexandre Sepulveda de Dietrich through AI-lexandre. Ask about data science, AI, and operations research, then explore the published work behind the answer.">
   <meta property="og:title" content="AI-lexandre — Interview Alexandre">
   <meta property="og:description" content="A working interview with my AI counterpart. Ask about a decision. Follow the evidence.">
@@ -13,93 +13,155 @@
   <link rel="canonical" href="https://alexandre-sdd.github.io/">
   <title>AI-lexandre — Alexandre Sepulveda de Dietrich</title>
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
-  <link rel="preload" href="/assets/fonts/plex-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/instrument-sans/latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/base.css">
-  <link rel="stylesheet" href="/interview/styles.css">
+  <link rel="stylesheet" href="/interview/styles.css?v=2.5">
+  <link rel="stylesheet" href="/interview/mini-bob.css">
+  <link rel="stylesheet" href="/interview/skyline.css">
   <script src="/main.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#interview">Skip to interview</a>
   <div class="interview-layout">
-    <header class="identity" aria-label="About Alexandre">
-      <img class="identity-photo" src="/assets/portrait.jpg" width="116" height="145" alt="Alexandre Sepulveda de Dietrich" fetchpriority="high">
-      <div>
-        <p class="identity-name">Alexandre <span>Sepulveda de Dietrich</span></p>
-        <p class="identity-description">Data scientist · New York</p>
-      </div>
-      <div class="identity-bio">
-        <p>I’m finishing my master’s in business analytics at Columbia. I built anomaly detectors at CHANEL and analyzed price changes at Tiffany.</p>
-        <p>I’m looking for a full-time role in data science, AI/ML, analytics, or operations research in the US or Europe, starting January 2027.</p>
+    <header class="identity skyline-header" aria-label="About Alexandre">
+      <div class="brand">
+        <img src="/assets/portrait.jpg" width="47" height="47" alt="" fetchpriority="high">
+        <div>
+          <p>Alexandre <span>Sepulveda de Dietrich</span></p>
+          <p class="identity-description"><span>Data scientist · </span>New York &amp; Paris<span> · Available January 2027</span></p>
+          <!-- local-mode -->
+        </div>
       </div>
       <nav class="identity-nav" aria-label="Portfolio">
-        <a href="/work/">Browse my work</a>
+        <a href="/work/">Work</a>
         <a href="/assets/resume/resume_april.pdf">Résumé</a>
       </nav>
-      <div class="identity-contact">
-        <p>Tired of talking to my AI?</p>
+      <details class="identity-contact">
+        <summary><span>Contact</span><span class="menu-icon"><span class="sr-only">Menu</span></span></summary>
         <nav aria-label="Contact Alexandre">
-          <a href="mailto:aes2399@columbia.edu">Email the real me</a>
+          <a class="menu-work" href="/work/">Work</a>
+          <a href="mailto:aes2399@columbia.edu">Email Alexandre</a>
           <a href="https://www.linkedin.com/in/asepulvedadedietrich/">LinkedIn</a>
           <a href="https://github.com/alexandre-sdd">GitHub</a>
         </nav>
-      </div>
+      </details>
     </header>
 
     <main id="interview" class="interview-column">
-      <div class="interview-intro">
-        <div class="chat-heading">
-          <img class="header-avatar" src="/assets/ai-lexandre-avatar.webp" width="40" height="40" alt="">
-          <div><h1 translate="no">AI-lexandre</h1><p class="chat-subtitle">Alexandre’s AI counterpart</p></div>
-          <div class="thread-actions"><button id="clear-thread" class="text-button" type="button" hidden>New conversation</button><button id="undo-clear" class="text-button" type="button" hidden>Undo</button></div>
-        </div>
-
-      </div>
-      <noscript><style>#interview-form,#starter-prompts,#submit-status{display:none!important}</style><div class="service-notice"><strong>The interview needs JavaScript.</strong><p>You can still explore every project and read the résumé.</p><a href="/work/">Browse my work</a></div></noscript>
-      <section id="service-notice" class="service-notice" aria-label="Interview availability" hidden>
-        <strong>The interview is unavailable right now.</strong>
-        <p>Your conversation is saved in this tab. Explore the work or try connecting again.</p>
-        <a href="/work/">Browse my work</a><span aria-hidden="true"> · </span><button id="reconnect" class="text-button" type="button">Try again</button>
-      </section>
-      <div id="thread-scroll" tabindex="0" role="region" aria-label="Message history">
-        <p class="welcome-message">Hi! What would you like to know about my work? You can ask me about a project, a decision I made, or what I’m looking for next.</p>
-        <div id="conversation" class="conversation" role="log" aria-label="Interview conversation" aria-live="off"></div>
-      </div>
-      <div class="composer-dock">
-        <form id="interview-form" class="composer" aria-label="Ask AI-lexandre">
-          <label class="sr-only" id="question-label" for="question-input">Your question</label>
-          <textarea id="question-input" name="question" rows="1" maxlength="2000" required autocomplete="off" placeholder="Message AI-lexandre…" aria-describedby="composer-hint submit-status" disabled></textarea>
-          <div class="composer-bar">
-            <span id="composer-hint" class="sr-only"><span class="hint-desktop">Enter to ask. Shift + Enter for a new line.</span><span class="hint-mobile">Edit, then ask.</span></span>
-            <button id="submit-button" class="button primary submit-button" type="submit" disabled><span class="submit-indicator" aria-hidden="true"></span><span id="submit-label">Send</span></button>
+      <div class="interview-stage">
+        <div class="discussion">
+          <div class="interview-welcome">
+            <img class="header-avatar" src="/assets/ai-lexandre-avatar.webp" width="108" height="108" alt="">
+            <h1 translate="no"><span>Hi, I’m </span>AI‑lexandre<span>.</span></h1>
+            <p>I answer questions about Alexandre’s work at CHANEL and Tiffany. I’ll show you the sources.</p>
+            <div class="thread-actions">
+              <button id="clear-thread" class="text-button" type="button" hidden>New conversation</button>
+              <button id="undo-clear" class="text-button" type="button" hidden>Undo</button>
+            </div>
           </div>
-        </form>
+          <noscript><style>#interview-form,.try-question,#starter-prompts,#submit-status{display:none!important}</style><div class="service-notice"><strong>The interview needs JavaScript.</strong><p>You can still explore every project and read the résumé.</p><a href="/work/">Browse my work</a></div></noscript>
+          <section id="service-notice" class="service-notice" aria-label="Interview availability" hidden>
+            <strong>The interview is unavailable right now.</strong>
+            <p>Your conversation is saved in this tab. Explore the work or try connecting again.</p>
+            <a href="/work/">Browse my work</a><span aria-hidden="true"> · </span><button id="reconnect" class="text-button" type="button">Try again</button>
+          </section>
+          <div id="thread-scroll" tabindex="0" role="region" aria-label="Message history">
+            <div id="conversation" class="conversation" role="log" aria-label="Interview conversation" aria-live="off"></div>
+          </div>
+        </div>
+        <div class="composer-dock">
+          <div class="dock-scenery" aria-hidden="true"></div>
+          <form id="interview-form" class="composer" aria-label="Ask AI-lexandre">
+            <label class="sr-only" id="question-label" for="question-input">Your question</label>
+            <textarea id="question-input" name="question" rows="1" maxlength="2000" required autocomplete="off" placeholder="Ask AI‑lexandre…" aria-describedby="composer-hint submit-status" disabled></textarea>
+            <div class="composer-bar">
+              <span id="composer-hint" class="sr-only"><span class="hint-desktop">Enter to ask. Shift + Enter for a new line.</span><span class="hint-mobile">Edit, then ask.</span></span>
+              <button id="submit-button" class="button primary submit-button" type="submit" disabled><span class="submit-indicator" aria-hidden="true"></span><span id="submit-label">Send</span></button>
+            </div>
+          </form>
+          <div class="try-question">Try <button class="starter-button" type="button" disabled>How did you check 68 price changes at Tiffany?</button></div>
+          <button type="button" class="bob-open" aria-controls="conversation" hidden>
+            <span class="bob-sprite" data-pose="idle" aria-hidden="true"></span>
+            <span><span class="bob-link">Watch Condorchito work</span>
+            <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 10h15m-6-6 6 6-6 6"/></svg>
+            <span class="bob-purpose">Booking replay · 18 seconds</span></span>
+          </button>
+        </div>
+        <p id="submit-status" class="submit-status" role="status" aria-live="polite">Connecting to the interview…</p>
       </div>
-      <div class="recruiter-actions" id="recruiter-actions" hidden>
-        <button type="button" data-request="Show me your projects">Show projects</button>
-        <button type="button" data-request="Try a demo">Try a demo</button>
-        <button type="button" data-request="Can I see your résumé?">View résumé</button>
-      </div>
-      <div id="composer-tools" class="composer-tools" hidden>
-        <details class="role-settings">
-          <summary id="role-summary">Role focus: AI Engineer</summary>
-          <label for="role-picker">Tailor the interview to a role</label>
-          <select id="role-picker" name="role"></select>
-          <p id="role-description"></p>
+      <div class="interview-tools">
+        <div class="recruiter-actions" id="recruiter-actions" hidden>
+          <button type="button" data-request="Show me your projects">Show projects</button>
+          <button type="button" data-request="Try a demo">Try a demo</button>
+          <button type="button" data-request="Can I see your résumé?">View résumé</button>
+        </div>
+        <div id="composer-tools" class="composer-tools" hidden>
+          <details class="role-settings">
+            <summary id="role-summary">Role focus: AI Engineer</summary>
+            <label for="role-picker">Tailor the interview to a role</label>
+            <select id="role-picker" name="role"></select>
+            <p id="role-description"></p>
+          </details>
+          <button id="suggest-reply" class="text-button" type="button" aria-expanded="false" aria-controls="suggested-replies" hidden>Suggested replies</button>
+        </div>
+        <div id="suggested-replies" hidden></div>
+        <details id="starter-prompts" class="starter-prompts">
+          <summary>Suggested questions</summary>
+          <button class="starter-button" type="button" disabled>Why did CHANEL need two anomaly detectors?</button>
+          <button class="starter-button" type="button" disabled>How did you validate 68 price changes at Tiffany?</button>
+          <button class="starter-button" type="button" disabled>What happens when Zeit can’t fit a task?</button>
         </details>
-        <button id="suggest-reply" class="text-button" type="button" aria-expanded="false" aria-controls="suggested-replies" hidden>Suggested replies</button>
+        <p class="interview-note">Check AI answers against the sources. <a href="/ai-lexandre-system.html">How this interview works</a></p>
+        <section id="dev-panel" class="dev-panel" aria-label="Developer controls" hidden><strong>Developer</strong><div id="dev-status"></div></section>
       </div>
-      <div id="suggested-replies" hidden></div>
-      <p id="submit-status" class="submit-status" role="status" aria-live="polite">Connecting to the interview…</p>
-      <details id="starter-prompts" class="starter-prompts">
-        <summary>Suggested questions</summary>
-        <button class="starter-button" type="button" disabled>Why did CHANEL need two anomaly detectors?</button>
-        <button class="starter-button" type="button" disabled>How did you validate 68 price changes at Tiffany?</button>
-        <button class="starter-button" type="button" disabled>What happens when Zeit can’t fit a task?</button>
-      </details>
-      <p class="interview-note">AI-lexandre answers from my published work and can make mistakes. Company data and confidential details stay private. <a href="/ai-lexandre-system.html">How this interview works</a></p>
-      <section id="dev-panel" class="dev-panel" aria-label="Developer controls" hidden><strong>Developer</strong><div id="dev-status"></div></section>
     </main>
   </div>
+  <dialog id="bob-desk" aria-labelledby="bob-title">
+    <div class="bob-page">
+      <header class="skyline-header">
+        <div class="brand"><img src="/assets/portrait.jpg" width="47" height="47" alt="">AI-lexandre</div>
+        <div id="bob-modes">
+          <a id="bob-lab" href="/booking/journey.html#sandbox">Lab</a>
+          <button type="button" id="bob-close" autofocus>Back to chat</button>
+        </div>
+      </header>
+    </div>
+    <div class="bob-grid">
+      <div id="bob-case" role="group" aria-label="Recorded experiments" hidden>
+        <button data-run="column"><span>01</span> Watch it work</button>
+        <button data-run="cards"><span>02</span> New layout</button>
+        <button data-run="time"><span>03</span> Missed time</button>
+      </div>
+      <section class="bob-stage" aria-label="Booking steps">
+        <div class="bob-frame">
+          <img id="bob-shot" alt="" hidden>
+          <span id="bob-target" hidden><span class="bob-sprite bob-pointer" aria-hidden="true"></span></span>
+          <span id="bob-placeholder">Opening the calendar…</span>
+        </div>
+        <div class="bob-transport">
+          <button id="bob-play">Play</button>
+          <button id="bob-prev" aria-label="Previous step">‹</button>
+          <input id="bob-seek" aria-label="Recorded step" type="range" min="0" max="0" value="0">
+          <button id="bob-next" aria-label="Next step">›</button>
+          <output id="bob-count"></output>
+          <a id="bob-expand" target="_blank" rel="noopener" aria-label="Open full-size frame in a new tab" title="Open full-size frame" hidden>
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg>
+          </a>
+        </div>
+      </section>
+      <section class="bob-controls" aria-label="Scheduling controls">
+        <h2 id="bob-title" tabindex="-1">Condorchito</h2>
+        <div class="bob-guide">
+          <span class="bob-sprite" data-pose="idle" aria-hidden="true"></span>
+          <div><small id="bob-source">Condorchito</small><p id="bob-caption" role="status"></p></div>
+        </div>
+        <p id="bob-brief" hidden></p>
+        <p id="bob-outcome" role="status" hidden></p>
+        <p id="bob-note"></p>
+        <nav id="bob-links"><a href="/condorchito.html">How I built this →</a><a href="/booking/journey.html">Earlier runs</a></nav>
+      </section>
+    </div>
+  </dialog>
   <template id="projects-reply">
     <section class="artifact-panel" aria-label="Selected projects">
       <h3>Selected projects</h3>
@@ -145,6 +207,6 @@
     </section>
   </template>
   <script src="/interview/config.js"></script>
-  <script type="module" src="/interview/app.js"></script>
+  <script type="module" src="/interview/app.js?v=2.5"></script>
 </body>
 </html>

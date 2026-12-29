@@ -1,0 +1,683 @@
+[
+  {
+    "id": "216da19b-c7db-456d-b8d2-3dafd96778d1",
+    "day": "December 25, 2026",
+    "scenario": {
+      "name": "Late afternoon",
+      "day": 0,
+      "from": "16:45",
+      "to": "16:45",
+      "start": "top"
+    },
+    "legacy": false,
+    "steps": [
+      {
+        "frame": 0,
+        "action": "DOWN",
+        "point": [
+          756,
+          486
+        ],
+        "ms": 1621
+      },
+      {
+        "frame": 1,
+        "action": "DOWN",
+        "point": [
+          756,
+          486
+        ],
+        "ms": 2488
+      },
+      {
+        "frame": 2,
+        "action": "DOWN",
+        "point": [
+          756,
+          486
+        ],
+        "ms": 3331
+      },
+      {
+        "frame": 3,
+        "action": "DOWN",
+        "point": [
+          756,
+          486
+        ],
+        "ms": 4256
+      },
+      {
+        "frame": 4,
+        "action": "DOWN",
+        "point": [
+          756,
+          486
+        ],
+        "ms": 5100
+      },
+      {
+        "frame": 5,
+        "action": "DOWN",
+        "point": [
+          756,
+          486
+        ],
+        "ms": 5947
+      },
+      {
+        "frame": 6,
+        "action": "DOWN",
+        "point": [
+          756,
+          486
+        ],
+        "ms": 6801
+      },
+      {
+        "frame": 7,
+        "action": "CLICK",
+        "point": [
+          749,
+          426
+        ],
+        "ms": 11808
+      }
+    ],
+    "hit": "4:45 PM",
+    "reason": "selected",
+    "elapsed": 11826,
+    "target": "4:45 PM",
+    "correct": true,
+    "record": "2026-12-25 16:45:00",
+    "passed": true
+  },
+  {
+    "id": "a09c885d-2bfb-4b1e-b8ee-ab462e3c4da2",
+    "day": "December 25, 2026",
+    "scenario": {
+      "name": "Back to morning",
+      "day": 0,
+      "from": "10:15",
+      "to": "10:15",
+      "start": "bottom"
+    },
+    "legacy": false,
+    "steps": [
+      {
+        "frame": 0,
+        "action": "UP",
+        "point": [
+          756,
+          486
+        ],
+        "ms": 674
+      },
+      {
+        "frame": 1,
+        "action": "UP",
+        "point": [
+          756,
+          486
+        ],
+        "ms": 1559
+      },
+      {
+        "frame": 2,
+        "action": "UP",
+        "point": [
+          756,
+          486
+        ],
+        "ms": 2440
+      },
+      {
+        "frame": 3,
+        "action": "UP",
+        "point": [
+          756,
+          486
+        ],
+        "ms": 3329
+      },
+      {
+        "frame": 4,
+        "action": "UP",
+        "point": [
+          756,
+          486
+        ],
+        "ms": 4200
+      },
+      {
+        "frame": 5,
+        "action": "UP",
+        "point": [
+          756,
+          486
+        ],
+        "ms": 5111
+      },
+      {
+        "frame": 6,
+        "action": "CLICK",
+        "point": [
+          749,
+          449
+        ],
+        "ms": 10505
+      }
+    ],
+    "hit": "10:15 AM",
+    "reason": "selected",
+    "elapsed": 10514,
+    "target": "10:15 AM",
+    "correct": true,
+    "record": "2026-12-25 10:15:00",
+    "passed": true
+  },
+  {
+    "id": "a8bef441-367e-43c3-8822-0ba3d7efa9f4",
+    "day": "December 25, 2026",
+    "scenario": {
+      "name": "Noon crossover",
+      "day": 0,
+      "from": "12:15",
+      "to": "12:15",
+      "start": "top"
+    },
+    "legacy": false,
+    "steps": [
+      {
+        "frame": 0,
+        "action": "DOWN",
+        "point": [
+          756,
+          486
+        ],
+        "ms": 497
+      },
+      {
+        "frame": 1,
+        "action": "DOWN",
+        "point": [
+          756,
+          486
+        ],
+        "ms": 1353
+      },
+      {
+        "frame": 2,
+        "action": "DOWN",
+        "point": [
+          756,
+          486
+        ],
+        "ms": 2189
+      },
+      {
+        "frame": 3,
+        "action": "CLICK",
+        "point": [
+          749,
+          447
+        ],
+        "ms": 7621
+      }
+    ],
+    "hit": "12:15 PM",
+    "reason": "selected",
+    "elapsed": 7688,
+    "target": "12:15 PM",
+    "correct": true,
+    "record": "2026-12-25 12:15:00",
+    "passed": true
+  },
+  {
+    "id": "87a036f3-5deb-4d15-bdba-9912ca5988ad",
+    "day": "December 25, 2026",
+    "scenario": {
+      "name": "After the break",
+      "day": 0,
+      "from": "15:10",
+      "to": "16:20",
+      "start": "top"
+    },
+    "legacy": false,
+    "steps": [
+      {
+        "frame": 0,
+        "action": "DOWN",
+        "point": [
+          756,
+          486
+        ],
+        "ms": 597
+      },
+      {
+        "frame": 1,
+        "action": "DOWN",
+        "point": [
+          756,
+          486
+        ],
+        "ms": 1530
+      },
+      {
+        "frame": 2,
+        "action": "DOWN",
+        "point": [
+          756,
+          486
+        ],
+        "ms": 2428
+      },
+      {
+        "frame": 3,
+        "action": "INVALID",
+        "ms": 3378
+      }
+    ],
+    "hit": null,
+    "reason": "unreadable",
+    "elapsed": 3378,
+    "target": "3:15 PM",
+    "correct": false,
+    "record": "",
+    "passed": false
+  },
+  {
+    "id": "d15b4e73-2ff7-4e60-8b26-f932e3c83ebf",
+    "day": "December 28, 2026",
+    "scenario": {
+      "name": "Late start on another day",
+      "day": 1,
+      "from": "14:15",
+      "to": "14:15",
+      "start": "bottom"
+    },
+    "legacy": false,
+    "steps": [
+      {
+        "frame": 0,
+        "action": "UP",
+        "point": [
+          756,
+          486
+        ],
+        "ms": 535
+      },
+      {
+        "frame": 1,
+        "action": "UP",
+        "point": [
+          756,
+          486
+        ],
+        "ms": 1419
+      },
+      {
+        "frame": 2,
+        "action": "CLICK",
+        "point": [
+          749,
+          414
+        ],
+        "ms": 7872
+      }
+    ],
+    "hit": "2:00 PM",
+    "reason": "selected",
+    "elapsed": 7925,
+    "target": null,
+    "correct": false,
+    "record": "",
+    "passed": false
+  },
+  {
+    "id": "3a905787-d8b3-4307-a8ec-a1cc296d8326",
+    "day": "December 25, 2026",
+    "scenario": {
+      "name": "Only ten minutes",
+      "day": 0,
+      "from": "09:17",
+      "to": "09:27",
+      "start": "top"
+    },
+    "legacy": false,
+    "steps": [
+      {
+        "frame": 0,
+        "action": "DOWN",
+        "point": [
+          756,
+          486
+        ],
+        "ms": 531
+      },
+      {
+        "frame": 1,
+        "action": "INVALID",
+        "ms": 1468
+      }
+    ],
+    "hit": null,
+    "reason": "unreadable",
+    "elapsed": 1468,
+    "target": null,
+    "correct": false,
+    "record": "",
+    "passed": false
+  },
+  {
+    "id": "453f8bfc-c8b5-4a24-8e96-81cb65efb07c",
+    "day": "December 25, 2026",
+    "scenario": {
+      "name": "Last before lunch",
+      "day": 0,
+      "from": "11:10",
+      "to": "11:50",
+      "start": "top",
+      "last": true
+    },
+    "legacy": false,
+    "steps": [
+      {
+        "frame": 0,
+        "action": "INVALID",
+        "ms": 825
+      }
+    ],
+    "hit": null,
+    "reason": "unreadable",
+    "elapsed": 825,
+    "target": "11:45 AM",
+    "correct": false,
+    "record": "",
+    "passed": false
+  },
+  {
+    "id": "77c0f606-bb33-4163-8a2c-9085f1434515",
+    "day": "December 28, 2026",
+    "scenario": {
+      "name": "Another morning",
+      "day": 1,
+      "from": "10:30",
+      "to": "10:30",
+      "start": "top"
+    },
+    "legacy": false,
+    "steps": [
+      {
+        "frame": 0,
+        "action": "DOWN",
+        "point": [
+          756,
+          486
+        ],
+        "ms": 526
+      },
+      {
+        "frame": 1,
+        "action": "CLICK",
+        "point": [
+          749,
+          492
+        ],
+        "ms": 5650
+      }
+    ],
+    "hit": "10:30 AM",
+    "reason": "selected",
+    "elapsed": 5658,
+    "target": "10:30 AM",
+    "correct": true,
+    "record": "2026-12-28 10:30:00",
+    "passed": true
+  },
+  {
+    "id": "b11c3a7e-a282-4b46-946e-f0784df86e64",
+    "day": "December 25, 2026",
+    "scenario": {
+      "name": "Late afternoon",
+      "day": 0,
+      "from": "16:45",
+      "to": "16:45",
+      "start": "top"
+    },
+    "legacy": true,
+    "steps": [
+      {
+        "frame": 0,
+        "action": "CLICK",
+        "point": [
+          749,
+          537
+        ],
+        "ms": 5083
+      }
+    ],
+    "hit": "9:45 AM",
+    "reason": "selected",
+    "elapsed": 5155,
+    "target": "4:45 PM",
+    "correct": false,
+    "record": "",
+    "passed": false
+  },
+  {
+    "id": "0ba47ed6-592a-462f-9878-d25adbf3f880",
+    "day": "December 25, 2026",
+    "scenario": {
+      "name": "Back to morning",
+      "day": 0,
+      "from": "10:15",
+      "to": "10:15",
+      "start": "bottom"
+    },
+    "legacy": true,
+    "steps": [
+      {
+        "frame": 0,
+        "action": "CLICK",
+        "point": [
+          749,
+          479
+        ],
+        "ms": 4276
+      }
+    ],
+    "hit": "5:00 PM",
+    "reason": "selected",
+    "elapsed": 4328,
+    "target": "10:15 AM",
+    "correct": false,
+    "record": "",
+    "passed": false
+  },
+  {
+    "id": "3de48cfd-d569-4182-bd72-733d945352f5",
+    "day": "December 25, 2026",
+    "scenario": {
+      "name": "Noon crossover",
+      "day": 0,
+      "from": "12:15",
+      "to": "12:15",
+      "start": "top"
+    },
+    "legacy": true,
+    "steps": [
+      {
+        "frame": 0,
+        "action": "CLICK",
+        "point": [
+          749,
+          587
+        ],
+        "ms": 5395
+      }
+    ],
+    "hit": "10:00 AM",
+    "reason": "selected",
+    "elapsed": 5512,
+    "target": "12:15 PM",
+    "correct": false,
+    "record": "",
+    "passed": false
+  },
+  {
+    "id": "9b2245b1-159b-4f4a-9953-07f99f14a489",
+    "day": "December 25, 2026",
+    "scenario": {
+      "name": "After the break",
+      "day": 0,
+      "from": "15:10",
+      "to": "16:20",
+      "start": "top"
+    },
+    "legacy": true,
+    "steps": [
+      {
+        "frame": 0,
+        "action": "CLICK",
+        "point": [
+          749,
+          486
+        ],
+        "ms": 4387
+      }
+    ],
+    "hit": "9:30 AM",
+    "reason": "selected",
+    "elapsed": 4433,
+    "target": "3:15 PM",
+    "correct": false,
+    "record": "",
+    "passed": false
+  },
+  {
+    "id": "2c34a0ba-100b-495a-8bdb-322d54c62c14",
+    "day": "December 28, 2026",
+    "scenario": {
+      "name": "Late start on another day",
+      "day": 1,
+      "from": "14:15",
+      "to": "14:15",
+      "start": "bottom"
+    },
+    "legacy": true,
+    "read": false,
+    "steps": [
+      {
+        "frame": 0,
+        "action": "CLICK",
+        "point": [
+          749,
+          479
+        ],
+        "ms": 5033
+      }
+    ],
+    "hit": "5:00 PM",
+    "reason": "selected",
+    "elapsed": 5105,
+    "target": null,
+    "correct": false,
+    "record": "",
+    "passed": false
+  },
+  {
+    "id": "87cb75bd-adec-4928-8c86-dbb3bc9c2d66",
+    "day": "December 25, 2026",
+    "scenario": {
+      "name": "Only ten minutes",
+      "day": 0,
+      "from": "09:17",
+      "to": "09:27",
+      "start": "top"
+    },
+    "legacy": true,
+    "read": false,
+    "steps": [
+      {
+        "frame": 0,
+        "action": "CLICK",
+        "point": [
+          749,
+          429
+        ],
+        "ms": 4845
+      }
+    ],
+    "hit": "9:15 AM",
+    "reason": "selected",
+    "elapsed": 4918,
+    "target": null,
+    "correct": false,
+    "record": "",
+    "passed": false
+  },
+  {
+    "id": "b35690d1-33de-489e-bde3-2cd21fb5ed84",
+    "day": "December 25, 2026",
+    "scenario": {
+      "name": "Last before lunch",
+      "day": 0,
+      "from": "11:10",
+      "to": "11:50",
+      "start": "top",
+      "last": true
+    },
+    "legacy": true,
+    "read": false,
+    "steps": [
+      {
+        "frame": 0,
+        "action": "CLICK",
+        "point": [
+          749,
+          587
+        ],
+        "ms": 5118
+      }
+    ],
+    "hit": "10:00 AM",
+    "reason": "selected",
+    "elapsed": 5196,
+    "target": "11:45 AM",
+    "correct": false,
+    "record": "",
+    "passed": false
+  },
+  {
+    "id": "f0612887-a712-4090-9a7c-b3c6db90db37",
+    "day": "December 28, 2026",
+    "scenario": {
+      "name": "Another morning",
+      "day": 1,
+      "from": "10:30",
+      "to": "10:30",
+      "start": "top"
+    },
+    "legacy": true,
+    "read": false,
+    "steps": [
+      {
+        "frame": 0,
+        "action": "CLICK",
+        "point": [
+          749,
+          587
+        ],
+        "ms": 4568
+      }
+    ],
+    "hit": "10:00 AM",
+    "reason": "selected",
+    "elapsed": 4574,
+    "target": "10:30 AM",
+    "correct": false,
+    "record": "",
+    "passed": false
+  }
+]

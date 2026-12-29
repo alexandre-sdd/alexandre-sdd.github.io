@@ -1,17 +1,19 @@
-import { evidenceUrl } from './urls.js';
-import { portfolioDemos, recruiterReplies, requestedArtifact } from './recruiter-replies.js';
+import {resumeInterview,dispatchInterview,v2Request,visitorOnly} from './interview-context.js';
+import {connectionTarget,IncompatibleService,validateService,validateStream} from './connection.js';
+import {privateMode} from './condorchito-chat.js';
+import {privateInput} from './privacy.js';
+import {weeksAhead} from './schedule.js';
+import {mountBob} from './mini-bob.js';
+import { evidenceUrl, evidenceFor } from './urls.js?v=2.5';
+import { portfolioDemos } from './recruiter-replies.js?v=2.5';
 import { projectResources } from './project-resources.js';
 
 const MAX_HISTORY_MESSAGES = 8;
-const SUMMARY_SOURCE_LIMIT = 5;
-function showQuestion(id) {
-  const thread = $('thread-scroll');
-  thread.scrollTop += $(id).getBoundingClientRect().top - thread.getBoundingClientRect().top - 16;
-  els.interview.scrollIntoView({block:'nearest',behavior:'instant'});
-}
-
-const STORAGE_KEY = 'ai-lexandre-conversation-v1';
 const params = new URLSearchParams(location.search);
+const settings = window.INTERVIEW_CONFIG || {};
+const target = connectionTarget(settings,location,params.get('api'));
+const {loopback}=target;
+const STORAGE_KEY='ai-lexandre-v25';
 const localRoles = [
   {id:'ai-engineer',label:'AI Engineer',summary:'Architecture, shipping, and reliable AI systems.'},
   {id:'ml-engineer',label:'ML Engineer',summary:'Data decisions, evaluation, and operational constraints.'},
@@ -19,33 +21,76 @@ const localRoles = [
   {id:'research-engineer',label:'Research Engineer',summary:'Experiments, methodology, and research implementation.'},
   {id:'product-data-scientist',label:'Product / Data Scientist',summary:'User needs, stakeholder decisions, and product tradeoffs.'}
 ];
-const state = {apiBaseUrl:'',apiOverride:'',mode:'unknown',roles:localRoles,selectedRoleId:'ai-engineer',messages:[],isStreaming:false,isConnected:false,messageCounter:0,scrollY:0,details:[],undo:null};
+const state = {...target,mode:'unknown',roles:localRoles,selectedRoleId:'ai-engineer',messages:[],isStreaming:false,isConnected:false,messageCounter:0,scrollY:0,details:[],undo:null};
 const $ = (id) => document.getElementById(id);
 const els = Object.fromEntries(['interview','conversation','interview-form','question-input','question-label','submit-status','submit-button','submit-label','clear-thread','undo-clear','suggest-reply','suggested-replies','role-picker','role-summary','role-description','composer-tools','starter-prompts','service-notice','reconnect','dev-panel','dev-status'].map(id=>[id,$(id)]));
-const devMode = params.has('dev') || Boolean(window.INTERVIEW_CONFIG?.showDevControls);
+const devMode = loopback && (params.has('dev') || Boolean(window.INTERVIEW_CONFIG?.showDevControls));
+let bob;
 let streamRender = 0;
 let visibleCharacters = 0;
+
+// Store public pairs only. A reload during a private check restores a guard,
+// never a slot, draft, screenshot, or instruction to repeat an action.
+function storedPairs(messages){
+  const safe=[];
+  for(let i=1;i<messages.length;i+=2){
+    const u=messages[i-1],a=messages[i];
+    if(u?.role!=='user'||a?.role!=='assistant'||[u,a].some(m=>
+      typeof m.content!=='string'||typeof m.id!=='string'||privateMode(m)||m.private||
+      m.slot||m.frame||m.trace||m.isStreaming||m.interrupted||m.failed||m.error))continue;
+    if(visitorOnly(u,a)){
+      safe.push({id:u.id,role:'user',content:u.content},
+        {id:a.id,role:'assistant',content:'Reply omitted for privacy.',visitorOnly:true});
+      continue;
+    }
+    if(privateInput(u.content)||(!a.local&&privateInput(a.content)))continue;
+    safe.push(u,a);
+  }
+  return safe;
+}
 
 function storeSession() {
   try {
     sessionStorage.setItem('ai-lexandre-return-url',location.pathname+location.search);
     state.details=[...els.conversation.querySelectorAll('details[id][open]')].map(el=>el.id);
-    sessionStorage.setItem(STORAGE_KEY,JSON.stringify({version:1,messages:state.messages,selectedRoleId:state.selectedRoleId,messageCounter:state.messageCounter,draft:els['question-input'].value,scrollY:window.scrollY,threadTop:$('thread-scroll').scrollTop,apiOverride:state.apiOverride,details:state.details}));
+    const paused=privateMode(state.messages.at(-1));
+    const input=els['question-input'].value;
+    sessionStorage.setItem(STORAGE_KEY,JSON.stringify({
+      version:3,scope:state.scope,messages:storedPairs(state.messages),paused,messageCounter:state.messageCounter,
+      selectedRoleId:state.selectedRoleId,apiOverride:state.apiOverride,
+      draft:paused||privateInput(input)?'':input,
+      scrollY:window.scrollY,threadTop:$('thread-scroll').scrollTop,details:state.details
+    }));
   } catch { /* The interview still works with storage blocked or full. */ }
 }
 
 function restoreSession() {
   try {
-    const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY) || 'null');
-    if (saved?.version !== 1 || !Array.isArray(saved.messages)) return;
-    state.messages = saved.messages.filter(m=>m && ['user','assistant'].includes(m.role) && typeof m.content==='string' && typeof m.id==='string').map(m=>({...m,isStreaming:false,interrupted:m.isStreaming || m.interrupted}));
-    state.selectedRoleId = saved.selectedRoleId || state.selectedRoleId;
-    state.messageCounter = Number(saved.messageCounter) || state.messages.length;
-    state.scrollY = Number(saved.scrollY) || 0;
-    state.threadTop = Number(saved.threadTop) || 0;
-    state.details = Array.isArray(saved.details) ? saved.details : [];
-    state.apiOverride = saved.apiOverride || '';
-    els['question-input'].value = typeof saved.draft==='string' ? saved.draft : '';
+    const saved=JSON.parse(sessionStorage.getItem(STORAGE_KEY)||'null');
+    if(!saved)return;
+    if(saved.version===3&&!params.has('api')&&saved.apiOverride){
+      Object.assign(state,connectionTarget(settings,location,saved.apiOverride));
+    }
+    // Keep an active privacy pause even after an upgrade or service change.
+    // History, role focus and draft belong to one backend and protocol only.
+    const sameService=saved.version===3&&saved.scope===state.scope&&Array.isArray(saved.messages);
+    if(sameService){
+      state.messages=storedPairs(saved.messages);
+      state.selectedRoleId=saved.selectedRoleId;
+      state.messageCounter=Number(saved.messageCounter)||state.messages.length;
+      state.scrollY=Number(saved.scrollY)||0;
+      state.threadTop=Number(saved.threadTop)||0;
+      state.details=Array.isArray(saved.details)?saved.details:[];
+    }
+    if(saved.paused){
+      state.messages.push(
+        {id:nextMessageId(),role:'user',action:true,local:true,content:'',handoff:'private'},
+        {id:nextMessageId(),role:'assistant',local:true,handoff:'private',content:'Interview paused. No calendar details were saved.'}
+      );
+    }
+    if(sameService&&!saved.paused&&typeof saved.draft==='string'&&!privateInput(saved.draft)){
+      els['question-input'].value=saved.draft;
+    }
   } catch { /* Ignore older, invalid, or unavailable storage. */ }
 }
 
@@ -58,7 +103,16 @@ function status(text='',tone='default') {
 function renderControls() {
   const inChat = state.messages.length > 0;
   els.interview.classList.toggle('in-chat', inChat);
-  els['question-input'].placeholder = inChat ? 'Reply to AI-lexandre…' : 'Message AI-lexandre…';
+  const last=state.messages.at(-1);
+  const trigger=document.querySelector('.bob-open');
+  trigger.hidden=Boolean(last?.handoff||last?.artifact==='demos'||last?.offerReplay);
+  trigger.disabled=state.isStreaming;
+  for(const button of els.conversation.querySelectorAll('.resume-interview')){
+    button.hidden=button.closest('.assistant-message')?.id!==last?.id;
+  }
+  els['question-input'].placeholder = privateMode(last)
+    ? 'Use Back to interview to resume'
+    : inChat ? 'Reply to AI-lexandre…' : 'Ask AI‑lexandre…';
   els['question-label'].textContent = inChat ? 'Your reply' : 'Your question';
   els['submit-button'].disabled = state.isStreaming;
   els['submit-button'].setAttribute('aria-busy',String(state.isStreaming));
@@ -66,10 +120,14 @@ function renderControls() {
   els['clear-thread'].disabled = state.isStreaming;
   els['clear-thread'].hidden = state.messages.length===0;
   els['undo-clear'].hidden = !state.undo;
+  els['undo-clear'].disabled = state.isStreaming;
   els['role-picker'].disabled = state.isStreaming;
   els['starter-prompts'].hidden = state.messages.length>0;
   $('recruiter-actions').hidden = inChat;
   els['service-notice'].hidden = state.isConnected || state.mode==='unknown';
+  els['service-notice'].querySelector('strong').textContent=state.mode==='incompatible'
+    ? 'This interview service uses a different version.'
+    : 'The interview is unavailable right now.';
   els['dev-panel'].hidden = !devMode;
   els['dev-status'].textContent = `API: ${state.apiBaseUrl} · mode: ${state.mode}`;
 }
@@ -81,10 +139,10 @@ function renderRoles() {
     option.value=role.id;option.textContent=role.label;
     els['role-picker'].append(option);
   }
-  if (!state.roles.some(r=>r.id===state.selectedRoleId)) state.selectedRoleId=state.roles[0]?.id || 'ai-engineer';
+  if (!state.roles.some(r=>r.id===state.selectedRoleId)) state.selectedRoleId='ai-engineer';
   els['role-picker'].value=state.selectedRoleId;
   const role=state.roles.find(r=>r.id===state.selectedRoleId);
-  els['role-summary'].textContent=`Role focus: ${role?.label || 'AI Engineer'}`;
+  els['role-summary'].textContent=`Role focus: ${role?.label || 'Automatic'}`;
   els['role-description'].textContent=role?.summary || '';
 }
 
@@ -153,43 +211,6 @@ function appendProjectReport(article, answer, project) {
   article.append(panel);
 }
 
-function projectForReportRequest(question, titles) {
-  const text = question.toLowerCase().trim().replace(/[?.!]+$/, '').trim();
-  const request = text.match(/^(?:(?:can|could) (?:i (?:see|read|get)|you (?:show|send|give)(?: me)?) |(?:show|send|give)(?: me)? |is there )?(?:the |a )?(?:(.+?) )?report(?: (?:for|on|about|of) (.+))?$/);
-  if (!request) return undefined;
-  const subject = request[2] ?? request[1];
-  if (!subject) return titles.length === 1 ? projectResources.find(project => project.title === titles[0]) : undefined;
-  const matches = projectResources.filter(({title, id, report}) => {
-    const name = title.toLowerCase();
-    return subject === name || (subject.length >= 3 && name.startsWith(subject + ' ')) ||
-      subject === id || subject === report?.title.toLowerCase();
-  });
-  if (matches.length === 1) return matches[0];
-}
-
-function evidenceFor(message) {
-  const entries=[];
-  for(const source of message.projectsUsed || []) {
-    const url=evidenceUrl(source.publicUrl);if(!url)continue;
-    entries.push({url,title:source.title,description:source.why || 'Published portfolio evidence'});
-  }
-  for(const citation of message.citations || []) {
-    const url=evidenceUrl(citation.publicUrl);if(!url)continue;
-    const existing=entries.find(e=>e.url===url);
-    if(existing) {if(!existing.excerpt)existing.excerpt=citation.excerpt;continue;}
-    entries.push({url,title:citation.citationLabel || 'Published evidence',excerpt:citation.excerpt});
-  }
-  const chanel=entries.find(e=>/case-study-chanel|Combination_Outlier_Detection/.test(e.url));
-  if(chanel) {
-    // This is the public method document behind the cited CHANEL case study.
-    const note={url:'/assets/projects/Combination_Outlier_Detection.pdf',title:'Combination Outlier Detection',description:'CHANEL · public method note. Company data and code are confidential.'};
-    if(/chanel|craft|combination_outlier/i.test(`${entries[0].title} ${entries[0].url}`)) entries.unshift(note);
-    else entries.push(note);
-  }
-  const seen=new Set();
-  return entries.filter(e=>{if(seen.has(e.url))return false;seen.add(e.url);return true;});
-}
-
 function fillQuestion(text) {
   els['question-input'].value=text;
   els['question-input'].focus();
@@ -213,6 +234,14 @@ function appendReplyDetails(article, message) {
     }
     details.append(summary, list);
     details.addEventListener('toggle', storeSession);
+    article.append(details);
+  }
+  if (message.related?.length) {
+    const details=element('details','message-details');
+    details.append(element('summary','',message.language==='fr'?'Pour approfondir':'Further reading'));
+    for(const entry of evidenceFor({citations:message.related})){
+      details.append(sourceLink(entry.url,entry.title),element('p','',entry.excerpt));
+    }
     article.append(details);
   }
   if (devMode && message.memoryState) {
@@ -247,18 +276,16 @@ function appendExchange(question, answer) {
   exchange.id = question.id;
   const heading = element('h2', 'question');
   heading.append(element('span', 'sr-only', 'You: '), document.createTextNode(question.content));
-  exchange.append(heading);
+  if (!question.action) exchange.append(heading);
   if (answer?.role === 'assistant') {
     const article = element('div', 'assistant-message');
     article.id = answer.id;
     article.setAttribute('aria-busy', String(answer.isStreaming));
-    const avatar = element('img', 'chat-avatar');
-    avatar.src = '/assets/ai-lexandre-avatar.webp';
-    avatar.alt = '';
-    const author = element('p', 'answer-label', 'AI-lexandre');
+    const scheduling=privateMode(answer);
+    const author = element('p', 'answer-label sr-only', scheduling?'Condorchito':'AI-lexandre');
     const body = element('div', 'answer');
     setAnswer(body, answer.content);
-    article.append(avatar, author, body);
+    article.append(author, body);
     if (!answer.isStreaming) finishReplyView(article, answer);
     exchange.append(article);
   }
@@ -300,19 +327,99 @@ function finishReplyView(article, answer) {
       article.append(links);
     }
   }
+  if(answer.contact){
+    const contact=document.querySelector('.identity-contact a[href^="mailto:"]');
+    if(contact)article.append(contact.cloneNode(true));
+  }
+  if(answer.handoff)renderHandoff(article,answer);
+  if(answer.artifact==='demos'||answer.offerReplay){
+    const watch=element('button','text-button','Watch Condorchito use a booking form');
+    watch.onclick=()=>watchRun('column');
+    article.append(watch);
+  }
+  if(devMode)for(const issue of answer.checks||[])article.append(element('p','reply-note',issue));
+  if(answer.origin==='fallback')article.append(element('p','reply-note','This turn won’t be added to interview memory.'));
   if (answer.interrupted) {
     article.append(element('p', 'reply-note', 'Reply interrupted. You can send the question again.'));
   }
   appendReplyDetails(article, answer);
 }
 
+function watchRun(run){
+  if(state.isStreaming||privateMode(state.messages.at(-1)))return;
+  const question={column:'Watch Condorchito',time:'Show me a failed Condorchito run'}[run];
+  void submitQuestion(question,{action:true});
+}
+
+function renderHandoff(article,answer){
+  const card=element('div','bob-turn');
+  const label=element('div','bob-byline');
+  const bird=element('span','bob-sprite');
+  bird.dataset.pose='wave';
+  bird.setAttribute('aria-hidden','true');
+  label.append(bird,element('strong','','Condorchito'));
+  const actions=element('div','bob-actions');
+  function button(text,handler,cls=''){
+    const node=element('button','text-button '+cls,text);
+    node.type='button';
+    node.onclick=handler;
+    actions.append(node);
+    return node;
+  }
+  function link(text,href){
+    const node=element('a','',text);
+    node.href=href;
+    actions.append(node);
+  }
+  const body=article.querySelector('.answer');
+  if(privateMode(answer)){
+    const resume=element('button','text-button resume-interview','Back to interview');
+    resume.type='button';
+    resume.onclick=()=>{
+      if(state.isStreaming||state.messages.at(-1)!==answer)return;
+      void submitQuestion('Back to interview');
+    };
+    article.append(resume);
+  }
+  if(answer.handoff==='private'||answer.handoff==='lab'){
+    label.append(element('span','','Replay only'));
+    card.append(label,body);
+    link('Open the simulation lab','/booking/journey.html#sandbox');
+    const email=document.querySelector('.identity-contact a[href^="mailto:"]');
+    if(email)link('Email Alexandre',email.href);
+  }else if(answer.handoff==='about'){
+    if(!answer.replay)button('Watch a missed time',()=>watchRun('time'));
+    link('How I built it','/condorchito.html');
+  }else{
+    label.append(element('span','','Recorded run'));
+    card.append(label,element('div','bob-media'));
+    button('Play here',()=>bob.inline(card,answer.run),'bob-resume');
+    button('Full replay',()=>bob.expand(answer.run),'bob-full').setAttribute('aria-haspopup','dialog');
+    link('Open the simulation lab','/booking/journey.html#sandbox');
+    if(answer.run!=='time')button('See a missed time',()=>watchRun('time'));
+    else button('See a successful run',()=>watchRun('column'));
+    link('How I built it','/condorchito.html');
+  }
+  card.append(actions);
+  article.append(card);
+}
+
+function restoreReplay(autoplay){
+  const latest=state.messages.at(-1);
+  if(latest?.handoff==='replay'&&!$('bob-desk').open){
+    bob.inline($(latest.id).querySelector('.bob-turn'),latest.run,autoplay);
+  }
+}
+
 function renderConversation() {
+  bob.detach();
   els.conversation.replaceChildren();
   for (let i = 0; i < state.messages.length; i++) {
     if (state.messages[i].role === 'user') appendExchange(state.messages[i], state.messages[i + 1]);
   }
   renderSuggestedReplies();
   renderControls();
+  restoreReplay(false);
 }
 
 function renderStream(message) {
@@ -331,21 +438,30 @@ function renderStream(message) {
   });
 }
 
-async function reconnect() {
+let connecting;
+function reconnect() {
+  connecting ??= connect().finally(()=>{connecting=null;});
+  return connecting;
+}
+
+async function connect() {
   els.reconnect.disabled=true;
+  state.isConnected=false;
   try {
+    const options={signal:AbortSignal.timeout(6000),redirect:'error',cache:'no-store'};
     const [healthResponse,configResponse]=await Promise.all([
-      fetch(`${state.apiBaseUrl}/v1/health`,{signal:AbortSignal.timeout(6000)}),
-      fetch(`${state.apiBaseUrl}/v1/config`,{signal:AbortSignal.timeout(6000)})
+      fetch(`${state.apiBaseUrl}/v1/health`,options),
+      fetch(`${state.apiBaseUrl}/v1/config`,options)
     ]);
     if(!healthResponse.ok || !configResponse.ok)throw new Error('Interview unavailable');
     const [health,config]=await Promise.all([healthResponse.json(),configResponse.json()]);
+    validateService(health,config);
     state.mode=health.mode;
-    if(config.roles?.length)state.roles=config.roles;
+    state.roles=config.roles;
     state.isConnected=true;
     if(!state.isStreaming)status();
-  } catch {
-    state.isConnected=false;state.mode='unreachable';
+  } catch (error) {
+    state.mode=error instanceof IncompatibleService?'incompatible':'unreachable';
     if(!state.isStreaming)status('You can browse the work below or try the service again.');
   } finally {
     renderRoles();renderControls();els.reconnect.disabled=false;
@@ -354,29 +470,30 @@ async function reconnect() {
 
 function nextMessageId() {state.messageCounter+=1;return `msg-${state.messageCounter}`;}
 
-function requestBody(question,memory) {
-  return JSON.stringify({question,roleId:state.selectedRoleId,history:memory.history,conversationSummary:memory.conversationSummary,memoryState:memory.memoryState});
-}
-
 function finishAnswer(message,payload) {
-  if(typeof payload?.answer!=='string')throw new Error('Incomplete interview answer');
-  Object.assign(message,{content:payload.answer,citations:payload.citations || [],projectsUsed:payload.projectsUsed || [],followUps:payload.followUps || [],memoryState:payload.memoryState,isStreaming:false,interrupted:false});
+  if(typeof payload?.answer!=='string'||!payload.answer.trim())throw new Error('Incomplete interview answer');
+  Object.assign(message,{related:payload.related||[],language:payload.language,origin:payload.origin,checks:payload.checks||[],content:payload.answer,citations:payload.citations || [],projectsUsed:payload.projectsUsed || [],followUps:payload.followUps || [],memoryState:payload.memoryState,isStreaming:false,interrupted:false});
   state.mode=payload.mode;state.isConnected=true;
 }
 
 async function streamQuestion(question,message,memory) {
-  const response=await fetch(`${state.apiBaseUrl}/v1/interview/stream`,{method:'POST',headers:{'Content-Type':'application/json'},body:requestBody(question,memory),signal:AbortSignal.timeout(90000)});
-  if(!response.ok || !response.body)throw new Error('Streaming unavailable');
+  const validate=validateStream(state.mode,state.selectedRoleId);
+  const response=await fetch(`${state.apiBaseUrl}/v1/interview/stream`,{
+    method:'POST',redirect:'error',signal:AbortSignal.timeout(90000),
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(memory)
+  });
+  if(!response.ok||!response.body||!response.headers.get('content-type')?.startsWith('text/event-stream'))throw new Error('Streaming unavailable');
   const reader=response.body.getReader(),decoder=new TextDecoder();
   let buffer='',finished=false;
   function handleFrame(frame) {
     const data=frame.split('\n').filter(line=>line.startsWith('data:')).map(line=>line.slice(5).trimStart()).join('\n');
     if(!data)return;
     const event=JSON.parse(data);
+    validate(event);
     if(event.type==='meta') {message.projectsUsed=event.projectsUsed || [];message.citations=event.citations || [];}
     if(event.type==='token') {message.content+=event.text || '';renderStream(message);}
     if(event.type==='done') {finishAnswer(message,event.payload);finished=true;}
-    if(event.type==='error')throw new Error('Stream failed');
   }
   try {
     while(true) {
@@ -390,77 +507,83 @@ async function streamQuestion(question,message,memory) {
   } finally {await reader.cancel().catch(()=>{});reader.releaseLock();}
 }
 
-async function submitQuestion(question) {
-  const memory=buildConversationMemory();
-  const user={id:nextMessageId(),role:'user',content:question};
+function focusReply(user) {
+  if(user.action && state.messages.at(-1)?.handoff==='replay')$(user.id).querySelector('.bob-full')?.focus({preventScroll:true});
+  else els['question-input'].focus({preventScroll:true});
+  // Keep the landscape and header in place on the first turn. Only move to
+  // a later question on submit, never as the answer streams in.
+  if (state.messages[0] === user) window.scrollTo({top:0,behavior:'instant'});
+  const thread=$('thread-scroll');
+  if (getComputedStyle(thread).overflowY==='auto') {
+    thread.scrollTop += $(user.id).getBoundingClientRect().top-thread.getBoundingClientRect().top-20;
+  } else if (state.messages[0] !== user) {
+    $(user.id).scrollIntoView({block:'start',behavior:'instant'});
+  }
+}
+
+async function submitQuestion(question, {action=false,week}={}) {
+  bob.pause();
+  const resumed=resumeInterview(question,state.messages);
+  if(resumed){
+    state.messages=resumed;
+    state.undo=null;
+    els['question-input'].value='';
+    renderConversation();storeSession();
+    status('Interview resumed. Calendar details stayed on this device.');
+    els['question-input'].focus();
+    return;
+  }
+  const reply=dispatchInterview(question,state.messages);
+  const user={id:nextMessageId(),role:'user',content:question,action};
   const assistant={id:nextMessageId(),role:'assistant',content:'',citations:[],projectsUsed:[],followUps:[],isStreaming:true};
-  const lastAnswer = state.messages.at(-1);
-  const recentSources = lastAnswer?.memoryState?.recentSources ?? lastAnswer?.projectsUsed ?? [];
-  const titles = [...new Set(recentSources.map(source => source.title))];
-  const artifact = requestedArtifact(question, titles.length === 1 ? titles[0] : undefined, {
-    question: state.messages.at(-2)?.content,
-    answer: lastAnswer?.content
-  });
-  const reportProject = artifact ? undefined : projectForReportRequest(question, titles);
-  if (artifact || reportProject) {
-    const demo = portfolioDemos[artifact];
-    if (reportProject) {
-      assistant.artifact = 'report';
-      assistant.reportProjectId = reportProject.id;
-      assistant.content = reportProject.report
-        ? `Here’s the published report for ${reportProject.title}.`
-        : `There’s no standalone public report for ${reportProject.title}. You can ${reportProject.repository ? 'visit the repository' : 'read the project summary'} below.`;
-      assistant.isStreaming = false;
-      assistant.memoryState = {
-        activeTopic:'projects', lastIntent:'project-specific', askedEntities:memory.memoryState?.askedEntities || [],
-        recentSources:[{title:reportProject.title,sourceType:'project'}]
-      };
-    } else {
-      Object.assign(assistant, recruiterReplies[artifact], {artifact, isStreaming:false});
-    }
-    if (artifact === 'projects') {
-      assistant.memoryState = {
-        activeTopic:'projects', lastIntent:'project-list', askedEntities:memory.memoryState?.askedEntities || [],
-        recentSources:[{title:'Chanel Europe Analytics Pipeline',sourceType:'case-study'},{title:'Zeit',sourceType:'project'},{title:'Tomorrow You',sourceType:'project'}]
-      };
-    } else if (demo || artifact === 'demos') {
-      assistant.memoryState = {
-        activeTopic:'projects', lastIntent:demo ? 'project-specific' : 'project-list', askedEntities:memory.memoryState?.askedEntities || [],
-        recentSources:(demo ? [demo] : Object.values(portfolioDemos)).map(({title}) => ({title,sourceType:'project'}))
-      };
-    }
+  if(reply){
+    Object.assign(assistant,reply,{isStreaming:false});
+    user.local=true;
+    user.handoff=reply.handoff;
+    if(privateMode(reply))els['question-input'].value='';
     state.messages.push(user,assistant);
     state.undo=null;
     appendExchange(user,assistant);renderSuggestedReplies();renderControls();
-    status('Answer ready.');els['question-input'].focus({preventScroll:true});
-    showQuestion(user.id);
+    status('Answer ready.');
+    restoreReplay(true);
+    focusReply(user);
     storeSession();
     return;
   }
+  // Local controls remain usable offline. A model request must wait for the
+  // actual service contract, even if the visitor submits during page load.
+  if(!state.isConnected){
+    state.isStreaming=true;
+    renderControls();
+    await reconnect();
+    state.isStreaming=false;
+    renderControls();
+    if(!state.isConnected){
+      if(!els['question-input'].value)els['question-input'].value=question;
+      status('Interview unavailable. Your question stayed in this tab.','danger');
+      storeSession();
+      return;
+    }
+  }
+  const memory=v2Request(question,state.messages,state.selectedRoleId,MAX_HISTORY_MESSAGES);
   visibleCharacters = 0;
   state.messages.push(user,assistant);state.isStreaming=true;state.undo=null;
   appendExchange(user,assistant);renderSuggestedReplies();renderControls();status('Answering…');storeSession();
-  // One movement in direct response to submitting, never on later tokens.
-  els['question-input'].focus({preventScroll:true});
-  showQuestion(user.id);
+  focusReply(user);
   try {
-    try {await streamQuestion(question,assistant,memory);}
-    catch {
-      status('Trying the standard response…');
-      const response=await fetch(`${state.apiBaseUrl}/v1/interview/respond`,{method:'POST',headers:{'Content-Type':'application/json'},body:requestBody(question,memory),signal:AbortSignal.timeout(90000)});
-      if(!response.ok)throw new Error('Interview unavailable');
-      finishAnswer(assistant,await response.json());
-    }
+    await streamQuestion(question,assistant,memory);
     status('Answer ready.');
-  } catch {
+  } catch (error) {
     assistant.isStreaming=false;assistant.interrupted=true;
-    if(!assistant.content)assistant.content='The interview service couldn’t answer right now. Your question is saved; try again or browse the published work.';
-    state.isConnected=false;state.mode='unreachable';
+    assistant.content='The interview service couldn’t answer right now. Try again or browse the published work.';
+    assistant.related=[];assistant.citations=[];assistant.projectsUsed=[];assistant.followUps=[];assistant.checks=[];
+    state.isConnected=false;state.mode=error instanceof IncompatibleService?'incompatible':'unreachable';
     if(!els['question-input'].value)els['question-input'].value=question;
     status('The service is unavailable. Try your question again or browse my work.','danger');
   } finally {
     if(streamRender){cancelAnimationFrame(streamRender);streamRender=0;}
     const article = $(assistant.id);
+    assistant.offerReplay=!assistant.interrupted&&assistant.citations.some(citation=>citation.projectId==='condorchito');
     setAnswer(article.querySelector('.answer'), assistant.content);
     finishReplyView(article, assistant);
     article.setAttribute('aria-busy', 'false');
@@ -469,6 +592,30 @@ async function submitQuestion(question) {
 }
 
 function bindEvents() {
+  const menu=document.querySelector('.identity-contact');
+  document.addEventListener('click',event=>{
+    if(!menu.contains(event.target)||event.target.closest('a'))menu.open=false;
+  });
+  menu.addEventListener('keydown',event=>{
+    if(event.key==='Escape'&&menu.open){
+      menu.open=false;
+      menu.querySelector('summary').focus();
+    }
+  });
+  menu.addEventListener('focusout',event=>{
+    if(event.relatedTarget&&!menu.contains(event.relatedTarget))menu.open=false;
+  });
+  // Mobile Safari can shrink only the visual viewport for the keyboard.
+  const viewport=window.visualViewport;
+  const input=els['question-input'];
+  function keepComposerVisible(){
+    if(!viewport||document.activeElement!==input||viewport.scale!==1)return;
+    const box=input.getBoundingClientRect();
+    const overlap=box.bottom-viewport.offsetTop-viewport.height+18;
+    if(overlap>0)window.scrollBy({top:overlap,behavior:'instant'});
+  }
+  viewport?.addEventListener('resize',keepComposerVisible);
+  input.addEventListener('focus',()=>requestAnimationFrame(keepComposerVisible));
   for (const button of $('recruiter-actions').querySelectorAll('[data-request]')) {
     button.addEventListener('click', () => {
       if (!state.isStreaming) void submitQuestion(button.dataset.request);
@@ -483,7 +630,8 @@ function bindEvents() {
       input.focus();
       return;
     }
-    els['question-input'].value='';void submitQuestion(question);
+    input.value='';
+    void submitQuestion(question);
   });
   els['question-input'].addEventListener('keydown',event=>{
     if(event.key==='Enter' && !event.shiftKey && !event.isComposing && !state.isStreaming) {event.preventDefault();els['interview-form'].requestSubmit();}
@@ -499,77 +647,31 @@ function bindEvents() {
   });
   els['clear-thread'].addEventListener('click',()=>{
     if(state.isStreaming)return;
-    state.undo=state.messages;state.messages=[];state.details=[];renderConversation();status('New conversation. You can undo this.');storeSession();els['question-input'].focus();
+    els['question-input'].value='';
+    state.undo=storedPairs(state.messages);state.messages=[];state.details=[];renderConversation();status('New conversation. You can undo this.');storeSession();els['question-input'].focus();
   });
   els['undo-clear'].addEventListener('click',()=>{if(!state.undo)return;state.messages=state.undo;state.undo=null;renderConversation();status('Conversation restored.');storeSession();});
   window.addEventListener('pagehide',storeSession);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)storeSession();});
   let savingScroll=false;
-  for (const target of [window, $('thread-scroll')]) target.addEventListener('scroll',()=>{if(savingScroll)return;savingScroll=true;requestAnimationFrame(()=>{storeSession();savingScroll=false;});},{passive:true});
+  for(const target of [window,$('thread-scroll')]) target.addEventListener('scroll',()=>{if(savingScroll)return;savingScroll=true;requestAnimationFrame(()=>{storeSession();savingScroll=false;});},{passive:true});
 }
 
 function init() {
   restoreSession();
-  state.apiOverride=params.get('api') || state.apiOverride;
-  state.apiBaseUrl=(state.apiOverride || window.INTERVIEW_CONFIG?.apiBaseUrl || window.INTERVIEW_CONFIG?.localApiBaseUrl || '').trim().replace(/\/+$/,'');
   if('scrollRestoration' in history)history.scrollRestoration='manual';
   els['question-input'].disabled=false;els['composer-tools'].hidden=false;
+  bob=mountBob();
+  const trigger=document.querySelector('.bob-open');
+  trigger.onclick=()=>watchRun('column');
   bindEvents();renderRoles();renderConversation();
   // Give restored text its final font metrics before restoring the reading position.
-  const restoreY=state.scrollY, threadTop=state.threadTop || 0;
-  Promise.race([document.fonts.ready,new Promise(resolve=>setTimeout(resolve,800))]).then(()=>requestAnimationFrame(()=>{ $('thread-scroll').scrollTop=threadTop; window.scrollTo({top:restoreY,behavior:'instant'}); }));
+  const restoreY=state.scrollY, restoreThread=state.threadTop||0;
+  let interacted=false;
+  const skipRestore=()=>{interacted=true};
+  for(const name of ['pointerdown','keydown','input','wheel'])window.addEventListener(name,skipRestore,{once:true,passive:true});
+  Promise.race([document.fonts.ready,new Promise(resolve=>setTimeout(resolve,800))]).then(()=>requestAnimationFrame(()=>{if(!interacted){window.scrollTo({top:restoreY,behavior:'instant'});$('thread-scroll').scrollTop=restoreThread;}}));
   void reconnect();
 }
-
-// Compact memory builder is shared with the previous client protocol.
-function buildConversationMemory() {
-  const completeMessages = state.messages.filter((message) => message.content && !message.isStreaming);
-  const history = completeMessages.slice(-MAX_HISTORY_MESSAGES).map((message) => ({
-    role: message.role,
-    content: message.content
-  }));
-
-  // Use structured memoryState from the most recent assistant response when available
-  const lastMemoryState = [...completeMessages]
-    .reverse()
-    .find((message) => message.role === "assistant" && message.memoryState)
-    ?.memoryState;
-
-  if (lastMemoryState) {
-    return { history, memoryState: lastMemoryState };
-  }
-
-  // Legacy: build string conversationSummary for older server versions
-  const olderMessages = completeMessages.slice(0, Math.max(0, completeMessages.length - MAX_HISTORY_MESSAGES));
-  const assistantMessages = completeMessages.filter((message) => message.role === "assistant");
-  const latestSources =
-    [...assistantMessages].reverse().find((message) => message.projectsUsed?.length)?.projectsUsed || [];
-  const sourceTitles = [];
-
-  latestSources.forEach((source) => {
-    if (source?.title && !sourceTitles.includes(source.title)) {
-      sourceTitles.push(source.title);
-    }
-  });
-
-  const summaryParts = [];
-  if (sourceTitles.length) {
-    summaryParts.push(`Recent sources in order: ${sourceTitles.slice(0, SUMMARY_SOURCE_LIMIT).map((title, index) => `${index + 1}. ${title}`).join("; ")}.`);
-  }
-  if (olderMessages.length) {
-    const earlierTopics = olderMessages
-      .filter((message) => message.role === "user")
-      .map((message) => message.content)
-      .slice(-3)
-      .join(" | ");
-    if (earlierTopics) summaryParts.push(`Earlier interviewer topics: ${earlierTopics}.`);
-  }
-
-  return {
-    history,
-    conversationSummary: summaryParts.join(" ").slice(0, 1600)
-  };
-}
-
 
 init();

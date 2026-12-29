@@ -1,0 +1,67 @@
+/* One week at a time, in both the sandbox and the private scheduler. */
+:is(#bob-desk,#config) .scheduler{
+ display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0;margin:0;padding:0;border:0;
+ --quiet-ink:#42576a;
+}
+.scheduler .week-nav{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:6px}
+:is(#bob-desk,#config) .scheduler .week-nav button{
+ padding:0;border:1px solid var(--line);border-radius:50%;height:44px;font-size:23px;line-height:1;background:white
+}
+:is(#bob-desk,#config) .scheduler .week-nav button:disabled{opacity:.42;cursor:default}
+:is(#bob-desk,#config) .scheduler .week-nav select{
+ width:auto;max-width:100%;margin:auto;background:transparent;text-align:center;border:none;font-size:1.04rem;font-weight:500;
+ cursor:pointer;padding:4px;color:var(--ink)
+}
+.scheduler .week-days{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+:is(#bob-desk,#config) .scheduler .week-days label{position:relative;display:block;cursor:pointer}
+.scheduler .week-days span{
+ display:grid;place-items:center;gap:2px;min-width:0;background:white;
+ border:1px solid var(--line);border-radius:8px;padding:9px 0;color:var(--quiet-ink);font-size:.875rem
+}
+.scheduler .week-days b{font-weight:500;font-size:1.3rem;line-height:1.25;color:var(--ink)}
+:is(#bob-desk,#config) .scheduler .week-days input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0}
+.scheduler .week-days input:checked+span{background:#e8effe;border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);color:#144699}
+.scheduler .week-days input:checked+span b{color:#144699}
+.scheduler .week-days input:focus-visible+span{outline:2px solid var(--focus);outline-offset:3px}
+.scheduler .week-days label:hover span{border-color:var(--accent)}
+.scheduler .time-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:5px 0 -7px}
+.scheduler strong{font-size:.95rem;font-weight:500}
+:is(#bob-desk,#config) .scheduler .time-head label{display:flex;align-items:center;gap:7px;min-height:36px;cursor:pointer}
+.scheduler .time-head input{accent-color:var(--accent);height:17px;width:17px;min-height:0;margin:0}
+.scheduler .time-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+:is(#bob-desk,#config) .scheduler label{display:grid;min-width:0;gap:5px;font-size:.88rem;color:var(--quiet-ink)}
+:is(#bob-desk,#config) .scheduler :is(select,input[type=time]){
+ display:block;min-width:0;width:100%;max-width:100%;height:46px;padding:6px 10px;
+ color:var(--ink);font-size:1rem;background:white;border:1px solid #93a6b8;border-radius:6px
+}
+.scheduler .week-extra{border-top:1px solid var(--line);font-size:.93rem}
+.scheduler .week-extra summary{padding:12px 0;color:var(--accent);cursor:pointer;font-weight:500}
+.scheduler .week-extra>label{margin-top:12px}
+@media(max-width:500px){
+ .scheduler .week-days{gap:4px}.scheduler .time-row{gap:8px}
+ .scheduler .week-extra .time-row{grid-template-columns:1fr}
+ :is(#bob-desk,#config) .scheduler .week-nav select{font-size:.9rem;padding:0}
+ :is(#bob-desk,#config) .scheduler input[type=time]{padding:4px}
+}
+
+/* Keep the native menu, but give its indicator a predictable inset. */
+@media (forced-colors:none){
+ :is(#bob-desk,#config) .scheduler :is(.week-nav,.week-extra) select{
+  appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 8'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%231a3b46' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-position:right 14px center;
+  background-size:12px 8px;
+  background-repeat:no-repeat;
+  padding-right:36px;
+ }
+ :is(#bob-desk,#config) .scheduler .week-nav select{padding-inline:32px;text-align-last:center}
+ @media(max-width:500px){
+  :is(#bob-desk,#config) .scheduler .week-nav select{padding-inline:24px;background-position:right 10px center;background-size:10px 7px}
+ }
+}
+@media(max-width:370px) and (forced-colors:none){
+ .scheduler .week-nav{gap:3px}
+ :is(#bob-desk,#config) .scheduler .week-nav select{
+  padding-inline:21px;font-size:.78rem;letter-spacing:-.02em;background-position:right 8px center
+ }
+}

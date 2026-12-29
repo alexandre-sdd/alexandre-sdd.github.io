@@ -44,7 +44,8 @@ const selectedCard=(p,href,action,links)=>{
 const selectedProject=id=>{
  const p=project(id);
  const {demo,...supportingArtifacts}=p.artifacts;
- return selectedCard(p,demo,demoLabels[id],artifactLinks({...p,artifacts:supportingArtifacts}));
+ const replay=id==='ai-lexandre'?link('/condorchito.html','Condorchito · computer-use experiments'):'';
+ return selectedCard(p,demo,demoLabels[id],replay+artifactLinks({...p,artifacts:supportingArtifacts}));
 };
 const chanelCard={
  id:'chanel',
