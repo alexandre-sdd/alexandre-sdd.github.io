@@ -32,8 +32,6 @@ export interface SourceKnowledgeNote {
   source: string;
   url: string;
   facts: string[];
-  /** Index this document separately so answers can cite its own URL. */
-  retrievalKeywords?: string[];
 }
 
 export interface ProjectRecord {
@@ -109,6 +107,7 @@ export interface PortfolioContent {
   location: string;
   availability: string;
   targetRoleLine: string;
+  recruiterQuickFacts?: { searchGeography?: string };
   about: string;
   heroProofBullets: string[];
   impactHighlights: string[];
@@ -131,8 +130,6 @@ export interface CorpusChunk {
   text: string;
   citationLabel: string;
   publicUrl: string;
-  keywords: string[];
-  roleTags: string[];
   evidenceStrength: EvidenceStrength;
 }
 
@@ -146,10 +143,6 @@ export interface RolePreset {
   id: string;
   label: string;
   summary: string;
-  recruiterLens: string;
-  answerStyle: string;
-  priorityProjectIds: string[];
-  keywords: string[];
 }
 
 export interface SeededQuestion {
@@ -157,7 +150,6 @@ export interface SeededQuestion {
   label: string;
   question: string;
   roleIds: string[];
-  expectedProjectIds: string[];
   intent: "technical" | "behavioral" | "role-fit" | "comparison";
 }
 
@@ -168,21 +160,10 @@ export interface RetrievalMatch {
 }
 
 export interface RetrievalOptions {
-  roleId?: string;
   topK?: number;
   maxPerSource?: number;
-  preferAppliedProjects?: boolean;
-  /**
-   * Restrict retrieval to these source types before scoring.
-   * When set, chunks outside this list are excluded entirely.
-   * Omit (or pass an empty array) to search all source types.
-   */
-  sourceTypes?: SourceType[];
-  /**
-   * Source IDs to exclude from results.
-   * Used to implement "what other / what else" exclusion of recently cited sources.
-   */
-  excludeSourceIds?: string[];
+  previousQuestion?: string;
+  referenceIds?: string[];
 }
 
 export interface InterviewTurn {

@@ -2,13 +2,15 @@
 // PLAYWRIGHT_CHANNEL=chromium uses a Playwright-installed browser instead of Chrome.
 import {chromium} from 'playwright';
 import fs from 'node:fs/promises';
+import {pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import {setTimeout as delay} from 'node:timers/promises';
 
 const site=process.env.PORTFOLIO_URL || 'http://127.0.0.1:8000';
 const api=process.env.PORTFOLIO_API || 'http://127.0.0.1:8787';
-const output=new URL('../docs/redesign/screenshots/',import.meta.url);
+const report=process.env.QA_OUTPUT ? pathToFileURL(process.env.QA_OUTPUT+'/') : new URL('../docs/redesign/',import.meta.url);
+const output=new URL('screenshots/',report);
 await fs.mkdir(output,{recursive:true});
 const axe=await fs.readFile(new URL('../node_modules/axe-core/axe.min.js',import.meta.url),'utf8');
 const {links}=JSON.parse(await fs.readFile(new URL('../content.json',import.meta.url),'utf8'));
@@ -105,7 +107,7 @@ try {
   const originalTurn=await page.locator('.exchange').first().elementHandle();
   await page.locator('#question-input').fill('Why?');await page.locator('#question-input').press('Enter');
   await page.waitForFunction(()=>document.getElementById('submit-status').textContent.startsWith('Answer ready'));
-  const followUp=requests.at(-1);assert.equal(followUp.history.length,2);assert.ok(followUp.memoryState);assert.ok(!followUp.journal);
+  const followUp=requests.at(-1);assert.equal(followUp.history.length,2);assert.ok(followUp.journal.references.length);
   assert.deepEqual(endpoints,['/v1/interview/stream','/v1/interview/stream'],'genuine SSE should not silently use fallback');
   assert.equal(await page.locator('.exchange').count(),2);
   assert.ok(await originalTurn.evaluate(el=>el.isConnected),'sending a reply replaced the earlier turn');
@@ -276,7 +278,7 @@ try {
  // Long-answer fixture uses published CHANEL facts. It exercises pacing and
  // scrolling; it does not stand in for model-answer quality or live API QA.
  const payload=JSON.parse(await fs.readFile(new URL('../docs/redesign/long-answer-fixture.json',import.meta.url),'utf8'));
- const identity={mode:'mock',role:{id:'ai-engineer'}};
+ const identity={mode:'mock',protocol:'semantic-v2',role:{id:'auto'}};
  const fixtureServer=http.createServer(async(req,res)=>{
    res.setHeader('Access-Control-Allow-Origin',new URL(site).origin);res.setHeader('Access-Control-Allow-Headers','content-type');
    if(req.method==='OPTIONS'){res.end();return;}
@@ -340,6 +342,6 @@ try {
  } finally {await new Promise(resolve=>fixtureServer.close(resolve));}
 } finally {
  await browser.close();
- await fs.writeFile(new URL('../docs/redesign/verification.json',import.meta.url),JSON.stringify({results},null,2)+'\n');
+ await fs.writeFile(new URL('verification.json',report),JSON.stringify({results},null,2)+'\n');
 }
 if(results.some(r=>!r.pass))process.exitCode=1;

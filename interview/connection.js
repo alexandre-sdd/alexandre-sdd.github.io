@@ -1,25 +1,34 @@
-// V2.5 uses the deployed V2 interview contract. Public URLs cannot redirect chat.
+// Only the explicitly selected private preview can use the legacy relay.
+// In particular a public URL parameter cannot change where a thread goes.
+export const protocol = 'semantic-v2';
 const localUrl = /^http:\/\/(?:127\.0\.0\.1|localhost):\d+$/;
 
 export function connectionTarget(config, location, override) {
   const loopback = ['localhost', '127.0.0.1'].includes(location.hostname);
-  const apiOverride = loopback && localUrl.test(override) ? override : '';
+  const privateReview = location.hostname === '127.0.0.1' && config.privateReview === true;
+  const legacy = privateReview && config.legacyRailway === true && config.apiBaseUrl === '/railway';
+  const apiOverride = loopback && !privateReview && localUrl.test(override) ? override : '';
   let apiBaseUrl = location.origin;
-  if (loopback) {
+  if (legacy) apiBaseUrl = '/railway';
+  else if (loopback && !privateReview) {
     apiBaseUrl = apiOverride || (localUrl.test(config.localApiBaseUrl) ? config.localApiBaseUrl : location.origin);
   } else if (!loopback && config.apiBaseUrl?.startsWith('https://')) {
     apiBaseUrl = config.apiBaseUrl.replace(/\/+$/, '');
   }
-  const scope = 'v2.5|' + apiBaseUrl;
-  return {apiBaseUrl, apiOverride, loopback, scope};
+  const scope = [legacy ? 'legacy' : protocol, privateReview ? 'private' : 'public', apiBaseUrl].join('|');
+  return {apiBaseUrl, apiOverride, privateReview, legacy, loopback, scope};
 }
 
 export class IncompatibleService extends Error {}
 
-export function validateService(health, config) {
-  const expectedDefault = 'ai-engineer';
+function matchesProtocol(version, legacy) {
+  return legacy ? version === undefined : version === protocol;
+}
+
+export function validateService(health, config, legacy) {
+  const expectedDefault = legacy ? 'ai-engineer' : 'auto';
   if (!['mock', 'openai'].includes(health?.mode) ||
-      config?.protocol !== undefined || config?.defaultRoleId !== expectedDefault ||
+      !matchesProtocol(config?.protocol, legacy) || config?.defaultRoleId !== expectedDefault ||
       !Array.isArray(config.roles) || !config.roles.some(role => role?.id === expectedDefault)) {
     throw new IncompatibleService();
   }
@@ -27,10 +36,10 @@ export function validateService(health, config) {
 
 // Check the actual stream as well as the initial configuration. A service
 // can change between requests. Never render a token before matching metadata.
-export function validateStream(mode, roleId) {
+export function validateStream(legacy, mode, roleId) {
   let phase = 'meta';
   function checkIdentity(data) {
-    if (data?.protocol !== undefined || data?.mode !== mode || data?.role?.id !== roleId) {
+    if (!matchesProtocol(data?.protocol, legacy) || data?.mode !== mode || data?.role?.id !== roleId) {
       throw new IncompatibleService();
     }
   }

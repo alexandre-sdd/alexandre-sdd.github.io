@@ -9,7 +9,7 @@ const request=(past,q,limit=8)=>interviewRequest(q,interviewContext(past,q,limit
 
 test('substantive questions pass through verbatim in both languages',()=>{
   for(const q of [
-    'What have you built for small businesses?', 'Show me a concrete example for an entry-level role.',
+    'What have you built?', 'Show me a concrete example for an entry-level role.',
     'Condorchito: how did you measure it?', 'I’m hiring an analyst and a welder. Which opening makes sense?',
     'On se concentre désormais sur le deuxième poste. Pourquoi toi ?', 'What did you learn from the booking demo?',
     'Would this work at home?', 'Are you an AI engineer?', 'Can you tell me what you are looking for?',
@@ -278,12 +278,86 @@ test('typed private exit consumes only an explicit standalone command',async()=>
   assert.equal(resumeInterview('Back to interview',publicPair),undefined);
 });
 
-test('V2.5 posts the selected role, bounded public pairs and only V2 memory',async()=>{
-  const {v2Request}=await import('../interview/interview-context.js');
-  const memoryState={activeTopic:'general',lastIntent:'general',recentSources:[],askedEntities:[]};
-  const publicTurns=[...turns(6),...pair('Current objective','Answer',{memoryState:{...memoryState,trace:'private'}})];
-  const mixed=[...publicTurns,...pair('private address','hidden',{handoff:'private'}),...pair('unfinished','partial',{interrupted:true})];
-  assert.deepEqual(v2Request('Continue',mixed,'ml-engineer'),{question:'Continue',roleId:'ml-engineer',
-    history:publicTurns.slice(-8).map(({role,content})=>({role,content})),memoryState});
-  assert.throws(()=>v2Request('I’m only free Saturday morning.',[],'ai-engineer'));
+test('uncited exchanges bridge to the latest cited comparison, with no accumulation of older sources',()=>{
+  const past=[
+    ...pair('Give me a starting point.','Early work.',{citations:[{id:'early'}]}),
+    ...pair('Compare two other examples.','Here are two.',{citations:[{id:'a:1'},{id:'a:1'},{id:'b:2'}]}),
+    ...pair('Which part?','Could you clarify?',{citations:[],related:[{id:'uncited'}]}),
+    ...pair('The second one.','No supporting detail.',{
+      projectsUsed:[{id:'guess'}],memoryState:{recentSources:[{title:'guess'}]}
+    })
+  ];
+  assert.deepEqual(request(past,'What happened next?').journal.references,['a:1','b:2']);
+  const changed=[...past,...pair('Change of subject.','New work.',{citations:[{id:'c:3'}]})];
+  assert.deepEqual(request(changed,'Who helped?').journal.references,['c:3']);
+  assert.deepEqual(request([...changed,...turns(4)],'And then?').journal.references,[]);
+  assert.deepEqual(request(past,'Can you elaborate?',4).journal.references,[]);
+});
+
+test('screened exchanges break citation continuity and cannot supply labels on reload',()=>{
+  const prior=pair('First point','Published work.',{citations:[{id:'prior'}]});
+  for(const extra of [{visitorOnly:true},{}]){
+    const gap=pair('I withdraw that condition.',extra.visitorOnly?'Omitted':'I can meet Thursday at 10:30.',{
+      ...extra,citations:[{id:'hidden'}],memoryState:{labels:[{turn:2,kind:'question'}]}
+    });
+    const next=request([...prior,...gap,...turns(1)],'Continue.');
+    assert.deepEqual(next.journal.references,[]);
+    assert.equal(next.journal.labels,undefined);
+    assert.equal(next.journal.earlier.at(-1).text,'I withdraw that condition.');
+    assert.doesNotMatch(JSON.stringify(next),/hidden|10:30/);
+  }
+});
+
+test('advisory tags cannot anticipate future turns or reappear after an empty snapshot',()=>{
+  const prior=pair('Keep only the second route.','Understood.',{memoryState:{labels:[
+    {turn:1,kind:'correction',note:'generated interpretation'},{turn:2,kind:'opening'}
+  ]}});
+  const past=[...prior,...turns(1)];
+  assert.deepEqual(request(past,'Details?').journal.labels,[{turn:1,kind:'correction'}]);
+  const reset=pair('Start over.','All right.',{memoryState:{labels:[]}});
+  assert.equal(request([...past,...reset],'Details?').journal.labels,undefined);
+});
+
+test('bounded recall keeps indirect changes and adjacent visitor wording without copying a generated inference',()=>{
+  const past=turns(60);
+  const quotes=[
+    [10,'Le premier atelier impose une semaine sur site.'],
+    [11,'Je retire cette obligation pour celui-là uniquement.'],
+    [19,'Our other site accepts weekend coverage.'],
+    [20,'Exclude that option entirely.']
+  ];
+  for(const [turn,text] of quotes){
+    past[(turn-1)*2].content=text;
+    past[(turn-1)*2+1].content='Generated inference.';
+  }
+  past.at(-1).memoryState={labels:[
+    {turn:11,kind:'correction'},{turn:20,kind:'exclusion'},{turn:15,kind:'question'}
+  ]};
+  const next=request(past,'Recap.');
+  const {earlier,omitted,labels}=next.journal;
+  assert.equal(earlier.length,32);
+  assert.equal(omitted,24);
+  for(const [turn,text] of quotes)assert.equal(earlier.find(e=>e.turn===turn)?.text,text);
+  assert.deepEqual(labels,[{turn:11,kind:'correction'},{turn:20,kind:'exclusion'}]);
+  assert.doesNotMatch(JSON.stringify(next),/Generated inference/);
+});
+
+test('inferred labels cannot crowd out a direct lookup and its qualification at the character limit',()=>{
+  const past=Array.from({length:26},(_,i)=>pair(
+    (i===3?'Basalt sample':i===4?'That batch was withdrawn.':'Other batch').padEnd(2000,'.'),'Response'
+  )).flat();
+  past.at(-1).memoryState={labels:[{turn:9,kind:'exclusion'},{turn:13,kind:'correction'}]};
+  const {earlier,labels}=request(past,'Basalt?').journal;
+  assert.deepEqual(earlier.map(x=>x.turn),[1,4,5,13,21,22]);
+  assert.deepEqual(labels,[{turn:13,kind:'correction'}]);
+});
+
+test('dated personal engagements without clock times stay outside public memory',()=>{
+  for(const q of ['I am visiting my adviser on Thursday.', 'Samedi je retrouve ma famille.',
+    'Friday we are seeing our accountant.']){
+    assert.equal(privateInput(q),true,q);
+    assert.throws(()=>request([],q),/Private/);
+    assert.doesNotMatch(JSON.stringify(request(pair(q,'Understood.'),'Continue')),/adviser|famille|accountant/);
+  }
+  assert.equal(privateInput('The museum receives visitors on Thursday.'),false);
 });
