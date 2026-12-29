@@ -2,13 +2,15 @@
 // PLAYWRIGHT_CHANNEL=chromium uses a Playwright-installed browser instead of Chrome.
 import {chromium} from 'playwright';
 import fs from 'node:fs/promises';
+import {pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import {setTimeout as delay} from 'node:timers/promises';
 
 const site=process.env.PORTFOLIO_URL || 'http://127.0.0.1:8000';
 const api=process.env.PORTFOLIO_API || 'http://127.0.0.1:8787';
-const output=new URL('../docs/redesign/screenshots/',import.meta.url);
+const report=process.env.QA_OUTPUT ? pathToFileURL(process.env.QA_OUTPUT+'/') : new URL('../docs/redesign/',import.meta.url);
+const output=new URL('screenshots/',report);
 await fs.mkdir(output,{recursive:true});
 const axe=await fs.readFile(new URL('../node_modules/axe-core/axe.min.js',import.meta.url),'utf8');
 const {links}=JSON.parse(await fs.readFile(new URL('../content.json',import.meta.url),'utf8'));
@@ -340,6 +342,6 @@ try {
  } finally {await new Promise(resolve=>fixtureServer.close(resolve));}
 } finally {
  await browser.close();
- await fs.writeFile(new URL('../docs/redesign/verification.json',import.meta.url),JSON.stringify({results},null,2)+'\n');
+ await fs.writeFile(new URL('verification.json',report),JSON.stringify({results},null,2)+'\n');
 }
 if(results.some(r=>!r.pass))process.exitCode=1;

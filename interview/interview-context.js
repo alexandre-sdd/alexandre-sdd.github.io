@@ -94,7 +94,7 @@ const terms=text=>new Set(text.normalize('NFKD').toLowerCase().replace(/\p{M}/gu
 // Most conversations fit verbatim. Under pressure keep the opening and
 // latest changes, then recover distinctive terms and adjacent qualifications.
 // Never combine fragments of a statement or infer a new statement from it.
-function recall(older,question){
+function recall(older,question,labels){
   const entries=older.map(({turn,user})=>({turn,text:user.content}));
   if(entries.length<=32&&entries.reduce((n,x)=>n+x.text.length,0)<=12000)return entries;
   const query=terms(question);
@@ -115,11 +115,52 @@ function recall(older,question){
   keep(0);
   keep(entries.length-1);
   keep(entries.length-2);
+  // An explicit match and the next qualification take priority over
+  // inferred labels, even when only six full-length turns will fit.
+  const best=ranked[0];
+  if(best.score>0){
+    keep(best.i);
+    keep(best.i+1);
+  }
+  // Reserve space for recent corrections even when the visitor refers to
+  // them indirectly. Preserve the wording on both sides where space allows.
+  const changes=[...new Set(labels.filter(l=>l.turn<=entries.length&&
+    (l.kind==='correction'||l.kind==='exclusion')).map(l=>l.turn-1))]
+    .sort((a,b)=>b-a).slice(0,2);
+  for(const i of changes)keep(i);
+  for(const i of changes)keep(i-1);
   for(const {i,score} of ranked){
     keep(i);
     if(score>0)keep(i+1);
   }
   return [...selected].sort((a,b)=>a.turn-b.turn);
+}
+
+// A clarification need not cite a source. Carry only the newest cited
+// answer in the recent window, never a union of past topics. The API
+// resolves these hints against the published corpus before retrieval.
+function recentHints(recent){
+  const references=new Set();
+  let labels;
+  for(let i=recent.length-1;i>=0;i--){
+    const {turn,answer}=recent[i];
+    if(!references.size&&Array.isArray(answer.citations)){
+      for(const citation of answer.citations){
+        const id=citation?.id;
+        if(typeof id==='string'&&/^[a-z0-9][a-z0-9:_-]{0,255}$/i.test(id)&&!privateInput(id))references.add(id);
+        if(references.size===8)break;
+      }
+    }
+    // A snapshot may be empty. Never merge discarded tags back into it
+    // or let an old snapshot label visitor turns that happened later.
+    const snapshot=answer.memoryState?.labels;
+    if(!labels&&Array.isArray(snapshot)){
+      labels=snapshot.filter(l=>Number.isInteger(l?.turn)&&l.turn>0&&l.turn<=turn&&labelKinds.has(l.kind))
+        .slice(-32).map(({turn,kind})=>({turn,kind}));
+    }
+    if(references.size&&labels)break;
+  }
+  return {references:[...references],labels:labels??[]};
 }
 
 export function interviewContext(messages,question,limit=8){
@@ -134,23 +175,16 @@ export function interviewContext(messages,question,limit=8){
   const history=recent.flatMap(({user,answer})=>[
     {role:'user',content:user.content},{role:'assistant',content:answer.content}
   ]);
-  const earlier=recall(pairs.slice(0,split),question);
-  const last=pairs.at(-1)?.answer;
-  const citations=Array.isArray(last?.citations)?last.citations:[];
-  const references=[...new Set(citations.map(c=>c?.id)
-    .filter(id=>typeof id==='string'&&/^[a-z0-9][a-z0-9:_-]{0,255}$/i.test(id)&&!privateInput(id)))].slice(0,8);
+  const {references,labels}=recentHints(recent);
+  const earlier=recall(pairs.slice(0,split),question,labels);
   const journal={earlier,omitted:split-earlier.length,references};
   const prior=messages.at(-1);
   const replay=prior?.handoff==='replay'?prior.run:prior?.handoff==='about'?prior.replay:undefined;
   if(replayKeys.has(replay))journal.replay=replay;
   // Optional model-derived tags never include free text. They remain hints.
   const visible=new Set([...earlier,...recent].map(x=>x.turn));
-  const labels=last?.memoryState?.labels;
-  if(Array.isArray(labels)){
-    const tags=labels.filter(l=>visible.has(l?.turn)&&labelKinds.has(l.kind))
-      .map(({turn,kind})=>({turn,kind})).slice(-32);
-    if(tags.length)journal.labels=tags;
-  }
+  const tags=labels.filter(l=>visible.has(l.turn));
+  if(tags.length)journal.labels=tags;
   return {history,journal};
 }
 

@@ -27,9 +27,11 @@ test("one SDK call per turn, with the same checked wording in JSON and SSE", asy
     excerpt=source.sentences[0].text;
     const text=JSON.stringify({
       language:"en",brief:{activeNumbers:[],activeTurns:[1,2],compact:false,maxWords:null},
-      parts:[
-        {kind:"portfolio",sourceId:id,sentence:1,visitorTurns:[],text:unsafe},
-        {kind:"limitation",sourceId:null,sentence:null,visitorTurns:[],text:"unknown"}
+      groups:[
+        {scope:"example",focus:"second one",parts:[
+          {kind:"portfolio",sourceId:id,sentence:1,visitorTurns:[],text:excerpt}]},
+        {scope:"example",focus:"verified",parts:[
+          {kind:"portfolio",sourceId:id,sentence:1,visitorTurns:[],text:unsafe}]}
       ],
       labels:[{turn:2,kind:"correction"}],followUps:[]
     });
@@ -70,13 +72,16 @@ test("one SDK call per turn, with the same checked wording in JSON and SSE", asy
   assert.equal(events.at(-1).type,"done");
   const result=events.at(-1).payload;
   assert.deepEqual(result,direct.json());
-  assert.equal(result.grounding,"extractive");
+  assert.equal(result.grounding,"partial");
+  assert.deepEqual(result.related,[]);
+  assert.deepEqual(result.diagnostics.decisions.map((d:any)=>d.outcome),["released","gap"]);
+  assert.deepEqual(result.followUps,[]);
   assert.equal(result.citations[0].id,id);
   assert.equal(result.citations[0].excerpt,excerpt);
   assert.equal(result.protocol,"semantic-v2");
   assert.equal(result.answer,events.slice(1,-1).map(e=>e.text).join(""));
   assert.ok(result.answer.includes(excerpt));
-  assert.ok(result.answer.includes("The published material doesn’t confirm that."));
+  assert.match(result.answer,/can’t verify/);
   assert.deepEqual(result.usage,{inputTokens:40,outputTokens:20});
   assert.deepEqual(result.memoryState.labels,[{turn:1,kind:"opening"},{turn:2,kind:"correction"}]);
 });

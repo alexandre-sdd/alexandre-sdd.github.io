@@ -6,6 +6,7 @@ import {liveView,runLive} from './live-review.js';
 import {weeksAhead} from './schedule.js';
 import {mountBob} from './mini-bob.js';
 import { evidenceUrl, evidenceFor } from './urls.js';
+import {nativeAnswerDetails} from './evidence.js';
 import { portfolioDemos } from './recruiter-replies.js';
 import { projectResources } from './project-resources.js';
 
@@ -86,6 +87,9 @@ function restoreSession() {
     const sameService=saved.version===3&&saved.scope===state.scope&&Array.isArray(saved.messages);
     if(sameService){
       state.messages=storedPairs(saved.messages);
+      if(!localRailway)for(const message of state.messages){
+        if(message.role==='assistant'&&!message.local)Object.assign(message,nativeAnswerDetails(message));
+      }
       state.manualRole=saved.manualRole===true;
       state.selectedRoleId=state.manualRole?saved.selectedRoleId:'auto';
       state.messageCounter=Number(saved.messageCounter)||state.messages.length;
@@ -499,7 +503,13 @@ function requestBody(question,memory) {
 
 function finishAnswer(message,payload) {
   if(typeof payload?.answer!=='string'||!payload.answer.trim())throw new Error('Incomplete interview answer');
-  Object.assign(message,{related:payload.related||[],language:payload.language,origin:payload.origin,checks:payload.checks||[],content:payload.answer,citations:payload.citations || [],projectsUsed:payload.projectsUsed || [],followUps:payload.followUps || [],memoryState:payload.memoryState,isStreaming:false,interrupted:false});
+  const details=localRailway ? {
+    related:payload.related||[], citations:payload.citations||[], projectsUsed:payload.projectsUsed||[],
+    followUps:payload.followUps||[], memoryState:payload.memoryState,
+    offerReplay:payload.citations?.some(c=>c.projectId==='condorchito')
+  } : nativeAnswerDetails(payload);
+  Object.assign(message,{...details,language:payload.language,origin:payload.origin,checks:payload.checks||[],
+    content:payload.answer,isStreaming:false,interrupted:false});
   state.mode=payload.mode;state.isConnected=true;
 }
 
@@ -519,7 +529,6 @@ async function streamQuestion(question,message,memory) {
     if(!data)return;
     const event=JSON.parse(data);
     validate(event);
-    if(event.type==='meta') {message.projectsUsed=event.projectsUsed || [];message.citations=event.citations || [];}
     if(event.type==='token') {message.content+=event.text || '';renderStream(message);}
     if(event.type==='done') {finishAnswer(message,event.payload);finished=true;}
   }
@@ -624,14 +633,13 @@ async function submitQuestion(question, {action=false,week}={}) {
   } catch (error) {
     assistant.isStreaming=false;assistant.interrupted=true;
     assistant.content='The interview service couldn’t answer right now. Try again or browse the published work.';
-    assistant.related=[];assistant.citations=[];assistant.projectsUsed=[];assistant.followUps=[];assistant.checks=[];
+    assistant.related=[];assistant.citations=[];assistant.projectsUsed=[];assistant.followUps=[];assistant.checks=[];assistant.offerReplay=false;
     state.isConnected=false;state.mode=error instanceof IncompatibleService?'incompatible':'unreachable';
     if(!els['question-input'].value)els['question-input'].value=question;
     status('The service is unavailable. Try your question again or browse my work.','danger');
   } finally {
     if(streamRender){cancelAnimationFrame(streamRender);streamRender=0;}
     const article = $(assistant.id);
-    assistant.offerReplay=!assistant.interrupted&&assistant.citations.some(citation=>citation.projectId==='condorchito');
     setAnswer(article.querySelector('.answer'), assistant.content);
     finishReplyView(article, assistant);
     article.setAttribute('aria-busy', 'false');

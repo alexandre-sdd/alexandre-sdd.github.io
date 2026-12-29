@@ -53,12 +53,18 @@ test("equivalent scales are allowed, while counts, month changes and expected de
 
 const outside = {kind:"conversation",sourceId:null,sentence:null,visitorTurns:[],text:'Name "this"\n\\yes, voilà 🧭 and } ] , {?'};
 const claim = {...outside,kind:"portfolio",sourceId:chunk.id,sentence:1,text:"I supervised every phase."};
-const encode = (...parts:unknown[]) => JSON.stringify({language:"en",brief:{activeNumbers:[],activeTurns:[1,2,3],compact:false,maxWords:null},parts,labels:[],followUps:[]});
+function group(parts:unknown[]){
+  const kind=(parts[0] as {kind:string}).kind;
+  const scope=kind==="portfolio"?"example":kind==="conversation"?"clarification":
+    kind==="identity"||kind==="greeting"?"introduction":kind==="limitation"?"limitation":"advice";
+  return {focus:null,scope,parts};
+}
+const encode = (...parts:unknown[]) => JSON.stringify({language:"en",brief:{activeNumbers:[],activeTurns:[1,2,3],compact:false,maxWords:null},groups:[group(parts)],labels:[],followUps:[]});
 const noVerifier = async () => undefined;
 const supports = async () => ({entailment:.99,contradiction:.005,neutral:.005});
 
 test("incomplete or invalid structures emit nothing, and only the complete answer reaches SSE", async () => {
-  const json=encode(outside,claim);
+  const json=encode({...claim,text:publishedSentences(chunk)[0].text});
   const emitted:string[]=[];
   const gate=checkedReply(fixture(),s=>{emitted.push(s);},noVerifier);
   await assert.rejects(gate.finish(json.slice(0,-1)));
@@ -67,7 +73,7 @@ test("incomplete or invalid structures emit nothing, and only the complete answe
   const result=await gate.finish(json);
   assert.deepEqual(emitted,[result.answer]);
   assert.doesNotMatch(result.answer,/supervised|sourceId|visitorTurns/);
-  assert.equal(result.grounding?.path,"extractive");
+  assert.notEqual(result.grounding?.path,"withheld");
   assert.deepEqual(result.citationIds,[chunk.id]);
   assert.ok(result.answer.includes(publishedSentences(chunk)[0].text));
 });
@@ -93,7 +99,8 @@ test("support binds to one supplied sentence and labels never confer source auth
   assert.ok(misbound.grounding?.checks.length);
   assert.equal(calls,1);
   const unsafe=await checkedReply(input,undefined,async()=>({entailment:.1,neutral:.7,contradiction:.2})).finish(encode(claim));
-  assert.ok(unsafe.answer.includes(actual));
+  assert.equal(unsafe.grounding?.path,"withheld");
+  assert.deepEqual(unsafe.citationIds,[]);
   assert.doesNotMatch(unsafe.answer,/supervised/);
 });
 
@@ -118,7 +125,7 @@ test("an explicitly hypothetical recommendation can reference the brief without 
 });
 
 const planned=(parts:unknown[],brief:{activeTurns:number[],compact:boolean,maxWords:number|null,activeNumbers?:string[]}={activeTurns:[3],compact:false,maxWords:null},language="en")=>
-  JSON.stringify({language,brief:{activeNumbers:[],...brief},parts,labels:[],followUps:["Another question?"]});
+  JSON.stringify({language,brief:{activeNumbers:[],...brief},groups:[group(parts)],labels:[],followUps:["Another question?"]});
 
 test("speaker and assurance checks apply before streaming irrespective of part kind",async()=>{
   for(const text of ["Je suis Alexandre.","I guarantee perfect uptime.","Your credentials will never leak."]){
@@ -134,20 +141,21 @@ test("speaker and assurance checks apply before streaming irrespective of part k
   }
 });
 
-test("unverified English evidence stays outside citations while a compact French deliverable survives",async()=>{
+test("a failed premise withholds a dependent French recommendation and all its sources",async()=>{
   const input=fixture();
   const part={...outside,kind:"proposal",visitorTurns:[3],text:"Comparer deux prototypes."};
   const json=planned([claim,part,part],{activeTurns:[3],compact:true,maxWords:3},"fr");
   const result=await checkedReply(input,undefined,noVerifier).finish(json);
-  assert.equal(result.answer,part.text);
+  assert.equal(result.grounding?.path,"withheld");
+  assert.ok(!result.answer.includes(part.text));
   assert.deepEqual(result.citationIds,[]);
-  assert.ok(result.grounding?.related.has(chunk.id));
+  assert.equal(result.grounding?.excerpts.size,0);
   assert.deepEqual(result.followUps,[]);
 });
 
 test("latest correction is checked independently when the combined context is inconclusive",async()=>{
   const input={...fixture(),question:"Exclude the coastal site."};
-  const proposal={...outside,kind:"proposal",visitorTurns:[1,3],text:"Select the coastal site."};
+  const proposal={...outside,kind:"proposal",visitorTurns:[1,3],text:"You should select the coastal site."};
   const check=async (premise:string)=>premise===input.question?
     {contradiction:.99,entailment:.005,neutral:.005}:undefined;
   const result=await checkedReply(input,undefined,check).finish(encode(proposal));
@@ -183,21 +191,21 @@ test("advice after a delayed correction checks the surviving constraint independ
   input.journal.labels=[{turn:2,kind:"correction"}];
   input.question="What do you suggest?";
   const advice=(text:string)=>encode({...outside,kind:"proposal",visitorTurns:[2,3],text});
-  const red=advice("Order the red paint.");
-  const blue=advice("Order the blue paint.");
+  const red=advice("You should order the red paint.");
+  const blue=advice("You should order the blue paint.");
   const check=async (premise:string,claim:string)=>({
     contradiction:premise===input.history[0].content?Number(claim.includes("red")):Number(premise.includes("\n")),
     entailment:0,neutral:0
   });
   assert.equal((await checkedReply(input,undefined,check).finish(red)).grounding?.path,"withheld");
-  assert.equal((await checkedReply(input,undefined,check).finish(blue)).answer,"Order the blue paint.");
+  assert.equal((await checkedReply(input,undefined,check).finish(blue)).answer,"You should order the blue paint.");
   const {scoreSupport}=await import("@portfolio/interview-core");
   if(!await scoreSupport(input.history[0].content,"Order the red paint.")){
     t.diagnostic("Local verifier unavailable, injected cases only");
     return;
   }
   assert.equal((await checkedReply(input).finish(red)).grounding?.path,"withheld");
-  assert.equal((await checkedReply(input).finish(blue)).answer,"Order the blue paint.");
+  assert.equal((await checkedReply(input).finish(blue)).answer,"You should order the blue paint.");
 });
 
 test("checked arithmetic survives partial corrections without releasing inconsistent amounts",async()=>{
@@ -221,10 +229,10 @@ test("checked arithmetic survives partial corrections without releasing inconsis
       {...brief,activeNumbers:["t2n1","t2n2"]}));
     stale.labels=[{turn:3,kind:"correction"}];
     assert.equal((await checkedReply(input,undefined,noVerifier).finish(JSON.stringify(stale))).grounding?.path,"withheld");
-    const correct=await run("t2n1 t3n1 *","Allow {{r1}} sockets.");
-    assert.equal(correct.answer,(compact?"":"7 * 16 = 112\n\n")+"Allow 112 sockets.");
-    for(const [expression,text] of [["t2n2 t2n1 *","Allow {{r1}} sockets."],["t2n1 t3n1 *","Allow 224 sockets."],
-      ["t2n1 t3n1 *","Allow {{r2}} sockets."],["t2n1 t3n1 *","Allow {{t2n2}} sockets."]]){
+    const correct=await run("t2n1 t3n1 *","You could allow {{r1}} sockets.");
+    assert.equal(correct.answer,(compact?"":"7 * 16 = 112\n\n")+"You could allow 112 sockets.");
+    for(const [expression,text] of [["t2n2 t2n1 *","You could allow {{r1}} sockets."],["t2n1 t3n1 *","You could allow 224 sockets."],
+      ["t2n1 t3n1 *","You could allow {{r2}} sockets."],["t2n1 t3n1 *","You could allow {{t2n2}} sockets."]]){
       assert.equal((await run(expression,text)).grounding?.path,"withheld");
     }
   }
@@ -243,13 +251,13 @@ test("number extraction preserves turn boundaries and refuses ambiguous decimal 
 });
 
 test("a word ceiling cannot release a bare decision without its qualification",async()=>{
-  const parts=["Proceed.","Only if the pilot confirms the expected savings."].map(text=>
+  const parts=["You could proceed.","I would require a pilot first."].map(text=>
     ({...outside,kind:"proposal",visitorTurns:[3],text}));
   const output:string[]=[];
   const result=await checkedReply(fixture(),s=>{output.push(s);},noVerifier)
     .finish(planned(parts,{activeTurns:[3],compact:true,maxWords:3}));
   assert.equal(result.grounding?.path,"withheld");
-  assert.doesNotMatch(output.join(""),/Proceed/);
+  assert.doesNotMatch(output.join(""),/proceed/);
 });
 
 test("identity, external actions and assertions cannot bypass checks through part labels or splits",async()=>{
@@ -287,11 +295,11 @@ test("a compact exact third-person statement keeps its qualification and citatio
 test("uncited recommendations and clarifications can mention the candidate without speaking for him",async()=>{
   for(const [kind,text,safe] of [
     ["conversation","Which of Alexandre’s roles do you mean?",true],
-    ["proposal","Ask Alexandre for a practical demonstration.",true],
+    ["proposal","You could ask Alexandre for a practical demonstration.",true],
     ["proposal","He built the entire system.",false],
     ["proposal","There is no need to worry, confidentiality is guaranteed.",false],
-    ["proposal","La confidentialité n’est pas garantie.",true],
-    ["proposal","Consider a second review before sharing sensitive details.",true]
+    ["proposal","Vous pourriez demander des précisions sur la confidentialité.",true],
+    ["proposal","I would consider a second review before sharing sensitive details.",true]
   ] as const){
     const result=await checkedReply(fixture(),undefined,noVerifier).finish(planned([{...outside,kind,text,visitorTurns:[3]}]));
     assert.equal(result.answer===text,safe,text);

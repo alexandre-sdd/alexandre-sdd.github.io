@@ -6,7 +6,7 @@ import type { InterviewTurn, RetrievalMatch, RolePreset } from "@portfolio/inter
 import type { AppConfig } from "../config.js";
 import type { InterviewRequest, TurnLabel } from "../schemas.js";
 import { checkClaims, citation, timeline } from "./grounding.js";
-import type { GroundingResult } from "./checked-reply.js";
+import { ReplyError, type GroundingResult } from "./checked-reply.js";
 
 const protocol = "semantic-v2";
 
@@ -121,6 +121,7 @@ export function createInterviewService(config: AppConfig, llm: LlmService) {
     let result: LlmAnswer;
     let origin: Origin;
     let streamed = false;
+    let failure:ReplyError["code"]|"provider"|undefined;
     if (!input) {
       origin = "connection";
       result = {answer:"I’m here. What would you like to ask?", confidence:"high"};
@@ -134,7 +135,8 @@ export function createInterviewService(config: AppConfig, llm: LlmService) {
           : await llm.generate(input);
         if (!result.answer?.trim() || result.answer.length > 2000) throw new Error("Invalid answer");
         origin = "provider";
-      } catch {
+      } catch (error) {
+        failure=error instanceof ReplyError ? error.code : "provider";
         if (streamed) throw new Error("Interrupted response");
         // Never start a second billable generation or backfill facts from chat.
         origin = "fallback";
@@ -153,7 +155,8 @@ export function createInterviewService(config: AppConfig, llm: LlmService) {
       : checkClaims(result.answer, cited.map(c => c.chunk), cited.length !== ids.length);
     const visible = input && visibleTurns(input);
     const updated = result.labels?.filter(l => visible?.has(l.turn)) ?? [];
-    const retained = input?.journal.labels?.filter(l => !updated.some(next=>next.turn===l.turn)) ?? [];
+    // A new label can coexist with an earlier exclusion on the same visitor turn.
+    const retained = input?.journal.labels ?? [];
     const labels = [...new Map([...retained,...updated].map(l=>[l.turn+"/"+l.kind,l])).values()].slice(-32);
     const memoryState = ping && params.memoryState ? params.memoryState : {
       activeTopic:"general", lastIntent:"general", askedEntities:[], labels,
@@ -162,10 +165,8 @@ export function createInterviewService(config: AppConfig, llm: LlmService) {
     const payload = {
       protocol, origin, mode, role, answer:result.answer, projectsUsed,
       grounding:result.grounding?.path, language:result.language,
-      related:[...result.grounding?.related??[]].flatMap(([id,passages])=>{
-        const item=pool.get(id);
-        return item?[{...citation(item),excerpt:passages.join(" … ")}]:[];
-      }),
+      diagnostics:failure ? {failure} : {decisions:result.grounding?.decisions},
+      related:[],
       citations:cited.map(item => {
         const excerpts=result.grounding?.excerpts.get(item.chunk.id);
         return {...citation(item),...(excerpts?.length ? {excerpt:excerpts.join(" … ")} : {})};
