@@ -4,7 +4,7 @@ Portfolio site hosted on GitHub Pages, with AI-lexandre as a static interview fr
 
 ## Semantic interview branch
 
-Read [the execution diagram and validation guide](docs/semantic-interviews.md) and [the frozen evaluation results](docs/semantic-results.md). Run `npm run setup:embeddings` before building to enable local multilingual retrieval. Without verified assets, the service uses lexical search. Public chat uses recorded demonstrations. The private preview keeps calendar access on the Mac. The simulation runs in the separate lab.
+Read [the execution diagram](docs/semantic-interviews.md), [the frozen evaluation](docs/semantic-results.md) and [the follow-up fixes and verification](docs/semantic-verification.md). Run `npm run setup:embeddings` before building to enable local multilingual retrieval. Without verified assets, the service uses lexical search. Public chat uses recorded demonstrations. The private preview keeps calendar access on the Mac. The simulation runs in the separate lab.
 
 ## Main Areas
 
@@ -37,15 +37,11 @@ Local setup:
 
 1. Install dependencies with `npm install`.
 2. Build the corpus and packages with `npm run build`.
-3. Start the API with `npm run dev:api`.
+3. Start the mock API with `MOCK_INTERVIEW_RESPONSES=true CORS_ORIGINS=http://127.0.0.1:8000 RATE_LIMIT_MAX=500 npm run dev:api`.
 4. Serve the repository: `python3 -m http.server 8000 --bind 127.0.0.1`.
 5. Open `http://127.0.0.1:8000/?api=http://127.0.0.1:8787`.
 
-The published API in `interview/config.js` is the default. Use `?api=` for a local override; it persists only in the current tab. For local mock verification, start the API with:
-
-```sh
-MOCK_INTERVIEW_RESPONSES=true CORS_ORIGINS=http://127.0.0.1:8000 RATE_LIMIT_MAX=500 npm run dev:api
-```
+On loopback the browser defaults to the local API at port 8787. A loopback-only `?api=` override persists for that tab. Published pages use the configured HTTPS service. Both require the native `semantic-v2` protocol and an automatic role. The older Railway endpoint is incompatible with this client. The private `preview:railway` command remains a separate legacy review path that requires per-reply approval.
 
 With both servers running, `npm run test:browser` runs the Playwright/axe checks and writes screenshots plus `docs/redesign/verification.json`. It uses installed Google Chrome by default; `PLAYWRIGHT_CHANNEL=chromium` selects a Playwright-installed Chromium. Desktop, mobile, 320px overflow, mock streaming/follow-ups, fallback, source return, keyboard, no-JavaScript, and reduced motion are covered. Long-answer pacing uses a labeled fixture, not a live-model response. See [the redesign review](docs/redesign/README.md).
 
