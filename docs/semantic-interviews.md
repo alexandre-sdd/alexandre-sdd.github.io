@@ -4,7 +4,7 @@ The published work changes infrequently. A visitor’s question can change every
 
 ## Execution
 
-This diagram describes the branch after the [follow-up fixes](semantic-verification.md). The [frozen results](semantic-results.md) describe the earlier compatibility run.
+This diagram describes the branch at the [reviewed freeze](native-review.md). The [frozen results](semantic-results.md) describe the earlier compatibility run.
 
 ```mermaid
 flowchart TD
@@ -23,9 +23,10 @@ flowchart TD
     R --> F[Weighted reciprocal ranks and source diversity]
     F --> N[Native API with chronology and source summaries]
     N --> G[One structured Responses generation]
-    G --> Q[Resolve source sentences and visitor references per part]
-    Q --> E[Check dates and quantities, optionally score local semantic support]
-    E --> A[Emit accepted wording, a source excerpt or uncertainty]
+    G --> Q[Resolve active turns, quantities and source sentences]
+    Q --> E[Evaluate arithmetic and check active constraints and evidence]
+    E --> W[Validate complete wording and word ceiling]
+    W --> A[One checked answer over SSE, then citations and metadata]
     A --> V
     F --> B[Private compatibility bridge, bounded notes]
     B --> L[Existing Railway interview service, separate retrieval and policy]
@@ -33,7 +34,7 @@ flowchart TD
     O --> V
 ```
 
-The private evaluation exercised the compatibility path. The deployed service exposed no raw model endpoint. The current browser requires a matching native protocol and automatic role before the first POST. Only the explicit legacy private preview can use the older service, with confirmation per reply. Never assume that the service trusted, selected or even used a hint. A remote source chip is distinct from a local candidate. The controlled API tests use injected responses. No model weights were trained. The development agents are independent reviewers, builders, interviewers and judges. None runs in the product.
+The first semantic evaluation exercised the compatibility path. The [later native evaluation](native-evaluation.md) predates the reviewed freeze. The deployed service exposed no raw model endpoint. The current browser requires a matching native protocol and automatic role before the first POST. Only the explicit legacy private preview can use the older service, with confirmation per reply. Never assume that the service trusted, selected or even used a hint. A remote source chip is distinct from a local candidate. The controlled API tests use injected responses. No model weights were trained. The development agents are independent reviewers, builders, interviewers and judges. None runs in the product.
 
 ## Retrieval and memory
 
@@ -42,15 +43,15 @@ The private evaluation exercised the compatibility path. The deployed service ex
 - The API adds dated profile records and project summaries. Only corpus entries may supply candidate facts. The model selects evidence, labels relevant visitor turns and proposes follow-ups in the same response. Labels are inferences about specific turns. No generated description is promoted to the factual record. The default focus is neutral. Selecting a role in the UI is advisory.
 - Four public pairs fit the recent window, up to 2,000 characters per message. Earlier statements are retained verbatim up to 32 entries and 12,000 characters. With overflow, preserve the opening, updates, rare overlapping terms and adjacent qualifications. Expose omissions. The compatibility path fits complete statements and public hints into 1,600 characters, with the original question unchanged. Native structured labels are unavailable through the deployed orchestrator. A screened generated reply leaves only its eligible visitor statement. Explicitly private and interrupted exchanges never enter this journal.
 - No task-specific classifier, project synonyms, career routing, role-to-project lists or conditional instruction library. Local rendering, replay IDs, role controls and privacy checks are intentionally deterministic. The private sequence remains isolated until an explicit return. Free-text recognition is heuristic. The model cannot invoke the calendar service. No automatic stream retries. Connection checks and offline previews are labeled separately.
-- Native portfolio claims reference numbered sentences. A missing source triggers uncertainty. Date and quantity checks can replace a paraphrase with the actual sentence. The optional local classifier can allow strongly supported paraphrases and flag contradictory restatements or proposals. The legacy bridge can only warn after receiving the answer. These checks cannot establish entailment or catch every misattribution. Prior model errors can still bias a follow-up. SSE previews are provisional until completion. An interruption excludes both turns from future memory.
+- Native portfolio claims reference numbered sentences. A missing source triggers uncertainty. Date and quantity checks can replace a paraphrase with the actual sentence. The optional local classifier can allow strongly supported paraphrases and flag contradictory restatements or proposals. The legacy bridge can only warn after receiving the answer. These checks cannot establish entailment or catch every misattribution. Prior model errors can still bias a follow-up. Native text waits for validation of the entire answer. Legacy SSE previews remain provisional until completion. An interruption excludes both turns from future memory.
 
 ## Reproduction
 
-Use Node 25 and `ONNXRUNTIME_NODE_INSTALL=skip npm ci` for CPU installation. Run `npm run setup:embeddings` or append `-- --from DIR` with a verified offline copy. For the optional multilingual statement checker, run `npm run setup:verifier` with the same offline option if needed. Without its verified assets, the native path quotes portfolio text in place of paraphrases. Then run `node scripts/agent-check.mjs build:api`, `node scripts/agent-check.mjs test`, `node scripts/agent-check.mjs test:booking` and `npm run benchmark:retrieval`. Set `INTERVIEW_EMBEDDINGS=off` for the lexical control. The model files, generated index, private reports and raw answers stay outside Git. Verify RSS and cold start with the actual container limit. A missing encoder degrades retrieval and is reported in the response.
+Use Node 25 and `ONNXRUNTIME_NODE_INSTALL=skip npm ci` for CPU installation. Run `npm run setup:embeddings` or append `-- --from DIR` with a verified offline copy. For the optional multilingual statement checker, run `npm run setup:verifier` with the same offline option if needed. Without its verified assets, the native path uses exact evidence, attributed English excerpts or uncertainty. Then run `node scripts/agent-check.mjs build:api`, `node scripts/agent-check.mjs test`, `node scripts/agent-check.mjs test:booking` and `npm run benchmark:retrieval`. Set `INTERVIEW_EMBEDDINGS=off` for the lexical control. The model files, generated index, private reports and raw answers stay outside Git. Verify RSS and cold start with the actual container limit. A missing encoder degrades retrieval and is reported in the response.
 
 ## Frozen protocol
 
-Record a clean commit, artifact digest, model health and both corpus versions before the first holdout question. The broker in scripts/evaluation accepts one synthetic question per turn. An exclusive writer flushes a reservation before every generation request, up to 15 per conversation and 150 overall, including interruptions. There are no refunds or automatic retries. Never start the live broker without a separate authorized budget. Local actions count as turns only. Provider-internal retries and billing are not observable.
+Record a clean commit, artifact digest, model health and both corpus versions before the first holdout question. The historical brokers in scripts/evaluation accept one synthetic question per turn. The native run used a separate 100-request ceiling and the legacy broker used the limits below. Both budgets are closed. An exclusive writer flushes a reservation before every generation request, up to 15 per conversation and 150 overall, including interruptions. There are no refunds or automatic retries. Never start the live broker without a separate authorized budget. Local actions count as turns only. Provider-internal retries and billing are not observable.
 
 Interviewer agents get one fictional brief after freeze and see only their own thread. No restarts, forks, or tuned retests. Separate judges read the full exchanges before retrieval diagnostics. Compare a final reply with the earlier final-only assessment separately from the whole conversation. Mark untested items N/A. Use 0 for material failure, 1 for mixed and 2 for strong performance in factual accuracy, coherence, suitability analysis, retention, follow-ups, handling of corrections, uncertainty, clarity, avoiding repetition, relevant evidence, confidence and likelihood of progression. Record role mismatch separately. A poor job match alone does not fail a conversation.
 

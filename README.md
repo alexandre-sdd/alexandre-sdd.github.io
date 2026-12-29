@@ -4,6 +4,8 @@ Portfolio site hosted on GitHub Pages, with AI-lexandre as a static interview fr
 
 ## Semantic interview branch
 
+[Independent review and offline freeze](docs/native-review.md) · `semantic-reviewed-v1` is the candidate for a future blind evaluation.
+
 [Native GPT-5.4 mini evaluation](docs/native-evaluation.md) · Hold deployment. Eight partial conversations and two failures.
 
 Read [the execution diagram](docs/semantic-interviews.md), [the frozen evaluation](docs/semantic-results.md) and [the follow-up fixes and verification](docs/semantic-verification.md). Run `npm run setup:embeddings` before building to enable local multilingual retrieval. Without verified assets, the service uses lexical search. Public chat uses recorded demonstrations. The private preview keeps calendar access on the Mac. The simulation runs in the separate lab.
