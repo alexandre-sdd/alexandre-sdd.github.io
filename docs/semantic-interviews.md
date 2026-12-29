@@ -4,7 +4,7 @@ The published work changes infrequently. A visitor’s question can change every
 
 ## Execution
 
-This diagram describes the branch at the [reviewed freeze](native-review.md). The [frozen results](semantic-results.md) describe the earlier compatibility run.
+This diagram describes [V3.1](v3-1.md), following the [reviewed V3 freeze](native-review.md). The [frozen results](semantic-results.md) describe the earlier compatibility run.
 
 ```mermaid
 flowchart TD
@@ -23,9 +23,10 @@ flowchart TD
     R --> F[Weighted reciprocal ranks and source diversity]
     F --> N[Native API with chronology and source summaries]
     N --> G[One structured Responses generation]
-    G --> Q[Resolve active turns, quantities and source sentences]
-    Q --> E[Evaluate arithmetic and check active constraints and evidence]
-    E --> W[Validate complete wording and word ceiling]
+    G --> Q[Identify independent requests and keep dependent claims together]
+    Q --> E[Check visitor constraints, arithmetic, units and source sentences by group]
+    E --> T[Assemble supported groups and identify gaps]
+    T --> W[Validate the complete answer and filter citations and suggestions]
     W --> A[One checked answer over SSE, then citations and metadata]
     A --> V
     F --> B[Private compatibility bridge, bounded notes]
@@ -41,9 +42,9 @@ The first semantic evaluation exercised the compatibility path. The [later nativ
 - One exact scan over normalized 384-dimensional vectors is enough here. The installer verifies the quantized multilingual E5 small ONNX revision and tokenizer by digest. Vectors are keyed by encoder revision and passage text. No query caching, external embedding service or vector database.
 - For each question, fuse E5 cosine and BM25 ranks at weights 2 and 1, using 1/(10 + rank). A secondary search adds previous visitor wording and verified source titles at weight 0.35. This approximates a contextual rewrite without another generation. A source contributes up to two passages. For callbacks the tail can carry two distinct cited sources. The first result stays competitive on new topics. A source match cannot certify that a particular claim is supported.
 - The API adds dated profile records and project summaries. Only corpus entries may supply candidate facts. The model selects evidence, labels relevant visitor turns and proposes follow-ups in the same response. Labels are inferences about specific turns. No generated description is promoted to the factual record. The default focus is neutral. Selecting a role in the UI is advisory.
-- Four public pairs fit the recent window, up to 2,000 characters per message. Earlier statements are retained verbatim up to 32 entries and 12,000 characters. With overflow, preserve the opening, updates, rare overlapping terms and adjacent qualifications. Expose omissions. The compatibility path fits complete statements and public hints into 1,600 characters, with the original question unchanged. Native structured labels are unavailable through the deployed orchestrator. A screened generated reply leaves only its eligible visitor statement. Explicitly private and interrupted exchanges never enter this journal.
+- Four public pairs fit the recent window, up to 2,000 characters per message. Earlier statements are retained verbatim up to 32 entries and 12,000 characters. With overflow, preserve the opening, updates, rare overlapping terms and adjacent qualifications. Prefer up to two recent correction or exclusion hints under pressure. Carry the newest cited source set across uncited follow-ups inside the recent window. Expose omissions. The compatibility path fits complete statements and public hints into 1,600 characters, with the original question unchanged. Native structured labels are unavailable through the deployed orchestrator. A screened generated reply leaves only its eligible visitor statement. Explicitly private and interrupted exchanges never enter this journal.
 - No task-specific classifier, project synonyms, career routing, role-to-project lists or conditional instruction library. Local rendering, replay IDs, role controls and privacy checks are intentionally deterministic. The private sequence remains isolated until an explicit return. Free-text recognition is heuristic. The model cannot invoke the calendar service. No automatic stream retries. Connection checks and offline previews are labeled separately.
-- Native portfolio claims reference numbered sentences. A missing source triggers uncertainty. Date and quantity checks can replace a paraphrase with the actual sentence. The optional local classifier can allow strongly supported paraphrases and flag contradictory restatements or proposals. The legacy bridge can only warn after receiving the answer. These checks cannot establish entailment or catch every misattribution. Prior model errors can still bias a follow-up. Native text waits for validation of the entire answer. Legacy SSE previews remain provisional until completion. An interruption excludes both turns from future memory.
+- Native portfolio claims reference numbered sentences. A missing source triggers uncertainty. Independent supported answers can survive a failed claim. Date, quantity and unit checks can reject a paraphrase. The checker no longer substitutes a source quotation for an unsupported claim. The optional local classifier can allow strongly supported paraphrases and flag contradictory restatements or proposals. The legacy bridge can only warn after receiving the answer. These checks cannot establish entailment or catch every misattribution. Prior model errors can still bias a follow-up. Native text waits for validation of the entire answer. Legacy SSE previews remain provisional until completion. An interruption excludes both turns from future memory.
 
 ## Reproduction
 

@@ -4,6 +4,8 @@ Portfolio site hosted on GitHub Pages, with AI-lexandre as a static interview fr
 
 ## Semantic interview branch
 
+[V3.1 implementation and offline comparison](docs/v3-1.md) · Independent claims, scoped evidence and safe partial answers. Live behavior remains untested.
+
 [Frozen V3 blind evaluation](docs/v3-evaluation.md) · Keep V2.5 live. Six partial conversations and four failures on the [reviewed freeze](docs/native-review.md).
 
 [Native GPT-5.4 mini evaluation](docs/native-evaluation.md) · Hold deployment. Eight partial conversations and two failures.
