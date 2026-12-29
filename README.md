@@ -4,7 +4,7 @@ Portfolio site hosted on GitHub Pages, with AI-lexandre as a static interview fr
 
 ## Semantic interview branch
 
-[Independent review and offline freeze](docs/native-review.md) · `semantic-reviewed-v1` is the candidate for a future blind evaluation.
+[Frozen V3 blind evaluation](docs/v3-evaluation.md) · Keep V2.5 live. Six partial conversations and four failures on the [reviewed freeze](docs/native-review.md).
 
 [Native GPT-5.4 mini evaluation](docs/native-evaluation.md) · Hold deployment. Eight partial conversations and two failures.
 
