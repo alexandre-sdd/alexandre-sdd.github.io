@@ -1,0 +1,7 @@
+[build]
+buildCommand = "npm run build:railway"
+
+[deploy]
+startCommand = "npm run start"
+healthcheckPath = "/v1/health"
+healthcheckTimeout = 180

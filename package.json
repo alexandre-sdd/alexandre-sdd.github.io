@@ -17,7 +17,10 @@
     "pretest:frontend": "npm run generate --workspace @portfolio/interview-core",
     "test:frontend": "node --test test/*.test.mjs",
     "build:portfolio": "node scripts/build-work.mjs",
-    "test:browser": "node scripts/verify-portfolio.mjs"
+    "test:browser": "node scripts/verify-portfolio.mjs",
+    "setup:embeddings": "node --import tsx scripts/setup-embeddings.mjs",
+    "setup:verifier": "node --import tsx scripts/setup-embeddings.mjs --verifier",
+    "build:railway": "npm run setup:embeddings && npm run setup:verifier && npm run build:api"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

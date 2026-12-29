@@ -15,3 +15,5 @@ _site/
 .jekyll-cache/
 .claude/settings.local.json
 .impeccable/config.local.json
+
+/packages/interview-core/models/
