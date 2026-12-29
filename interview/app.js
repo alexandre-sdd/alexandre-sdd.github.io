@@ -5,7 +5,7 @@ import {privateInput} from './privacy.js';
 import {liveView,runLive} from './live-review.js';
 import {weeksAhead} from './schedule.js';
 import {mountBob} from './mini-bob.js';
-import { evidenceUrl } from './urls.js';
+import { evidenceUrl, evidenceFor } from './urls.js';
 import { portfolioDemos } from './recruiter-replies.js';
 import { projectResources } from './project-resources.js';
 
@@ -15,7 +15,11 @@ const settings = window.INTERVIEW_CONFIG || {};
 const target = connectionTarget(settings,location,params.get('api'));
 const {legacy:localRailway,privateReview,loopback}=target;
 const STORAGE_KEY = 'ai-lexandre-conversation-v1' + (localRailway ? '-railway' : '');
-let navigating=false;
+let navigating;
+function stopPolling(){
+  navigating?.abort();
+  navigating=undefined;
+}
 const automatic=localRailway
   ? {id:'auto',label:'Railway default (AI Engineer)',summary:'The legacy service applies its own role and searches again.'}
   : {id:'auto',label:'Automatic',summary:'Follow the roles and priorities you describe in the conversation.'};
@@ -218,22 +222,6 @@ function appendProjectReport(article, answer, project) {
   article.append(panel);
 }
 
-function evidenceFor(message) {
-  const entries=[];
-  for(const source of message.projectsUsed || []) {
-    const url=evidenceUrl(source.publicUrl);if(!url)continue;
-    entries.push({url,title:source.title,description:source.why || 'Published portfolio evidence'});
-  }
-  for(const citation of message.citations || []) {
-    const url=evidenceUrl(citation.publicUrl);if(!url)continue;
-    const existing=entries.find(e=>e.url===url);
-    if(existing) {if(!existing.excerpt)existing.excerpt=citation.excerpt;continue;}
-    entries.push({url,title:citation.citationLabel || 'Published evidence',excerpt:citation.excerpt});
-  }
-  const seen=new Set();
-  return entries.filter(e=>{if(seen.has(e.url))return false;seen.add(e.url);return true;});
-}
-
 function fillQuestion(text) {
   els['question-input'].value=text;
   els['question-input'].focus();
@@ -257,6 +245,14 @@ function appendReplyDetails(article, message) {
     }
     details.append(summary, list);
     details.addEventListener('toggle', storeSession);
+    article.append(details);
+  }
+  if (message.related?.length) {
+    const details=element('details','message-details');
+    details.append(element('summary','',message.language==='fr'?'Pour approfondir':'Further reading'));
+    for(const entry of evidenceFor({citations:message.related})){
+      details.append(sourceLink(entry.url,entry.title),element('p','',entry.excerpt));
+    }
     article.append(details);
   }
   if (devMode && message.memoryState) {
@@ -352,7 +348,7 @@ function finishReplyView(article, answer) {
     watch.onclick=()=>watchRun('column');
     article.append(watch);
   }
-  for(const issue of answer.checks||[])article.append(element('p','reply-note',issue));
+  if(devMode||localRailway)for(const issue of answer.checks||[])article.append(element('p','reply-note',issue));
   if(answer.origin==='fallback')article.append(element('p','reply-note','This turn won’t be added to interview memory.'));
   if (answer.interrupted) {
     article.append(element('p', 'reply-note', 'Reply interrupted. You can send the question again.'));
@@ -503,7 +499,7 @@ function requestBody(question,memory) {
 
 function finishAnswer(message,payload) {
   if(typeof payload?.answer!=='string'||!payload.answer.trim())throw new Error('Incomplete interview answer');
-  Object.assign(message,{origin:payload.origin,checks:payload.checks||[],content:payload.answer,citations:payload.citations || [],projectsUsed:payload.projectsUsed || [],followUps:payload.followUps || [],memoryState:payload.memoryState,isStreaming:false,interrupted:false});
+  Object.assign(message,{related:payload.related||[],language:payload.language,origin:payload.origin,checks:payload.checks||[],content:payload.answer,citations:payload.citations || [],projectsUsed:payload.projectsUsed || [],followUps:payload.followUps || [],memoryState:payload.memoryState,isStreaming:false,interrupted:false});
   state.mode=payload.mode;state.isConnected=true;
 }
 
@@ -557,6 +553,7 @@ async function submitQuestion(question, {action=false,week}={}) {
   bob.pause();
   const resumed=resumeInterview(question,state.messages);
   if(resumed){
+    stopPolling();
     state.messages=resumed;
     state.undo=null;
     els['question-input'].value='';
@@ -586,8 +583,10 @@ async function submitQuestion(question, {action=false,week}={}) {
     status('Answer ready.');
     restoreReplay(true);
     if(assistant.check&&privateReview){
-      navigating=true;
-      void runLive(assistant).finally(()=>{navigating=false});
+      const controller=navigating=new AbortController();
+      void runLive(assistant,controller.signal).finally(()=>{
+        if(navigating===controller)navigating=undefined;
+      });
     }
     focusReply(user);
     storeSession();
@@ -624,11 +623,8 @@ async function submitQuestion(question, {action=false,week}={}) {
     status('Answer ready.');
   } catch (error) {
     assistant.isStreaming=false;assistant.interrupted=true;
-    if(error instanceof IncompatibleService){
-      assistant.content='';
-      assistant.citations=[];assistant.projectsUsed=[];assistant.followUps=[];assistant.checks=[];
-    }
-    if(!assistant.content)assistant.content='The interview service couldn’t answer right now. Try again or browse the published work.';
+    assistant.content='The interview service couldn’t answer right now. Try again or browse the published work.';
+    assistant.related=[];assistant.citations=[];assistant.projectsUsed=[];assistant.followUps=[];assistant.checks=[];
     state.isConnected=false;state.mode=error instanceof IncompatibleService?'incompatible':'unreachable';
     if(!els['question-input'].value)els['question-input'].value=question;
     status('The service is unavailable. Try your question again or browse my work.','danger');
@@ -700,6 +696,7 @@ function bindEvents() {
   els['clear-thread'].addEventListener('click',()=>{
     if(state.isStreaming)return;
     els['question-input'].value='';
+    stopPolling();
     state.undo=storedPairs(state.messages);state.messages=[];state.details=[];renderConversation();status('New conversation. You can undo this.');storeSession();els['question-input'].focus();
   });
   els['undo-clear'].addEventListener('click',()=>{if(!state.undo)return;state.messages=state.undo;state.undo=null;renderConversation();status('Conversation restored.');storeSession();});

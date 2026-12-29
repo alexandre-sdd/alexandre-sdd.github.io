@@ -18,3 +18,18 @@ export function evidenceUrl(value, origin = window.location.origin) {
     return null;
   }
 }
+
+// A project page may support several independent statements.
+export function evidenceFor(message, origin) {
+  const links=new Map();
+  for(const item of [...message.projectsUsed||[],...message.citations||[]]){
+    const url=evidenceUrl(item.publicUrl,origin);
+    if(!url)continue;
+    if(!links.has(url))links.set(url,{
+      url,title:item.title||item.citationLabel||'Published evidence',
+      description:item.why,excerpts:new Set()
+    });
+    if(item.excerpt)links.get(url).excerpts.add(item.excerpt);
+  }
+  return Array.from(links.values(),({excerpts,...link})=>({...link,excerpt:[...excerpts].join(' … ')}));
+}

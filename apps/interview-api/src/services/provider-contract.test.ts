@@ -26,10 +26,10 @@ test("one SDK call per turn, with the same checked wording in JSON and SSE", asy
     assert.equal(typeof id,"string");
     excerpt=source.sentences[0].text;
     const text=JSON.stringify({
-      language:"en",brief:{activeTurns:[1,2],compact:false,maxWords:null},
+      language:"en",brief:{activeNumbers:[],activeTurns:[1,2],compact:false,maxWords:null},
       parts:[
         {kind:"portfolio",sourceId:id,sentence:1,visitorTurns:[],text:unsafe},
-        {kind:"limitation",sourceId:null,sentence:null,visitorTurns:[],text:"I cannot confirm adoption."}
+        {kind:"limitation",sourceId:null,sentence:null,visitorTurns:[],text:"unknown"}
       ],
       labels:[{turn:2,kind:"correction"}],followUps:[]
     });
@@ -76,7 +76,7 @@ test("one SDK call per turn, with the same checked wording in JSON and SSE", asy
   assert.equal(result.protocol,"semantic-v2");
   assert.equal(result.answer,events.slice(1,-1).map(e=>e.text).join(""));
   assert.ok(result.answer.includes(excerpt));
-  assert.ok(result.answer.includes("I cannot confirm adoption."));
+  assert.ok(result.answer.includes("The published material doesn’t confirm that."));
   assert.deepEqual(result.usage,{inputTokens:40,outputTokens:20});
   assert.deepEqual(result.memoryState.labels,[{turn:1,kind:"opening"},{turn:2,kind:"correction"}]);
 });

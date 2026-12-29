@@ -191,7 +191,13 @@ try{
   assert.doesNotMatch(await page.evaluate(()=>JSON.stringify(sessionStorage)),/private-canary|13:15/);
   await page.getByRole('button',{name:'Back to interview'}).click();
   assert.equal(await page.inputValue('#question-input'),'');
+  await ask("I'm only free Thursday afternoon.");
+  assert.equal(bodies.length,1);
+  await ask('Reprendre l’entretien');
+  assert.equal(bodies.length,1);
+  assert.equal(await page.locator('.resume-interview').count(),0);
   await ask('interrupted-canary question');
+  assert.doesNotMatch(await page.locator('.answer').last().innerText(),/interrupted-canary/);
   assert.equal(bodies.length,2);
   await ask('Another public question');
   assert.equal(bodies.length,3);

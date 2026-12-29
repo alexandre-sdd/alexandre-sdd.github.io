@@ -4,10 +4,11 @@ const label=day=>formatDate(day,{weekday:'short',month:'short',day:'numeric'});
 const shortSlot=({date,time})=>label(date)+' · '+time;
 const showTime=({date,time})=>shortSlot({date,time})+'–'+clock(minute(time)+30)+' UTC';
 
-async function request(path,data){
+async function request(path,data,signal){
+  const timeout=AbortSignal.timeout(70000);
   const res=await fetch('/journey/'+path,{
     method:'POST',headers:{'content-type':'application/json','x-mini-bob':'local'},
-    body:JSON.stringify(data),signal:AbortSignal.timeout(70000)
+    body:JSON.stringify(data),signal:signal?AbortSignal.any([signal,timeout]):timeout
   });
   if(!res.ok)throw Error(res.status===409?'busy':'unavailable');
   return res.json();
@@ -74,13 +75,14 @@ function suggestions(free,slot){
   return [...new Set([...distinct,...sorted])].slice(0,4);
 }
 
-export async function runLive(message){
+export async function runLive(message,signal){
+  if(signal?.aborted)return;
   const {slot}=message;
-  const update=fields=>{Object.assign(message,fields);message.paint()};
+  const update=fields=>{if(signal?.aborted)return;Object.assign(message,fields);message.paint()};
   let started=false;
   try{
     if(!slot.days.length||!slot.from){
-      const {slots}=await request('week',{monday:slot.monday});
+      const {slots}=await request('week',{monday:slot.monday},signal);
       const options=suggestions(slots,slot);
       const week=label(slot.monday)+' – '+label(addDays(slot.monday,4));
       update({options,weekChoice:true,progress:week+' · 30 min',
@@ -88,7 +90,7 @@ export async function runLive(message){
         'I found no matching time on both calendars. Try a different day or week.'});
       return;
     }
-    const result=await request('private',{...slot,exact:slot.from===slot.to});
+    const result=await request('private',{...slot,exact:slot.from===slot.to},signal);
     if(!result.key){
       const options=result.alternatives||[];
       update({options,weekChoice:true,progress:'Google + iCloud checked · Browser not started',
@@ -102,8 +104,8 @@ export async function runLive(message){
     update({content:selected+' · Free on Google and iCloud.',progress:'Opening Easy!Appointments…'});
     const deadline=Date.now()+12*60000;
     let step=-1;
-    while(Date.now()<deadline){
-      const r=await request('progress',{key:result.key,step});
+    while(!signal?.aborted && Date.now()<deadline){
+      const r=await request('progress',{key:result.key,step},signal);
       const fields={point:r.point};
       if(r.frame){fields.frame=r.frame;step=r.step}
       if(r.title)fields.progress='Holo 4B · Step '+(r.step+1)+' · '+r.title;
@@ -119,6 +121,7 @@ export async function runLive(message){
     }
     throw Error('timeout');
   }catch(e){
+    if(signal?.aborted)return;
     update({content:e.message==='busy'?'Another run is in progress. Try again shortly.':
       started?'I lost the browser connection. Booking is disabled.':
       'I couldn’t verify both calendars. Navigation stopped.',progress:'Nothing booked.'});

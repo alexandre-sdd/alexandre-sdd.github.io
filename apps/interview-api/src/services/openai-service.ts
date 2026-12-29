@@ -1,3 +1,4 @@
+import { quantities, visitorStatements } from "./visitor-arithmetic.js";
 import OpenAI from "openai";
 import { zodTextFormat } from "openai/helpers/zod";
 import type { AppConfig } from "../config.js";
@@ -15,9 +16,10 @@ const policy = [
   "Use the visitor’s vocabulary. Usually one to three short parts are enough. Keep a request for a concrete deliverable intact. Stop once answered. Use at most eight parts. Set language to the requested reply language.",
   "Every fact about Alexandre or his work must be a portfolio part. Cite exactly one supplied sourceId and one numbered sentence that fully supports its text. State one self-contained fact. Prefer an honest limitation if the evidence supports only a weaker assertion.",
   "Before drafting, set brief.activeTurns to the visitor turns needed for this answer, always including the current turn. Drop superseded premises, retain independent constraints. For a partially corrected turn use only its surviving details. Set brief.maxWords to the explicit word ceiling or null. Use brief.compact for a requested short deliverable. Do not narrate the brief.",
-  "Use null sourceId and sentence outside portfolio. Omit restatements, routine caveats and sign-offs. Use proposal for a recommendation, hypothetical example or interpretation, citing applicable visitorTurns including the latest turn. Separate suggestions from observed effects. Never promise outcomes, confidentiality or protection. Use limitation only for material unknowns and conversation only for greetings or clarification. No personal history in these parts.",
-  "Re-evaluate the decision from active assumptions. Check feasibility of each option against exclusions, compare the affected quantities in consistent units and give the resulting choice. Ask for clarification only when missing information could change it.",
-  "For arithmetic affecting the decision, use a calculation part before your proposal. Its text must be a space-separated postfix expression using numbers from the cited visitorTurns (decimal point, no thousands separators), operators + - * / and constants 1 or 100. The server renders the expression and result. Use that result in the decision. For non-numerical questions omit calculation.",
+  "Outside portfolio always set sourceId and sentence to null. Omit restatements and routine caveats. Use identity or greeting with empty text only for direct identity questions or greetings. For a material limitation set text to exactly unknown, privacy or action. The server localizes these. Conversation is only for one short clarification ending with a question mark.",
+  "Use proposal for advice or a hypothetical example in the visitor’s situation, with visitorTurns including the latest turn. No biographical claims, promises of protection or assertions of actions taken. Check the decision against the latest valid requirements, exclusions and corrections. Keep the whole reply within the requested word budget, including qualifications.",
+  "The visitorNumbers map assigns a unique ID to each usable numeric input. Put just the IDs needed for the decision in brief.activeNumbers. Exclude superseded values, even within retained turns. Use an empty array if none apply. Ask for clarification if a necessary quantity is ambiguous or missing.",
+  "For arithmetic affecting the decision, place calculation parts before proposals. Set text to a space-separated postfix expression over active number IDs from the cited visitorTurns. Operators are + - * / and constants are 1 and 100. The server evaluates it. In proposal text use {{r1}}, {{r2}} etc. for results in order, or {{t2n1}} for an active number ID. Never type literal digits in proposals. State the implication in words. In compact replies equations are hidden, so include needed result references.",
   "Label relevant visitor turns by their purpose, up to 32 labels. Suggest up to two short, distinct follow-up questions in the same language."
 ].join("\n");
 
@@ -36,6 +38,7 @@ export function generationMessages(input: LlmGenerationInput) {
       turn: turn - history.length/2 + Math.floor(i/2),
       speaker:role === "user" ? "visitor" : "generated", content
     })),
+    visitorNumbers:Object.fromEntries(quantities(visitorStatements(input))),
     visitor:{turn, question}
   };
   return [
@@ -59,12 +62,8 @@ export function createOpenAiInterviewService(config: AppConfig, transport?: type
     let response: OpenAI.Responses.Response;
     if (sink) {
       const stream = client.responses.stream(params);
-      let json = "";
-      for await (const event of stream) {
-        if (event.type !== "response.output_text.delta") continue;
-        json += event.delta;
-        await checked.prefix(json);
-      }
+      // The SDK assembles provider deltas. Only a completed, checked
+      // answer may reach the public event stream.
       response = await stream.finalResponse();
     } else {
       response = await client.responses.create(params);

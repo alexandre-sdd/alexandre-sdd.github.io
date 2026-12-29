@@ -12,6 +12,7 @@ const protocol = "semantic-v2";
 
 export interface LlmAnswer {
   grounding?: GroundingResult;
+  language?: "en"|"fr"|"other";
   answer: string;
   citationIds?: string[];
   labels?: TurnLabel[];
@@ -160,7 +161,11 @@ export function createInterviewService(config: AppConfig, llm: LlmService) {
     };
     const payload = {
       protocol, origin, mode, role, answer:result.answer, projectsUsed,
-      grounding:result.grounding?.path,
+      grounding:result.grounding?.path, language:result.language,
+      related:[...result.grounding?.related??[]].flatMap(([id,passages])=>{
+        const item=pool.get(id);
+        return item?[{...citation(item),excerpt:passages.join(" … ")}]:[];
+      }),
       citations:cited.map(item => {
         const excerpts=result.grounding?.excerpts.get(item.chunk.id);
         return {...citation(item),...(excerpts?.length ? {excerpt:excerpts.join(" … ")} : {})};

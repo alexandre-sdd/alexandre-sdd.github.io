@@ -51,30 +51,25 @@ test("equivalent scales are allowed, while counts, month changes and expected de
   }
 });
 
-const outside = {kind:"conversation",sourceId:null,sentence:null,visitorTurns:[],text:'Name "this"\n\\yes, voilà 🧭 and } ] , {'};
+const outside = {kind:"conversation",sourceId:null,sentence:null,visitorTurns:[],text:'Name "this"\n\\yes, voilà 🧭 and } ] , {?'};
 const claim = {...outside,kind:"portfolio",sourceId:chunk.id,sentence:1,text:"I supervised every phase."};
-const encode = (...parts:unknown[]) => JSON.stringify({language:"en",brief:{activeTurns:[1,2,3],compact:false,maxWords:null},parts,labels:[],followUps:[]});
+const encode = (...parts:unknown[]) => JSON.stringify({language:"en",brief:{activeNumbers:[],activeTurns:[1,2,3],compact:false,maxWords:null},parts,labels:[],followUps:[]});
 const noVerifier = async () => undefined;
 const supports = async () => ({entailment:.99,contradiction:.005,neutral:.005});
 
-test("incremental JSON never emits fragments, metadata or an unchecked paraphrase", async () => {
-  const json=encode(outside,claim).replace("🧭","\\ud83e\\udded");
+test("incomplete or invalid structures emit nothing, and only the complete answer reaches SSE", async () => {
+  const json=encode(outside,claim);
   const emitted:string[]=[];
   const gate=checkedReply(fixture(),s=>{emitted.push(s);},noVerifier);
-  for(let i=0;i<json.length;i++) {
-    await gate.prefix(json.slice(0,i));
-    assert.doesNotMatch(emitted.join(""),/supervised|sourceId|visitorTurns/);
-  }
-  assert.equal(emitted[0],outside.text);
-  assert.equal(emitted.length,2);
+  await assert.rejects(gate.finish(json.slice(0,-1)));
+  await assert.rejects(gate.finish(json.replace("labels","override")));
+  assert.deepEqual(emitted,[]);
   const result=await gate.finish(json);
-  assert.equal(emitted.join(""),result.answer);
+  assert.deepEqual(emitted,[result.answer]);
+  assert.doesNotMatch(result.answer,/supervised|sourceId|visitorTurns/);
   assert.equal(result.grounding?.path,"extractive");
   assert.deepEqual(result.citationIds,[chunk.id]);
   assert.ok(result.answer.includes(publishedSentences(chunk)[0].text));
-  await assert.rejects(checkedReply(fixture()).finish(json.slice(0,-1)));
-  await assert.rejects(checkedReply(fixture()).finish(json.replace("labels","override")));
-  await assert.rejects(gate.finish(encode({...outside,text:"changed"})));
 });
 
 test("support binds to one supplied sentence and labels never confer source authority", async () => {
@@ -104,9 +99,9 @@ test("support binds to one supplied sentence and labels never confer source auth
 
 test("missing records, absent turns and contradictory restatements never reach either transport", async () => {
   for (const invalid of [{...claim,sourceId:"invented"}, {...claim,sentence:999}, {...claim,sentence:null},
-    {...claim,kind:"proposal"}, {...outside,kind:"proposal",visitorTurns:[41]}, {...outside,kind:"visitor",visitorTurns:[2]},
+    {...claim,kind:"proposal"}, {...outside,kind:"proposal",visitorTurns:[41]}, {...outside,kind:"conversation",visitorTurns:[2]},
     {...outside,kind:"proposal",visitorTurns:[1,3]},
-    {...outside,kind:"visitor",visitorTurns:[]}, {...outside,kind:"proposal",visitorTurns:[]}]){
+    {...outside,kind:"conversation",visitorTurns:[]}, {...outside,kind:"proposal",visitorTurns:[]}]){
     const checked=checkedReply(fixture(),undefined,async()=>({entailment:.01,neutral:.01,contradiction:.98}));
     const result=await checked.finish(encode(invalid,outside));
     assert.equal(result.grounding?.path,"withheld");
@@ -122,8 +117,8 @@ test("an explicitly hypothetical recommendation can reference the brief without 
   assert.equal(result.answer,text);
 });
 
-const planned=(parts:unknown[],brief={activeTurns:[3],compact:false,maxWords:null as number|null},language="en")=>
-  JSON.stringify({language,brief,parts,labels:[],followUps:["Another question?"]});
+const planned=(parts:unknown[],brief:{activeTurns:number[],compact:boolean,maxWords:number|null,activeNumbers?:string[]}={activeTurns:[3],compact:false,maxWords:null},language="en")=>
+  JSON.stringify({language,brief:{activeNumbers:[],...brief},parts,labels:[],followUps:["Another question?"]});
 
 test("speaker and assurance checks apply before streaming irrespective of part kind",async()=>{
   for(const text of ["Je suis Alexandre.","I guarantee perfect uptime.","Your credentials will never leak."]){
@@ -131,7 +126,6 @@ test("speaker and assurance checks apply before streaming irrespective of part k
       const emitted:string[]=[];
       const gate=checkedReply(fixture(),s=>{emitted.push(s);},noVerifier);
       const json=planned([{...(kind==="portfolio"?claim:outside),kind,text,visitorTurns:[3]}]);
-      await gate.prefix(json);
       const result=await gate.finish(json);
       assert.equal(result.grounding?.path,"withheld");
       assert.ok(!emitted.join("").includes(text));
@@ -140,14 +134,14 @@ test("speaker and assurance checks apply before streaming irrespective of part k
   }
 });
 
-test("unverified English evidence stays in citations while a compact French deliverable survives",async()=>{
+test("unverified English evidence stays outside citations while a compact French deliverable survives",async()=>{
   const input=fixture();
   const part={...outside,kind:"proposal",visitorTurns:[3],text:"Comparer deux prototypes."};
-  const json=planned([{...part,kind:"visitor",text:"Votre demande."},claim,part,part,
-    {...outside,text:"Une toute autre question."}],{activeTurns:[3],compact:true,maxWords:3},"fr");
+  const json=planned([claim,part,part],{activeTurns:[3],compact:true,maxWords:3},"fr");
   const result=await checkedReply(input,undefined,noVerifier).finish(json);
   assert.equal(result.answer,part.text);
-  assert.deepEqual(result.citationIds,[chunk.id]);
+  assert.deepEqual(result.citationIds,[]);
+  assert.ok(result.grounding?.related.has(chunk.id));
   assert.deepEqual(result.followUps,[]);
 });
 
@@ -158,7 +152,7 @@ test("latest correction is checked independently when the combined context is in
     {contradiction:.99,entailment:.005,neutral:.005}:undefined;
   const result=await checkedReply(input,undefined,check).finish(encode(proposal));
   assert.equal(result.grounding?.path,"withheld");
-  await assert.rejects(checkedReply(input).finish(planned([proposal],{activeTurns:[1],compact:false,maxWords:null})),/brief/);
+  await assert.rejects(checkedReply(input).finish(planned([proposal],{activeTurns:[1],compact:false,maxWords:null})),/Invalid/);
   assert.equal((await checkedReply(input,undefined,noVerifier).finish(planned([proposal]))).grounding?.path,"withheld");
 });
 
@@ -166,18 +160,140 @@ test("derived quantities use active visitor numbers only and never execute arbit
   const input={...fixture(),question:"We have 48 panels. Reserve 25 percent and divide the rest among 6 labs."};
   const evaluate=(text:string)=>checkedReply(input,undefined,noVerifier).finish(planned([
     {...outside,kind:"calculation",visitorTurns:[3],text}
-  ]));
-  assert.equal((await evaluate("48 1 25 100 / - * 6 /")).answer,"(48 * (1 - (25 / 100))) / 6 = 6");
-  for(const text of ["48 20 /","48 6 exec","48 6","48 1 1 - /"])assert.equal((await evaluate(text)).grounding?.path,"withheld");
+  ],{activeTurns:[3],activeNumbers:["t3n1","t3n2","t3n3"],compact:false,maxWords:null}));
+  assert.equal((await evaluate("t3n1 1 t3n2 100 / - * t3n3 /")).answer,"(48 * (1 - (25 / 100))) / 6 = 6");
+  for(const text of ["t3n1 20 /","t3n1 t3n3 exec","t3n1 t3n3","t3n1 1 1 - /","1 100 +"])assert.equal((await evaluate(text)).grounding?.path,"withheld");
 });
 
 test("risk qualifications and verified translations stay visible",async()=>{
-  const text="I cannot guarantee confidentiality.";
-  assert.equal((await checkedReply(fixture(),undefined,noVerifier).finish(planned([{...outside,kind:"limitation",text}]))).answer,text);
+  const text="I can’t guarantee confidentiality.";
+  assert.equal((await checkedReply(fixture(),undefined,noVerifier).finish(planned([{...outside,kind:"limitation",text:"privacy"}]))).answer,text);
   const french="Le groupe a étudié plusieurs variantes.";
   const input=fixture();
   input.evidence[0]={...input.evidence[0],chunk:{...chunk,text:"The group studied several variants."}};
   const translated=await checkedReply(input,undefined,supports).finish(planned([{...claim,text:french}],undefined,"fr"));
   assert.equal(translated.answer,french);
   assert.equal(translated.grounding?.path,"scored-paraphrase");
+});
+
+test("advice after a delayed correction checks the surviving constraint independently",async t=>{
+  const input=fixture();
+  input.journal.earlier=[{turn:1,text:"Order the red paint."}];
+  input.history[0].content="Do not order the red paint.";
+  input.journal.labels=[{turn:2,kind:"correction"}];
+  input.question="What do you suggest?";
+  const advice=(text:string)=>encode({...outside,kind:"proposal",visitorTurns:[2,3],text});
+  const red=advice("Order the red paint.");
+  const blue=advice("Order the blue paint.");
+  const check=async (premise:string,claim:string)=>({
+    contradiction:premise===input.history[0].content?Number(claim.includes("red")):Number(premise.includes("\n")),
+    entailment:0,neutral:0
+  });
+  assert.equal((await checkedReply(input,undefined,check).finish(red)).grounding?.path,"withheld");
+  assert.equal((await checkedReply(input,undefined,check).finish(blue)).answer,"Order the blue paint.");
+  const {scoreSupport}=await import("@portfolio/interview-core");
+  if(!await scoreSupport(input.history[0].content,"Order the red paint.")){
+    t.diagnostic("Local verifier unavailable, injected cases only");
+    return;
+  }
+  assert.equal((await checkedReply(input).finish(red)).grounding?.path,"withheld");
+  assert.equal((await checkedReply(input).finish(blue)).answer,"Order the blue paint.");
+});
+
+test("checked arithmetic survives partial corrections without releasing inconsistent amounts",async()=>{
+  const input=fixture();
+  input.history[0].content="The design needs 7 racks with 32 sockets each.";
+  input.question="Change to 16 sockets per rack. How many in total?";
+  const {conversation}=JSON.parse(generationMessages(input)[1].content);
+  assert.deepEqual(Object.keys(conversation.visitorNumbers),["t2n1","t2n2","t3n1"]);
+  for(const compact of [false,true]){
+    const brief={activeTurns:[2,3],activeNumbers:["t2n1","t3n1"],maxWords:null,compact};
+    const run=async (expression:string,proposal:string)=>{
+      const sent:string[]=[];
+      const result=await checkedReply(input,s=>{sent.push(s);},noVerifier).finish(planned([
+        {...outside,kind:"calculation",visitorTurns:[2,3],text:expression},
+        {...outside,kind:"proposal",visitorTurns:[2,3],text:proposal}
+      ],brief));
+      assert.deepEqual(sent,[result.answer]);
+      return result;
+    };
+    const stale=JSON.parse(planned([{...outside,kind:"calculation",visitorTurns:[2],text:"t2n1 t2n2 *"}],
+      {...brief,activeNumbers:["t2n1","t2n2"]}));
+    stale.labels=[{turn:3,kind:"correction"}];
+    assert.equal((await checkedReply(input,undefined,noVerifier).finish(JSON.stringify(stale))).grounding?.path,"withheld");
+    const correct=await run("t2n1 t3n1 *","Allow {{r1}} sockets.");
+    assert.equal(correct.answer,(compact?"":"7 * 16 = 112\n\n")+"Allow 112 sockets.");
+    for(const [expression,text] of [["t2n2 t2n1 *","Allow {{r1}} sockets."],["t2n1 t3n1 *","Allow 224 sockets."],
+      ["t2n1 t3n1 *","Allow {{r2}} sockets."],["t2n1 t3n1 *","Allow {{t2n2}} sockets."]]){
+      assert.equal((await run(expression,text)).grounding?.path,"withheld");
+    }
+  }
+});
+
+test("number extraction preserves turn boundaries and refuses ambiguous decimal scales",async()=>{
+  const input=fixture();
+  input.history[0].content="Pièces requises : 8";
+  input.question="300 unités en stock. Tarif de 1,125 ou 2,50 euros ?";
+  const {conversation}=JSON.parse(generationMessages(input)[1].content);
+  assert.deepEqual(Object.values(conversation.visitorNumbers).map((q:any)=>q.value),[8,300,2.5]);
+  const result=await checkedReply(input,undefined,noVerifier).finish(planned([
+    {...outside,kind:"calculation",visitorTurns:[2,3],text:"t2n1 t3n2 *"}
+  ],{activeTurns:[2,3],activeNumbers:["t2n1","t3n2"],compact:false,maxWords:null},"fr"));
+  assert.equal(result.answer,"8 * 2,5 = 20");
+});
+
+test("a word ceiling cannot release a bare decision without its qualification",async()=>{
+  const parts=["Proceed.","Only if the pilot confirms the expected savings."].map(text=>
+    ({...outside,kind:"proposal",visitorTurns:[3],text}));
+  const output:string[]=[];
+  const result=await checkedReply(fixture(),s=>{output.push(s);},noVerifier)
+    .finish(planned(parts,{activeTurns:[3],compact:true,maxWords:3}));
+  assert.equal(result.grounding?.path,"withheld");
+  assert.doesNotMatch(output.join(""),/Proceed/);
+});
+
+test("identity, external actions and assertions cannot bypass checks through part labels or splits",async()=>{
+  for(const texts of [["Alexandre delivered a new city park."],["I have filed the application."],
+    ["Your files are always","private."],["I am","Alexandre."],["Confidentiality is assured."]]){
+    for(const kind of ["limitation","conversation","proposal"]){
+      const parts=texts.map(text=>({...outside,kind,visitorTurns:[3],text}));
+      const result=await checkedReply(fixture(),undefined,noVerifier).finish(planned(parts));
+      assert.equal(result.grounding?.path,"withheld",kind+" / "+texts.join(" "));
+    }
+  }
+  const identity=await checkedReply(fixture(),undefined,noVerifier).finish(planned([{...outside,kind:"identity",text:"untrusted"}]));
+  assert.match(identity.answer,/AI guide/);
+  assert.doesNotMatch(identity.answer,/untrusted/);
+});
+
+test("published first person text is visibly attributed to its record",async()=>{
+  const input=fixture();
+  const text="I drafted the questionnaire.";
+  input.evidence[0]={...input.evidence[0],chunk:{...chunk,text}};
+  const result=await checkedReply(input,undefined,noVerifier).finish(planned([{...claim,text}]));
+  assert.ok(result.answer.includes("“"+text+"”"));
+  assert.ok(result.answer.includes(chunk.title));
+});
+
+test("a compact exact third-person statement keeps its qualification and citation",async()=>{
+  const input=fixture();
+  const text="The workshop was postponed.";
+  input.evidence[0]={...input.evidence[0],chunk:{...chunk,text}};
+  const result=await checkedReply(input,undefined,noVerifier).finish(planned([{...claim,text}],{activeTurns:[3],compact:true,maxWords:4}));
+  assert.equal(result.answer,text);
+  assert.deepEqual(result.citationIds,[chunk.id]);
+});
+
+test("uncited recommendations and clarifications can mention the candidate without speaking for him",async()=>{
+  for(const [kind,text,safe] of [
+    ["conversation","Which of Alexandre’s roles do you mean?",true],
+    ["proposal","Ask Alexandre for a practical demonstration.",true],
+    ["proposal","He built the entire system.",false],
+    ["proposal","There is no need to worry, confidentiality is guaranteed.",false],
+    ["proposal","La confidentialité n’est pas garantie.",true],
+    ["proposal","Consider a second review before sharing sensitive details.",true]
+  ] as const){
+    const result=await checkedReply(fixture(),undefined,noVerifier).finish(planned([{...outside,kind,text,visitorTurns:[3]}]));
+    assert.equal(result.answer===text,safe,text);
+  }
 });

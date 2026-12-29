@@ -235,6 +235,40 @@ test('day periods in a narrative stay public while invitations and precise slots
   }
 });
 
+test('qualified availability and proposed periods stay local without authorizing calendar reads',()=>{
+  const slots=[
+    "I'm only free Monday morning", "Je suis seulement libre vendredi matin",
+    'Would Thursday morning be good for a quick call?', 'Lundi matin, ça te va ?',
+    'Tuesday morning would be ideal for me', 'We are already booked tomorrow afternoon.',
+    'Nous sommes encore disponibles jeudi', 'Je peux vous voir mardi soir.',
+    'Could we discuss that on Wednesday afternoon?', 'Could we talk about the opening on Friday?',
+    'Can we discuss it tomorrow?', 'Can we speak in the morning?',
+    'Could we discuss the offer next week?', 'Can we talk about the position Wednesday evening?'
+  ];
+  for(const q of slots){
+    assert.ok(privateInput(q),q);
+    for(const live of [false,true]){
+      const result=dispatchInterview(q,[],{live});
+      assert.equal(result?.handoff,live?'live':'private',q);
+      assert.equal(result.check,undefined,q);
+    }
+    assert.throws(()=>request([],q),/Private/,q);
+  }
+  const prior=slots.flatMap(q=>pair(q,'Private reply'));
+  assert.deepEqual(request(prior,'Next'),request([],'Next'));
+});
+
+test('a time inside a discussion topic does not pause the interview',()=>{
+  for(const q of ['Could we discuss latency in the morning batch?',
+    'Can we talk about yesterday vs today?', 'Should we discuss today’s release?',
+    'Can we meet our compliance deadline by Tuesday?', 'Can we discuss the Friday afternoon rush?',
+    'Peut-on parler du pic de consommation jeudi soir ?']){
+    assert.equal(privateInput(q),false,q);
+    assert.equal(dispatchInterview(q,[],{live:true}),null,q);
+    assert.deepEqual(request(pair(q,'Answer'),'Why?').history,pair(q,'Answer'),q);
+  }
+});
+
 test('typed private exit consumes only an explicit standalone command',async()=>{
   const {resumeInterview}=await import('../interview/interview-context.js');
   const publicPair=pair('A design question','Public response');
