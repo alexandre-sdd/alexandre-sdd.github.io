@@ -1,4 +1,4 @@
-import {dispatchInterview,interviewContext,interviewRequest,visitorOnly} from './interview-context.js';
+import {resumeInterview,dispatchInterview,interviewContext,interviewRequest,visitorOnly} from './interview-context.js';
 import {connectionTarget,IncompatibleService,validateService,validateStream} from './connection.js';
 import {privateMode} from './condorchito-chat.js';
 import {privateInput} from './privacy.js';
@@ -392,11 +392,7 @@ function renderHandoff(article,answer){
     resume.type='button';
     resume.onclick=()=>{
       if(state.isStreaming||state.messages.at(-1)!==answer)return;
-      state.messages=state.messages.filter(m=>!privateMode(m));
-      els['question-input'].value='';
-      renderConversation();storeSession();
-      status('Interview resumed. Calendar details stayed on this device.');
-      els['question-input'].focus();
+      void submitQuestion('Back to interview');
     };
     article.append(resume);
   }
@@ -559,6 +555,16 @@ function focusReply(user) {
 
 async function submitQuestion(question, {action=false,week}={}) {
   bob.pause();
+  const resumed=resumeInterview(question,state.messages);
+  if(resumed){
+    state.messages=resumed;
+    state.undo=null;
+    els['question-input'].value='';
+    renderConversation();storeSession();
+    status('Interview resumed. Calendar details stayed on this device.');
+    els['question-input'].focus();
+    return;
+  }
   const reply=dispatchInterview(question,state.messages,{live:privateReview});
   const user={id:nextMessageId(),role:'user',content:question,action};
   const assistant={id:nextMessageId(),role:'assistant',content:'',citations:[],projectsUsed:[],followUps:[],isStreaming:true};

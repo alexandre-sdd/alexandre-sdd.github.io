@@ -26,7 +26,7 @@ test("one SDK call per turn, with the same checked wording in JSON and SSE", asy
     assert.equal(typeof id,"string");
     excerpt=source.sentences[0].text;
     const text=JSON.stringify({
-      language:"en",
+      language:"en",brief:{activeTurns:[1,2],compact:false,maxWords:null},
       parts:[
         {kind:"portfolio",sourceId:id,sentence:1,visitorTurns:[],text:unsafe},
         {kind:"limitation",sourceId:null,sentence:null,visitorTurns:[],text:"I cannot confirm adoption."}

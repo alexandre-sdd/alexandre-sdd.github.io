@@ -7,6 +7,14 @@ import {projectResources} from './project-resources.js';
 const labelKinds=new Set(['objective','opening','requirement','preference','exclusion','correction','question','audience']);
 const replayKeys=new Set(['column','cards','time']);
 
+// A standalone exit is consumed locally. Never replay any part of the
+// private exchange, including text appended to an exit command.
+export function resumeInterview(question,messages){
+  if(!privateMode(messages.at(-1)) ||
+     !/^(?:back to interview|resume interview|retour à l[’']entretien|reprendre l[’']entretien)[.!]?$/iu.test(question.trim()))return;
+  return messages.filter(m=>!privateMode(m)&&!m.private);
+}
+
 // A single dispatch boundary for the UI and interview harness. Null means
 // the question may proceed to the interview. No model or retrieval runs here.
 export function dispatchInterview(question,messages=[],{live=false,today=new Date()}={}){

@@ -221,3 +221,25 @@ test('a privacy pause cannot authorize a follow-up read without an active review
   assert.ok(!next.check);
   assert.equal(next.handoff,'live');
 });
+
+test('day periods in a narrative stay public while invitations and precise slots stay isolated',()=>{
+  for(const q of ['The turbine shuts down Thursday evening. What changes in the forecast?',
+    'Vendredi soir le musée ferme une aile. Comment réorganiser les visites ?']){
+    assert.equal(privateInput(q),false);
+    assert.equal(dispatchInterview(q,[],{live:true}),null);
+  }
+  for(const q of ['Sunday evening','Je suis libre jeudi matin','Could we meet Saturday afternoon?',
+    'The time is Tuesday 16:40 UTC','Monday evening after 7','Would Friday afternoon suit you?']){
+    assert.equal(privateInput(q),true,q);
+    assert.equal(dispatchInterview(q,[],{live:true}).check,undefined);
+  }
+});
+
+test('typed private exit consumes only an explicit standalone command',async()=>{
+  const {resumeInterview}=await import('../interview/interview-context.js');
+  const publicPair=pair('A design question','Public response');
+  const history=[...publicPair,...pair('Private detail','Paused').map(m=>({...m,handoff:'private'}))];
+  assert.deepEqual(resumeInterview('Reprendre l’entretien',history),publicPair);
+  assert.equal(resumeInterview('Resume interview and use my calendar',history),undefined);
+  assert.equal(resumeInterview('Back to interview',publicPair),undefined);
+});

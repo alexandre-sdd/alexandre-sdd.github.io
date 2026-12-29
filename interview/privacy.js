@@ -39,7 +39,10 @@ const time = `(?:${clock}|${period}|(?:at|a|vers|after|before|apres|avant) ${hou
 const when = `(?:${date}|${relative}|${time})`;
 const abbreviatedDate = new RegExp(`\\b${shortDay}\\.? (?=\\d{1,2} ${month}\\b)`, 'g');
 const abbreviation = new RegExp(`\\b(${month}|${shortDay})\\.(?= \\d)`, 'g');
-const datedTime = new RegExp(`\\b(?:${date}|${relative}|${shortDay})[, ]+(?:at |a |vers )?${time}\\b`);
+// A precise time is sensitive even inside a longer message. A broad
+// period needs either a scheduling signal or a standalone slot proposal.
+const periodReply = new RegExp(`^(?:(?:how about|what about|on|this|next|et|le|ce|plutot) )*(?:${date}|${relative}|${shortDay})[, ]+${period}(?:[, ]+(?:please|instead|plutot|ok))?$`);
+const datedTime = new RegExp(`\\b(?:${date}|${relative}|${shortDay})[, ]+(?:${period}[, ]+)?(?:${clock}|(?:at|a|vers|after|before|apres|avant) (?:${clock}|${hour}))\\b`);
 const slotReply = new RegExp(`^(?:(?:and|at|on|next|this|how about|what about|instead|try|et|a|plutot|vers|le|ce|cet) )*${when}(?:$|[, ]+(?:instead|please|with|for|utc|avec|plutot|prochain)\\b)`);
 const proposal = new RegExp(`\\b${when} (?:would |could |will |does |ne )?(?:works?|suits?|ok|possible|conviendrait|convient|irait|arrange|me va)\\b`);
 
@@ -64,7 +67,7 @@ export function privateInput(text) {
     if(shortSlot.test(clause))return true;
     if(!temporal.test(clause))return false;
     if(/^(?:can|could|may|shall|should) we (?:speak|chat|talk|discuss|meet)\b/.test(clause))return true;
-    return personalSlot.test(clause) || personalTime.test(clause) || slotReply.test(clause) || datedTime.test(clause) ||
+    return personalSlot.test(clause) || personalTime.test(clause) || slotReply.test(clause) || periodReply.test(clause) || datedTime.test(clause) ||
       proposal.test(clause) || scheduled.test(clause);
   });
 }
