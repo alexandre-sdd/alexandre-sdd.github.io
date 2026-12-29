@@ -1,6 +1,6 @@
-import { isIP } from "node:net";
 import Fastify from "fastify";
 import cors from "@fastify/cors";
+import { ZodError } from "zod";
 
 import { loadConfig, type AppConfig } from "./config.js";
 import { EvidenceSearchQuerySchema, InterviewRequestSchema } from "./schemas.js";
@@ -8,13 +8,21 @@ import { createInterviewService, type LlmService } from "./services/interview-se
 import { createOpenAiInterviewService } from "./services/openai-service.js";
 
 function parseRateLimitWindow(value: string): number {
-  const match = /^(\d+)\s*(ms|millisecond|milliseconds|s|sec|second|seconds|m|min|minute|minutes)?$/.exec(value.trim().toLowerCase());
+  const trimmed = value.trim().toLowerCase();
+  const match = /^(\d+)\s*(ms|millisecond|milliseconds|s|sec|second|seconds|m|min|minute|minutes)?$/.exec(trimmed);
   if (!match) return 60_000;
 
   const amount = Number(match[1]);
   const unit = match[2] ?? "ms";
-  const window = amount * (unit.startsWith("s") ? 1000 : /^(m|min|minutes?)$/.test(unit) ? 60_000 : 1);
-  return Number.isSafeInteger(window) && window > 0 ? window : 60_000;
+  if (unit.startsWith("m") && unit !== "ms" && !unit.startsWith("milli")) return amount * 60_000;
+  if (unit.startsWith("s")) return amount * 1000;
+  return amount;
+}
+
+function clientKeyFromRequest(request: { ip: string; headers: Record<string, string | string[] | undefined> }): string {
+  const forwardedFor = request.headers["x-forwarded-for"];
+  const firstForwarded = Array.isArray(forwardedFor) ? forwardedFor[0] : forwardedFor;
+  return firstForwarded?.split(",")[0]?.trim() || request.ip;
 }
 
 export function buildApp(overrides?: Partial<AppConfig>, llmOverride?: LlmService) {
@@ -22,59 +30,52 @@ export function buildApp(overrides?: Partial<AppConfig>, llmOverride?: LlmServic
   const rateLimitWindowMs = parseRateLimitWindow(config.rateLimitTimeWindow);
   const rateLimitHits = new Map<string, { count: number; resetAt: number }>();
   const app = Fastify({
-    logger: config.requestLogging ? { level: config.logLevel } : false,
-    // Fastify's default request logs can include query strings and parser errors.
-    disableRequestLogging: true,
-    // Production ingress appends the client IP. Never use a caller-supplied prefix.
-    trustProxy: config.trustRailwayProxy ? 1 : false,
-    bodyLimit: 256 * 1024
+    logger: config.requestLogging
+      ? {
+          level: config.logLevel,
+          redact: ["req.headers.authorization", "req.headers.cookie"]
+        }
+      : false,
+    trustProxy: true
   });
-  const llm = llmOverride ?? (config.useMockResponses
-    ? { async generate() { throw new Error("Generation disabled in mock mode"); } }
-    : createOpenAiInterviewService(config));
+  const llm =
+    llmOverride ??
+    (config.useMockResponses
+      ? {
+          async generate() {
+            return {
+              answer: "",
+              confidence: "low" as const
+            };
+          },
+          async stream() {
+            return {
+              answer: "",
+              confidence: "low" as const
+            };
+          }
+        }
+      : createOpenAiInterviewService(config));
   const interviewService = createInterviewService(config, llm);
 
-  const allowedOrigin = (origin?: string) =>
-    origin === undefined || config.corsOrigins.includes("*") || config.corsOrigins.includes(origin);
   app.register(cors, {
-    origin: (origin, callback) => callback(null, allowedOrigin(origin))
-  });
+    origin: (origin, callback) => {
+      if (!origin || config.corsOrigins.includes("*") || config.corsOrigins.includes(origin)) {
+        callback(null, true);
+        return;
+      }
 
-  // Even malformed JSON and unexpected errors must not echo input or provider details.
-  app.setErrorHandler((error, request, reply) => {
-    const status = error instanceof Error && "statusCode" in error ? error.statusCode : undefined;
-    if (typeof status === "number" && status >= 400 && status < 500) {
-      return reply.code(status).send({ error: "Invalid request" });
+      callback(null, false);
     }
-    request.log.error("Interview API request failed");
-    return reply.code(500).send({ error: "Interview service unavailable" });
   });
-  app.setNotFoundHandler((_request, reply) => reply.code(404).send({ error: "Not found" }));
-  if (config.requestLogging) {
-    app.addHook("onResponse", async (request, reply) => {
-      request.log.info({
-        route: request.routeOptions.url,
-        statusCode: reply.statusCode,
-        elapsedMs: Math.round(reply.elapsedTime)
-      }, "Interview API request completed");
-    });
-  }
 
   app.addHook("onRequest", async (request, reply) => {
-    reply.header("cache-control", "no-store");
-    if (request.method === "POST" && !allowedOrigin(request.headers.origin)) {
-      return reply.code(403).send({ error: "Origin not allowed" });
-    }
     if (config.rateLimitMax <= 0) return;
 
     const now = Date.now();
-    // Fixed windows expire in insertion order. Do not retain client IPs indefinitely.
-    for (const [key, bucket] of rateLimitHits) {
-      if (bucket.resetAt > now) break;
-      rateLimitHits.delete(key);
-    }
-    const key = isIP(request.ip) ? request.ip : request.raw.socket.remoteAddress ?? "unknown";
-    const bucket = rateLimitHits.get(key) ?? { count: 0, resetAt: now + rateLimitWindowMs };
+    const key = clientKeyFromRequest(request);
+    const current = rateLimitHits.get(key);
+    const bucket = current && current.resetAt > now ? current : { count: 0, resetAt: now + rateLimitWindowMs };
     bucket.count += 1;
     rateLimitHits.set(key, bucket);
 
@@ -85,7 +86,7 @@ export function buildApp(overrides?: Partial<AppConfig>, llmOverride?: LlmServic
 
     if (bucket.count > config.rateLimitMax) {
       reply.header("retry-after", String(retryAfter));
-      return reply.code(429).send({
+      await reply.status(429).send({
         error: "Rate limit exceeded",
         message: `Too many requests. Try again in ${retryAfter} seconds.`,
         retryAfter
@@ -116,44 +117,112 @@ export function buildApp(overrides?: Partial<AppConfig>, llmOverride?: LlmServic
   app.get("/v1/config", async () => interviewService.getConfigPayload());
 
   app.get("/v1/evidence/search", async (request, reply) => {
-    const query = EvidenceSearchQuerySchema.safeParse(request.query);
-    if (!query.success) return reply.code(400).send({ error: "Invalid search query" });
-    const { q, roleId, topK } = query.data;
-    return { results: await interviewService.searchEvidence(q, roleId, topK) };
+    try {
+      const query = EvidenceSearchQuerySchema.parse(request.query);
+      return {
+        results: interviewService.searchEvidence(query.q, query.roleId, query.topK)
+      };
+    } catch (error) {
+      if (error instanceof ZodError) {
+        reply.status(400);
+        return {
+          error: "Invalid search query",
+          details: error.flatten()
+        };
+      }
+
+      throw error;
+    }
   });
 
   app.post("/v1/interview/respond", async (request, reply) => {
-    const body = InterviewRequestSchema.safeParse(request.body);
-    if (!body.success) return reply.code(400).send({ error: "Invalid interview payload" });
-    return interviewService.answerQuestion(body.data);
+    try {
+      const body = InterviewRequestSchema.parse(request.body);
+      return await interviewService.answerQuestion(body);
+    } catch (error) {
+      if (error instanceof ZodError) {
+        reply.status(400);
+        return {
+          error: "Invalid interview payload",
+          details: error.flatten()
+        };
+      }
+
+      request.log.error(error);
+      reply.status(500);
+      return {
+        error: "Failed to generate interview answer"
+      };
+    }
   });
 
   app.post("/v1/interview/stream", async (request, reply) => {
-    const body = InterviewRequestSchema.safeParse(request.body);
-    if (!body.success) return reply.code(400).send({ error: "Invalid interview payload" });
-
-    // Hijacking skips Fastify's header flush. Preserve CORS and rate-limit headers.
-    reply.hijack();
-    for (const [name, value] of Object.entries(reply.getHeaders())) {
-      if (value !== undefined) reply.raw.setHeader(name, value);
-    }
-    reply.raw.setHeader("Content-Type", "text/event-stream; charset=utf-8");
-    reply.raw.setHeader("Cache-Control", "no-store, no-transform");
-    reply.raw.setHeader("Connection", "keep-alive");
-    reply.raw.setHeader("X-Accel-Buffering", "no");
-    reply.raw.flushHeaders?.();
-    reply.raw.socket?.setNoDelay?.(true);
-
-    const emit = async (event: unknown) => {
-      if (reply.raw.destroyed) throw new Error("Stream closed");
-      reply.raw.write(`data: ${JSON.stringify(event)}\n\n`);
-    };
     try {
-      await interviewService.streamQuestion(body.data, emit);
-    } catch {
-      request.log.error("Interview stream failed");
-      if (!reply.raw.destroyed) await emit({ type: "error", message: "Failed to stream interview answer" });
-    } finally {
+      const body = InterviewRequestSchema.parse(request.body);
+
+      reply.hijack();
+      reply.raw.statusCode = 200;
+      // Hijacking bypasses Fastify's header flush. Preserve CORS and rate-limit
+      // headers already set by plugins, or cross-origin browsers reject SSE.
+      for (const [name, value] of Object.entries(reply.getHeaders())) {
+        if (value !== undefined) reply.raw.setHeader(name, value);
+      }
+      // Use text/event-stream (SSE) so Railway's Nginx proxy does not buffer
+      // the response. application/x-ndjson gets buffered regardless of
+      // X-Accel-Buffering because Nginx does not treat it as a streaming type.
+      reply.raw.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+      reply.raw.setHeader("Cache-Control", "no-cache, no-transform");
+      reply.raw.setHeader("Connection", "keep-alive");
+      reply.raw.setHeader("X-Accel-Buffering", "no");
+      reply.raw.flushHeaders?.();
+      // Disable Nagle's algorithm so each write is sent immediately rather
+      // than being coalesced into a single TCP packet after a 200ms delay.
+      // Double optional chaining: guard both socket being null AND setNoDelay
+      // being absent (the light-my-request test mock has socket but no setNoDelay).
+      reply.raw.socket?.setNoDelay?.(true);
+
+      const emit = async (event: unknown) => {
+        // SSE wire format: "data: {json}\n\n"
+        reply.raw.write(`data: ${JSON.stringify(event)}\n\n`);
+      };
+
+      await interviewService.streamQuestion(body, emit);
+      reply.raw.end();
+    } catch (error) {
+      if (error instanceof ZodError) {
+        if (!reply.sent) {
+          reply.status(400);
+          return {
+            error: "Invalid interview payload",
+            details: error.flatten()
+          };
+        }
+
+        reply.raw.write(
+          `data: ${JSON.stringify({
+            type: "error",
+            message: "Invalid interview payload"
+          })}\n\n`
+        );
+        reply.raw.end();
+        return;
+      }
+
+      request.log.error(error);
+
+      if (!reply.sent) {
+        reply.status(500);
+        return {
+          error: "Failed to stream interview answer"
+        };
+      }
+
+      reply.raw.write(
+        `data: ${JSON.stringify({
+          type: "error",
+          message: "Failed to stream interview answer"
+        })}\n\n`
+      );
       reply.raw.end();
     }
   });

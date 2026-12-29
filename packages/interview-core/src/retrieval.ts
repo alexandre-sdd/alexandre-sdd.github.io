@@ -1,149 +1,325 @@
-import { passage, similarities } from "./embeddings.js";
-import type { GeneratedCorpus, RetrievalMatch, RetrievalOptions } from "./types.js";
+import { ROLE_PRESET_MAP } from "./presets.js";
+import type { CorpusChunk, GeneratedCorpus, RetrievalMatch, RetrievalOptions } from "./types.js";
 
-function tokens(text: string): string[] {
-  return (text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").match(/[\p{L}\p{N}]+/gu) ?? [])
-    .filter(word => word.length > 1);
+const STOPWORDS = new Set([
+  "a",
+  "an",
+  "and",
+  "about",
+  "best",
+  "did",
+  "for",
+  "from",
+  "how",
+  "i",
+  "is",
+  "me",
+  "my",
+  "of",
+  "on",
+  "project",
+  "show",
+  "shows",
+  "tell",
+  "that",
+  "the",
+  "to",
+  "what",
+  "which",
+  "with",
+  "you",
+  "your"
+]);
+
+const HEALTHCARE_QUERY_PATTERN =
+  /\b(care|clinical|clinic|cuimc|doctor|doctors|healthcare|health care|hospital|medical|medicine|nantes|patient|patients|physician|physicians|respiratory)\b/;
+
+const HEALTHCARE_SOURCE_PATTERN =
+  /\b(cuimc|clinical|columbia doctors|doctor|doctors|emergency|healthcare|health care|hospital|medical|medicine|nantes|outpatient|patient|patients|physician|physicians|respiratory)\b/;
+
+const LEARNING_QUERY_PATTERN =
+  /\b(decision|decisions|decide|failure|fail|failed|fails|grounded|grounding|harden|improve|improved|improvement|learn|learned|lesson|lessons|role|scope|tradeoff|tradeoffs|trade-off|trade-offs|what did you change|what would you change)\b/;
+
+const SOURCE_KNOWLEDGE_QUERY_PATTERN =
+  /\b(api|architecture|audit|backend|component|components|data model|demo flow|diagnostic|diagnostics|endpoint|endpoints|frontend|implementation|layout|route|routes|runtime|schema|source|storage|technical trace)\b/;
+
+const QUANTITATIVE_ROLE_QUERY_PATTERN =
+  /\b(classical quant|financial engineering|market|markets|pricing|quant|quants|quantitative|risk|trading)\b/;
+
+const ROLE_BREADTH_QUERY_PATTERN =
+  /\b(ai engineer|ai engineering|background|beyond|broader|career|fit|not just|outside|position|role|roles|suited|suitable|what else)\b/;
+
+function tokenize(value: string): string[] {
+  return value
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9+.#/\s-]/g, " ")
+    .split(/\s+/)
+    .filter((token) => token.length > 1 && !STOPWORDS.has(token));
 }
 
-function buildLexicalIndex(corpus: GeneratedCorpus) {
-  const frequencies = new Map<string, number>();
-  const docs = corpus.chunks.map(chunk => {
-    const words = tokens(passage(chunk));
-    const counts = new Map<string, number>();
-    for (const word of words) counts.set(word, (counts.get(word) ?? 0) + 1);
-    for (const word of counts.keys()) frequencies.set(word, (frequencies.get(word) ?? 0) + 1);
-    return { counts, length: words.length };
-  });
-  const average = docs.reduce((sum, doc) => sum + doc.length, 0) / docs.length || 1;
+function matchCount(haystack: string[], needles: string[]): number {
+  if (needles.length === 0) return 0;
+  const set = new Set(haystack);
+  return needles.reduce((count, needle) => count + (set.has(needle) ? 1 : 0), 0);
+}
 
-  // BM25 with k1 = 1.2 and b = .75. Repeating a query term cannot amplify it.
-  return (query: string) => {
-    const scores = docs.map(() => 0);
-    for (const word of new Set(tokens(query))) {
-      const df = frequencies.get(word);
-      if (!df) continue;
-      const idf = Math.log((docs.length + 1) / (df + 0.5));
-      docs.forEach(({ counts, length }, i) => {
-        const tf = counts.get(word) ?? 0;
-        scores[i] += idf * tf * 2.2 / (tf + 1.2 * (0.25 + 0.75 * length / average));
-      });
+function queryHas(query: string, pattern: RegExp): boolean {
+  return pattern.test(query.toLowerCase());
+}
+
+function isBackgroundFitQuery(lowerQuery: string): boolean {
+  if (QUANTITATIVE_ROLE_QUERY_PATTERN.test(lowerQuery)) return true;
+  const asksForBreadth = /\b(beyond|broader|not just|outside|what else)\b/.test(lowerQuery);
+  const asksForRoleFit = /\b(ai engineer|ai engineering|background|career|fit|position|role|roles|suited|suitable)\b/.test(lowerQuery);
+
+  return ROLE_BREADTH_QUERY_PATTERN.test(lowerQuery) && asksForRoleFit && (asksForBreadth || /\b(fit|position|role|roles|suited|suitable)\b/.test(lowerQuery));
+}
+
+function isDirectEducationQuery(lowerQuery: string): boolean {
+  return /\b(class|classes|course|courses|coursework|course work|degree|education|gpa|learned in class|school|university|college)\b/.test(
+    lowerQuery
+  );
+}
+
+function baseSourceWeight(chunk: CorpusChunk): number {
+  switch (chunk.sourceType) {
+    case "project":
+    case "case-study":
+      return 6;
+    case "experience":
+      return 4;
+    case "overview":
+      return 3;
+    case "education":
+    case "skills":
+      return 2;
+    default:
+      return 1;
+  }
+}
+
+function chunkSearchText(chunk: CorpusChunk): string {
+  return `${chunk.title} ${chunk.section} ${chunk.text} ${chunk.sourceId} ${chunk.keywords.join(" ")}`.toLowerCase();
+}
+
+function scoreChunk(chunk: CorpusChunk, query: string, roleId?: string): RetrievalMatch {
+  const lowerQuery = query.toLowerCase();
+  const lowerSection = chunk.section.toLowerCase();
+  const queryTokens = tokenize(query);
+  const titleTokens = tokenize(chunk.title);
+  const sectionTokens = tokenize(chunk.section);
+  const textTokens = tokenize(chunk.text);
+  const keywordTokens = chunk.keywords.map((keyword) => keyword.toLowerCase());
+  const rolePreset = roleId ? ROLE_PRESET_MAP.get(roleId) : undefined;
+
+  let score = baseSourceWeight(chunk);
+  const reasons: string[] = [];
+
+  const titleHits = matchCount(titleTokens, queryTokens);
+  const sectionHits = matchCount(sectionTokens, queryTokens);
+  const textHits = matchCount(textTokens, queryTokens);
+  const keywordHits = matchCount(keywordTokens, queryTokens);
+
+  if (titleHits > 0) {
+    score += titleHits * 6;
+    reasons.push(`title hit x${titleHits}`);
+  }
+
+  if (sectionHits > 0) {
+    score += sectionHits * 4;
+    reasons.push(`section hit x${sectionHits}`);
+  }
+
+  if (textHits > 0) {
+    score += textHits * 2;
+    reasons.push(`content hit x${textHits}`);
+  }
+
+  if (keywordHits > 0) {
+    score += keywordHits * 3;
+    reasons.push(`keyword hit x${keywordHits}`);
+  }
+
+  if (chunk.evidenceStrength === "core") {
+    score += 3;
+    reasons.push("core evidence");
+  }
+
+  if (LEARNING_QUERY_PATTERN.test(lowerQuery) && /role and scope|decisions and tradeoffs|failures and lessons|evidence and next improvements/.test(lowerSection)) {
+    score += 24;
+    reasons.push("learning evidence match");
+  }
+
+  if (SOURCE_KNOWLEDGE_QUERY_PATTERN.test(lowerQuery) && lowerSection === "repository knowledge") {
+    score += 45;
+    reasons.push("repository knowledge match");
+  }
+
+  if (chunk.sourceType === "education" && isDirectEducationQuery(lowerQuery)) {
+    score += lowerSection.startsWith("coursework -") ? 44 : 20;
+    reasons.push("direct education match");
+  } else if (chunk.sourceType === "education" && isBackgroundFitQuery(lowerQuery)) {
+    score += lowerSection.startsWith("coursework -") ? 24 : 12;
+    reasons.push("background education support");
+
+    if (
+      QUANTITATIVE_ROLE_QUERY_PATTERN.test(lowerQuery) &&
+      /\b(calculus|linear algebra|optimization|probability|statistics|stochastic|simulation)\b/.test(chunkSearchText(chunk))
+    ) {
+      score += 10;
+      reasons.push("quantitative coursework support");
     }
-    return scores;
-  };
-}
-
-const lexicalIndexes = new WeakMap<GeneratedCorpus, ReturnType<typeof buildLexicalIndex>>();
-type Mode = "bm25" | "e5-small-q8+bm25";
-let mode: Mode = "bm25";
-const modes = new WeakMap<RetrievalMatch[], Mode>();
-let warned = false;
-
-/** Pass the returned list for request-scoped telemetry across concurrent lookups. */
-export function retrievalMode(results?: RetrievalMatch[]) {
-  return results ? modes.get(results) ?? "none" : mode;
-}
-
-export async function retrieveEvidence(
-  corpus: GeneratedCorpus,
-  question: string,
-  options: RetrievalOptions = {}
-): Promise<RetrievalMatch[]> {
-  const { topK = 8, maxPerSource = 2 } = options;
-  if (!question.trim() || topK <= 0 || !corpus.chunks.length) return [];
-  let lexical = lexicalIndexes.get(corpus);
-  if (!lexical) {
-    lexical = buildLexicalIndex(corpus);
-    lexicalIndexes.set(corpus, lexical);
   }
 
-  // Keep the current question independent. A second, lower-weight search can
-  // resolve implicit follow-ups from the previous visitor turn and known titles.
-  const current = question.trim().slice(0, 2000);
-  const queries = [current];
-  const references = new Map<string, string>();
-  for (const id of options.referenceIds ?? []) {
-    const record = corpus.chunks.find(c => c.id === id);
-    if (record && !references.has(record.sourceId)) references.set(record.sourceId, record.title);
-    if (references.size === 2) break;
+  if (chunk.sourceType === "skills" && isBackgroundFitQuery(lowerQuery)) {
+    score += 8;
+    reasons.push("background skills support");
   }
-  const context = [...references.values(), options.previousQuestion?.slice(-450)].filter(Boolean).join(". ");
-  if (context) queries.push(current + ". " + context);
 
-  let dense: number[][] | undefined;
-  if (process.env.INTERVIEW_EMBEDDINGS !== "off") {
-    try {
-      dense = await similarities(corpus, queries);
-    } catch {
-      if (!warned) console.warn("Local E5 unavailable. Using BM25. Check npm run setup:embeddings.");
-      warned = true;
+  if (chunk.sourceType === "experience" && isBackgroundFitQuery(lowerQuery)) {
+    score += 34;
+    reasons.push("background experience match");
+  }
+
+  if (
+    (chunk.sourceType === "project" || chunk.sourceType === "case-study") &&
+    isBackgroundFitQuery(lowerQuery)
+  ) {
+    score += 30;
+    reasons.push("background project match");
+  }
+
+  if (/\b(learn|learned|lesson|lessons)\b/.test(lowerQuery) && lowerSection === "failures and lessons") {
+    score += 18;
+    reasons.push("lessons section match");
+  }
+
+  if (/\b(decision|decisions|decide|tradeoff|tradeoffs|trade-off|trade-offs)\b/.test(lowerQuery) && lowerSection === "decisions and tradeoffs") {
+    score += 18;
+    reasons.push("decision section match");
+  }
+
+  if (/\b(failure|fail|failed|fails|grounded|grounding|what did you change)\b/.test(lowerQuery) && lowerSection === "failures and lessons") {
+    score += 20;
+    reasons.push("failure section match");
+  }
+
+  if (/\b(exact role|your role|my role|scope)\b/.test(lowerQuery) && lowerSection === "role and scope") {
+    score += 18;
+    reasons.push("role scope section match");
+  }
+
+  if (
+    ["project", "case-study", "experience"].includes(chunk.sourceType) &&
+    HEALTHCARE_QUERY_PATTERN.test(lowerQuery) &&
+    HEALTHCARE_SOURCE_PATTERN.test(chunkSearchText(chunk))
+  ) {
+    score += 42;
+    reasons.push("healthcare domain match");
+  }
+
+  if (chunk.sourceType === "experience") {
+    if (
+      queryHas(
+        lowerQuery,
+        /\b(internship|internships|intern|job|jobs|work history|work experience|professional experience|stakeholder|stakeholders|ambiguous|ambiguity|requirements|client|consulting|consultant)\b/
+      )
+    ) {
+      score += 24;
+      reasons.push("strong experience intent");
+    } else if (queryHas(lowerQuery, /\b(experience|experiences)\b/)) {
+      score += 10;
+      reasons.push("experience intent");
     }
   }
-  mode = dense ? "e5-small-q8+bm25" : "bm25";
 
-  // Weighted reciprocal rank fusion avoids comparing raw cosine and BM25
-  // scores. Limit each list to avoid crediting the entire corpus for every query.
-  const matches: RetrievalMatch[] = corpus.chunks.map(chunk => ({ chunk, score: 0, reasons: [] }));
-  const contextScores = new Map<RetrievalMatch, number>();
-  const fuse = (scores: number[], weight: number, label: string, contextual: boolean) => {
-    scores.map((score, i) => ({ score, i }))
-      .filter(row => row.score > 0)
-      .sort((a, b) => b.score - a.score)
-      .slice(0, Math.max(20, topK))
-      .forEach(({ i }, rank) => {
-        const contribution = weight / (10 + rank + 1);
-        matches[i].score += contribution;
-        if (contextual) contextScores.set(matches[i], (contextScores.get(matches[i]) ?? 0) + contribution);
-        matches[i].reasons.push(`${label} #${rank + 1}`);
-      });
-  };
-  const literal = lexical(current);
-  queries.forEach((query, i) => {
-    const weight = i === 0 ? 1 : 0.35;
-    const prefix = i === 0 ? "" : "context ";
-    fuse(i ? lexical(query) : literal, weight, prefix + "BM25", i > 0);
-    if (dense) fuse(dense[i], 2 * weight, prefix + "E5", i > 0);
-  });
-
-  // Rerank within each referenced source as well. A referent can be
-  // outside every global shortlist, especially for open-ended follow-ups.
-  const carry: RetrievalMatch[] = [];
-  for (const source of references.keys()) {
-    const group = matches.map((match, i) => ({match,i, relevance:0})).filter(m => m.match.chunk.sourceId === source);
-    const rank = (scores: number[], weight: number) => {
-      group.sort((a,b) => scores[b.i] - scores[a.i]).forEach((row,i) => {
-        if (scores[row.i] > 0) row.relevance += weight / (i + 1);
-      });
-    };
-    rank(literal,1);
-    if (dense) rank(dense[0],2);
-    carry.push(group.sort((a,b) => b.relevance - a.relevance)[0].match);
+  if (
+    (chunk.sourceType === "project" || chunk.sourceType === "case-study") &&
+    queryHas(lowerQuery, /\b(project|projects|built|build|portfolio|case study|case studies|work sample|work samples)\b/)
+  ) {
+    score += 4;
+    reasons.push("project intent");
   }
+
+  if (chunk.sourceType === "education" && queryHas(lowerQuery, /\b(education|school|degree|coursework|course work|university|college|gpa)\b/)) {
+    score += 8;
+    reasons.push("education intent");
+  }
+
+  if (chunk.sourceType === "skills" && queryHas(lowerQuery, /\b(skill|skills|stack|tools|technologies|technology|languages)\b/)) {
+    score += 8;
+    reasons.push("skills intent");
+  }
+
+  if (rolePreset && !isBackgroundFitQuery(lowerQuery)) {
+    const roleKeywordHits = matchCount(keywordTokens, rolePreset.keywords.map((keyword) => keyword.toLowerCase()));
+    if (chunk.roleTags.includes(rolePreset.id)) {
+      score += 8;
+      reasons.push("role tag match");
+    }
+
+    if (chunk.projectId && rolePreset.priorityProjectIds.includes(chunk.projectId)) {
+      score += 6;
+      reasons.push("priority project");
+    }
+
+    if (roleKeywordHits > 0) {
+      score += Math.min(roleKeywordHits, 3) * 2;
+      reasons.push(`role keyword overlap x${roleKeywordHits}`);
+    }
+  }
+
+  return { chunk, score, reasons };
+}
+
+function diversify(matches: RetrievalMatch[], topK: number, maxPerSource = 2): RetrievalMatch[] {
   const selected: RetrievalMatch[] = [];
-  const counts = new Map<string, number>();
-  for (const match of matches.sort((a, b) => b.score - a.score)) {
-    const id = match.chunk.sourceId;
-    const count = counts.get(id) ?? 0;
-    if (match.score <= 0 || count >= maxPerSource) continue;
+  const perSource = new Map<string, number>();
+
+  for (const match of matches) {
+    const sourceCount = perSource.get(match.chunk.sourceId) ?? 0;
+    if (sourceCount >= maxPerSource) continue;
     selected.push(match);
-    counts.set(id, count + 1);
+    perSource.set(match.chunk.sourceId, sourceCount + 1);
     if (selected.length >= topK) break;
   }
-  // Protect the independent lead result on topic changes. At most two
-  // tail slots may be replaced, without duplicating an existing source.
-  const contextBest = [...contextScores].sort((a,b) => b[1] - a[1])[0]?.[0];
-  if (!carry.length && contextBest) carry.push(contextBest);
-  for (const match of carry.slice(0, Math.max(0,topK - 1))) {
-    if (selected.some(m => m.chunk.sourceId === match.chunk.sourceId)) continue;
-    if (selected.length >= topK) {
-      let index = selected.length - 1;
-      while (index > 0 && references.has(selected[index].chunk.sourceId)) index--;
-      if (index <= 0) continue;
-      selected.splice(index,1);
-    }
-    match.reasons.push("context source");
-    selected.push(match);
-  }
-  modes.set(selected, mode);
+
   return selected;
+}
+
+export function retrieveEvidence(
+  corpus: GeneratedCorpus,
+  query: string,
+  options: RetrievalOptions = {}
+): RetrievalMatch[] {
+  const topK = options.topK ?? 6;
+
+  // Apply pre-scoring filters: source-type restriction and source-id exclusion.
+  // These run before any scoring so that restricted sources don't compete for
+  // topK slots even with low scores.
+  const candidates = corpus.chunks.filter((chunk) => {
+    if (options.sourceTypes && options.sourceTypes.length > 0 && !options.sourceTypes.includes(chunk.sourceType)) {
+      return false;
+    }
+    if (options.excludeSourceIds && options.excludeSourceIds.length > 0 && options.excludeSourceIds.includes(chunk.sourceId)) {
+      return false;
+    }
+    return true;
+  });
+
+  const scored = candidates
+    .map((chunk) => {
+      const match = scoreChunk(chunk, query, options.roleId);
+      if (chunk.academic && options.preferAppliedProjects) {
+        match.score *= 0.8;
+        match.reasons.push("academic project weighted as supporting evidence");
+      }
+      return match;
+    })
+    .filter((match) => match.score > 0)
+    .sort((a, b) => b.score - a.score);
+
+  return diversify(scored, topK, options.maxPerSource);
 }

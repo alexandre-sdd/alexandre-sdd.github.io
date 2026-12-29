@@ -76,15 +76,15 @@
 
     <main id="main">
       <section class="case-hero system-hero">
-        <h1>How the interview evolved</h1>
+        <h1>How this interview works</h1>
         <p class="case-summary">I built AI-lexandre so recruiters can ask about my experience, probe a technical decision and check the answer against my published work.</p>
-        <p class="case-summary">In this development version, multilingual embeddings and keyword search rank published passages together. Earlier visitor statements stay separate from the work record. The model chooses relevant evidence and the API checks the references.</p>
+        <p class="case-summary">I used retrieval-augmented generation (RAG). My TypeScript API decides which passages to send to the language model. The model turns that evidence into a conversational answer.</p>
       </section>
 
       <section class="section" id="architecture">
         <div class="section-header">
-          <h2>The earlier interview system</h2>
-          <p>The walkthrough, mock scores and test results below describe the previous routing system. Its test question was “Why did CHANEL need two anomaly detectors?”</p>
+          <h2>The whole loop</h2>
+          <p>“Why did CHANEL need two anomaly detectors?”</p>
         </div>
         <figure class="turn-flow" aria-label="How AI-lexandre handles a live interview question">
           <ol role="list">

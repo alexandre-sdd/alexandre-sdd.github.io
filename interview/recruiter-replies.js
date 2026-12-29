@@ -24,6 +24,10 @@ export function requestedArtifact(question, activeSourceTitle, lastExchange = {}
   const text = question.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .toLowerCase().replace(/[’']/g, "'").trim().replace(/[?.!]+$/g, '')
     .replace(/^please\s+|[, ]+please$/g, '').trim().replace(/\s+/g, ' ');
+  if (/^what (?:have you|has (?:he|alexandre)) (?:built|made)$/.test(text)) return 'projects';
+  if (/^what projects (?:have you|has he) (?:built|worked on)$/.test(text)) return 'projects';
+  if (/^(?:can|could) you (?:talk|tell me) about (?:your|his) projects$/.test(text)) return 'projects';
+
   const subject = text
     .replace(/^(?:(?:can|could|may) i |i(?:'d like| want) to )(?:see|view|read|get|have|browse|download) /, '')
     .replace(/^(?:(?:can|could|would) you )?(?:show|send|give|share|provide)(?: me)? /, '')
@@ -51,7 +55,8 @@ export function requestedArtifact(question, activeSourceTitle, lastExchange = {}
   if (/^(?:demo )?(?:link|url)(?: (?:to|for) (?:it|that|the demo))?$/.test(demoSubject)) {
     return contextualDemo ?? (activeSourceTitle ? null : 'demos');
   }
-  if (/^(?:(?:how|where) )?(?:(?:can|could|may) i |i (?:wanna|want to) )?try(?: out)? (?:it(?: out)?|that|this|the demo)$/.test(text)) {
+  if (/^(?:(?:how|where) )?(?:(?:can|could|may) i |i (?:wanna|want to) )?try(?: out)? (?:it(?: out)?|that|this|the demo)$/.test(text) ||
+      /^you only (?:give|gave|sent) me the (?:generic page|homepage)$/.test(text)) {
     return contextualDemo ?? 'demos';
   }
   if (/^(?:(?:show me|can i see) (?:the |some )?)?(?:demos|(?:project |live )?demos i can try)$/.test(text) ||

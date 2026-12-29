@@ -9,9 +9,5 @@
     "generate": "node --import tsx src/build-corpus.ts",
     "build": "npm run generate && tsc -p tsconfig.json",
     "test": "node --import tsx --test src/*.test.ts"
-  },
-  "dependencies": {
-    "@huggingface/tokenizers": "0.3.0",
-    "onnxruntime-node": "1.31.1"
   }
 }

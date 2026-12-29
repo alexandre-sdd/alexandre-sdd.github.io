@@ -14,7 +14,6 @@ export interface AppConfig {
   rateLimitMax: number;
   rateLimitTimeWindow: string;
   requestLogging: boolean;
-  trustRailwayProxy: boolean;
   logLevel: string;
 }
 
@@ -106,10 +105,9 @@ export function loadConfig(): AppConfig {
     openaiModel: process.env.OPENAI_MODEL ?? "gpt-5.4-mini",
     openaiBaseUrl: process.env.OPENAI_BASE_URL?.trim() || undefined,
     useMockResponses: readBoolean(process.env.MOCK_INTERVIEW_RESPONSES, !openaiApiKey),
-    retrievalTopK: readNumber(process.env.RETRIEVAL_TOP_K, 10),
+    retrievalTopK: readNumber(process.env.RETRIEVAL_TOP_K, 6),
     rateLimitMax: readNumber(process.env.RATE_LIMIT_MAX, 40),
     rateLimitTimeWindow: process.env.RATE_LIMIT_WINDOW ?? "1 minute",
-    trustRailwayProxy: process.env.NODE_ENV === "production" && Boolean(process.env.RAILWAY_SERVICE_ID),
     requestLogging: readBoolean(process.env.REQUEST_LOGGING, process.env.NODE_ENV === "production"),
     logLevel: process.env.LOG_LEVEL ?? "info"
   };

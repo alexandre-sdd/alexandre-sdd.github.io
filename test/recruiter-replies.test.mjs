@@ -3,7 +3,7 @@ import test from 'node:test';
 import {portfolioDemos, recruiterReplies, requestedArtifact} from '../interview/recruiter-replies.js';
 
 test('direct portfolio requests can open published artifacts', () => {
-  for (const text of ['Show projects', 'Can I see his projects?']) {
+  for (const text of ['Show projects', 'What have you built?', 'Can I see his projects?']) {
     assert.equal(requestedArtifact(text), 'projects');
   }
   for (const text of ['Résumé', 'Can I download your CV?', 'Please share your resume.']) {
@@ -12,7 +12,7 @@ test('direct portfolio requests can open published artifacts', () => {
 });
 
 test('substantive questions stay in the interview', () => {
-  for (const text of ['What have you built?', 'Can you talk about your projects?', 'What projects have you built?', 'Explain the second project', 'Show me your projects using NLP', 'Resume the interview', 'Can you review my résumé?', 'Can I see your résumé and discuss CHANEL?', 'Tomorrow You', 'What did you build for Tomorrow You?', 'Can I see the Tomorrow You demo and ask about its architecture?']) {
+  for (const text of ['Explain the second project', 'Show me your projects using NLP', 'Resume the interview', 'Can you review my résumé?', 'Can I see your résumé and discuss CHANEL?', 'Tomorrow You', 'What did you build for Tomorrow You?', 'Can I see the Tomorrow You demo and ask about its architecture?']) {
     assert.equal(requestedArtifact(text), null);
   }
 });
@@ -53,10 +53,11 @@ test('Zeit demo link requests work by name and in a Zeit follow-up', () => {
 });
 
 test('the reported project discovery and link follow-ups select real demos', () => {
+  assert.equal(requestedArtifact('Can you talk about your projects ?'), 'projects');
   assert.equal(requestedArtifact('what about project i could tryout myself'), 'demos');
   assert.equal(requestedArtifact('give me a link'), 'demos');
   assert.equal(requestedArtifact('i wanna try it out', 'Zeit'), 'zeit-demo');
-  assert.equal(requestedArtifact('you only give me the generic page', 'Zeit'), null);
+  assert.equal(requestedArtifact('you only give me the generic page', 'Zeit'), 'zeit-demo');
   assert.equal(requestedArtifact('yes', undefined, {
     question: 'link me t zeit',
     answer: 'If you want, I can also point you to the specific project page from that site.'

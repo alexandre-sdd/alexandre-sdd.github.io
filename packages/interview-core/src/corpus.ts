@@ -3,7 +3,7 @@ import crypto from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { agentEvidence } from "../../../interview/agent-evidence.js";
+import { DEFAULT_ROLE_ID } from "./presets.js";
 import type {
   CaseStudyRecord,
   CorpusChunk,
@@ -22,7 +22,106 @@ const repoRoot = path.resolve(__dirname, "../../../");
 const contentFilePath = path.join(repoRoot, "content.json");
 const generatedCorpusPath = path.join(repoRoot, "packages/interview-core/generated/corpus.json");
 
-const agentSections = agentEvidence(JSON.parse(fs.readFileSync(path.join(repoRoot, "assets/condorchito/scores.json"), "utf8")));
+const PROJECT_ROLE_TAGS: Record<string, string[]> = {
+  "ai-lexandre": ["ai-engineer", "ml-engineer", "product-data-scientist"],
+  "career-crm": ["ai-engineer", "product-data-scientist"],
+  luma: ["ai-engineer", "product-data-scientist"],
+  "deep-learning-evaluation": ["ml-engineer", "research-engineer"],
+  "tomorrow-you": ["ai-engineer", "ml-engineer", "product-data-scientist"],
+  helpfullens: ["ml-engineer", "product-data-scientist"],
+  "childcare-deserts-nyc": ["optimization-analytics", "research-engineer", "product-data-scientist"],
+  "codebase-analyzer": ["ai-engineer", "ml-engineer", "research-engineer"],
+  "appointment-scheduling-dynamics": ["optimization-analytics", "research-engineer"],
+  "emerging-market-fx-forecasting": ["ml-engineer", "research-engineer", "product-data-scientist"],
+  "nba-scheduling": ["optimization-analytics", "research-engineer"],
+  "linkedin-note-copilot": ["ai-engineer", "product-data-scientist"],
+  "zeit-project": ["optimization-analytics", "product-data-scientist", "ai-engineer"],
+  "dna-plasmid-closure": ["research-engineer", "optimization-analytics"],
+  "chanel-europe-analytics-pipeline": ["ml-engineer", "product-data-scientist"],
+  "forvia-camera-radar-fusion-prototype": ["research-engineer", "ml-engineer", "optimization-analytics"]
+};
+
+const TOPIC_KEYWORDS = [
+  "agent",
+  "ai",
+  "analytics",
+  "anomaly",
+  "api",
+  "automation",
+  "calculus",
+  "clustering",
+  "dashboard",
+  "data quality",
+  "decision support",
+  "distributed systems",
+  "evaluation",
+  "experiment",
+  "fastapi",
+  "feature engineering",
+  "finance",
+  "forecasting",
+  "game theory",
+  "gurobi",
+  "healthcare",
+  "hospital",
+  "high performance computing",
+  "llm",
+  "machine learning",
+  "medical",
+  "next.js",
+  "openai",
+  "optimization",
+  "operations research",
+  "or-tools",
+  "patient",
+  "physician",
+  "pipeline",
+  "probability",
+  "product",
+  "python",
+  "quantitative",
+  "research",
+  "respiratory",
+  "risk",
+  "retrieval",
+  "scheduling",
+  "simulation",
+  "signal processing",
+  "sql",
+  "statistics",
+  "stakeholder",
+  "stochastic simulation",
+  "typescript",
+  "voice"
+];
+
+const STOPWORDS = new Set([
+  "a",
+  "an",
+  "and",
+  "as",
+  "at",
+  "by",
+  "for",
+  "from",
+  "how",
+  "i",
+  "in",
+  "into",
+  "is",
+  "it",
+  "me",
+  "my",
+  "of",
+  "on",
+  "or",
+  "the",
+  "this",
+  "to",
+  "with",
+  "you",
+  "your"
+]);
 
 function toPublicUrl(url: string | undefined, fallback = "/work/"): string {
   if (!url) return fallback;
@@ -43,12 +142,41 @@ function slugify(value: string): string {
     .slice(0, 60);
 }
 
-function addChunk(chunks: CorpusChunk[], chunk: CorpusChunk): void {
-  chunks.push({ ...chunk, text: normalizeText(chunk.text) });
+function tokenize(value: string): string[] {
+  return normalizeText(value)
+    .toLowerCase()
+    .replace(/[^a-z0-9+.#/\s-]/g, " ")
+    .split(/\s+/)
+    .filter((token) => token.length > 1 && !STOPWORDS.has(token));
 }
 
-function contentFingerprint(chunks: CorpusChunk[]): string {
-  return `content:${crypto.createHash("sha256").update(JSON.stringify(chunks)).digest("hex").slice(0, 12)}`;
+function inferKeywords(text: string, seeded: string[] = []): string[] {
+  const lower = text.toLowerCase();
+  const set = new Set<string>(seeded.map((keyword) => keyword.toLowerCase()));
+
+  TOPIC_KEYWORDS.forEach((keyword) => {
+    if (lower.includes(keyword)) {
+      set.add(keyword);
+    }
+  });
+
+  tokenize(text).forEach((token) => set.add(token));
+  return Array.from(set).slice(0, 40);
+}
+
+function addChunk(
+  chunks: CorpusChunk[],
+  chunk: Omit<CorpusChunk, "keywords"> & { keywords?: string[] }
+): void {
+  chunks.push({
+    ...chunk,
+    text: normalizeText(chunk.text),
+    keywords: inferKeywords(`${chunk.title} ${chunk.section} ${chunk.text}`, chunk.keywords)
+  });
+}
+
+function contentFingerprint(content: PortfolioContent): string {
+  return `content:${crypto.createHash("sha256").update(JSON.stringify(content)).digest("hex").slice(0, 12)}`;
 }
 
 function joinLearning(items: string[]): string {
@@ -64,10 +192,25 @@ function addLearningChunks(
     projectId?: string;
     title: string;
     publicUrl: string;
+    roleTags: string[];
     learning?: LearningProfile;
+    keywords: string[];
   }
 ): void {
   if (!params.learning) return;
+
+  const keywords = [
+    ...params.keywords,
+    "learning",
+    "lessons learned",
+    "role",
+    "scope",
+    "decision",
+    "tradeoff",
+    "failure",
+    "improvement",
+    ...params.learning.skills
+  ];
 
   addChunk(chunks, {
     id: `${params.idPrefix}:learning-role`,
@@ -79,7 +222,9 @@ function addLearningChunks(
     text: `Role: ${params.learning.role} Skills learned or used: ${params.learning.skills.join(", ")}.`,
     citationLabel: `${params.title} - role and scope`,
     publicUrl: params.publicUrl,
-    evidenceStrength: "core"
+    roleTags: params.roleTags,
+    evidenceStrength: "core",
+    keywords
   });
 
   addChunk(chunks, {
@@ -92,7 +237,9 @@ function addLearningChunks(
     text: `Decisions: ${joinLearning(params.learning.decisions)} Tradeoffs: ${joinLearning(params.learning.tradeoffs)}`,
     citationLabel: `${params.title} - decisions and tradeoffs`,
     publicUrl: params.publicUrl,
-    evidenceStrength: "core"
+    roleTags: params.roleTags,
+    evidenceStrength: "core",
+    keywords
   });
 
   addChunk(chunks, {
@@ -105,7 +252,9 @@ function addLearningChunks(
     text: `Failure modes: ${joinLearning(params.learning.failures)} Lessons learned: ${joinLearning(params.learning.lessons)}`,
     citationLabel: `${params.title} - failures and lessons`,
     publicUrl: params.publicUrl,
-    evidenceStrength: "core"
+    roleTags: params.roleTags,
+    evidenceStrength: "core",
+    keywords
   });
 
   addChunk(chunks, {
@@ -118,61 +267,26 @@ function addLearningChunks(
     text: `Evidence level: ${params.learning.evidenceLevel}. Evidence notes: ${params.learning.evidenceNotes} Next improvements: ${joinLearning(params.learning.nextImprovements)}`,
     citationLabel: `${params.title} - evidence and next improvements`,
     publicUrl: params.publicUrl,
-    evidenceStrength: "supporting"
+    roleTags: params.roleTags,
+    evidenceStrength: "supporting",
+    keywords
   });
 }
 
 function addOverviewChunks(chunks: CorpusChunk[], content: PortfolioContent): void {
-  const regions = content.recruiterQuickFacts?.searchGeography;
   addChunk(chunks, {
     id: "overview:profile",
     sourceType: "overview",
     sourceId: "profile",
     title: `${content.name} profile`,
     section: "Portfolio overview",
-    text: [
-      `${content.name}. Published location: ${content.location}.`,
-      regions && `Job search regions: ${regions}.`,
-      `${content.headline}. ${content.targetRoleLine}.`,
-      content.about,
-      `Highlights: ${content.heroProofBullets.join(" ")} Impact: ${content.impactHighlights.join(" ")}`
-    ].filter(Boolean).join(" "),
+    text: `${content.headline}. ${content.targetRoleLine}. ${content.about}. Highlights: ${content.heroProofBullets.join(" ")} Impact: ${content.impactHighlights.join(" ")}`,
     citationLabel: "Portfolio overview",
     publicUrl: "/work/#home",
-    evidenceStrength: "core"
+    roleTags: [DEFAULT_ROLE_ID, "ml-engineer", "product-data-scientist"],
+    evidenceStrength: "core",
+    keywords: ["portfolio", "overview", "profile"]
   });
-}
-
-function addAvailability(chunks: CorpusChunk[], content: PortfolioContent): void {
-  if (!content.availability?.trim()) return;
-  addChunk(chunks, {
-    id: "overview:availability",
-    sourceType: "overview",
-    sourceId: "profile",
-    title: "Full-time availability",
-    section: "Available start date",
-    text: `${content.name} can start full-time work in ${content.availability}. The published date gives a month only.`,
-    citationLabel: "Portfolio availability",
-    publicUrl: "/",
-    evidenceStrength: "core"
-  });
-}
-
-function addAgentChunks(chunks: CorpusChunk[]): void {
-  for (const [section, facts] of Object.entries(agentSections)) {
-    addChunk(chunks, {
-      id: `project:condorchito:${slugify(section)}`,
-      sourceType: "project",
-      sourceId: "condorchito",
-      projectId: "condorchito",
-      title: "Condorchito",
-      section,
-      text: facts.join(" "),
-      citationLabel: `Condorchito – ${section}`,
-      publicUrl: "/condorchito.html",
-      evidenceStrength: "core"
-    });
-  }
 }
 
 function projectEvidenceUrl(project: ProjectRecord): string {
@@ -182,9 +296,16 @@ function projectEvidenceUrl(project: ProjectRecord): string {
   );
 }
 
-function addProjectSourceKnowledgeChunk(chunks: CorpusChunk[], project: ProjectRecord): void {
-  // Keep each document tied to its exact citation URL, even within a project.
-  project.sourceKnowledge?.forEach((note, index) => {
+function addProjectSourceKnowledgeChunk(chunks: CorpusChunk[], project: ProjectRecord, roleTags: string[], baseKeywords: string[]): void {
+  if (!project.sourceKnowledge || project.sourceKnowledge.length === 0) return;
+
+  const shared = project.sourceKnowledge.filter((note) => !note.retrievalKeywords);
+  const documents = project.sourceKnowledge.filter((note) => note.retrievalKeywords);
+  const groups = shared.length > 0 ? [shared, ...documents.map((note) => [note])] : documents.map((note) => [note]);
+
+  groups.forEach((notes, index) => {
+    const [first] = notes;
+    const keywords = first.retrievalKeywords ?? [];
     addChunk(chunks, {
       id: `project:${project.id}:source-knowledge${index === 0 ? "" : `:${index}`}`,
       sourceType: "project",
@@ -192,16 +313,20 @@ function addProjectSourceKnowledgeChunk(chunks: CorpusChunk[], project: ProjectR
       projectId: project.id,
       title: project.title,
       section: "Repository knowledge",
-      text: `Source ${note.source}: ${note.facts.join(" ")}`,
-      citationLabel: `${project.title} - ${note.source}`,
-      publicUrl: toPublicUrl(note.url, projectEvidenceUrl(project)),
-      evidenceStrength: "core"
+      text: notes.map((note) => `Source ${note.source}: ${note.facts.join(" ")}`).join(" "),
+      citationLabel: `${project.title} - ${first.retrievalKeywords ? first.source : "repository knowledge"}`,
+      publicUrl: first.url || projectEvidenceUrl(project),
+      roleTags,
+      evidenceStrength: "core",
+      keywords: [...baseKeywords, ...keywords, "repository", "source", "implementation", "architecture", "knowledge"]
     });
   });
 }
 
 function addProjectChunks(chunks: CorpusChunk[], project: ProjectRecord): void {
   const start = chunks.length;
+  const roleTags = PROJECT_ROLE_TAGS[project.id] ?? [DEFAULT_ROLE_ID];
+  const baseKeywords = [...(project.tags ?? []), project.id, project.title];
 
   addChunk(chunks, {
     id: `project:${project.id}:summary`,
@@ -213,7 +338,9 @@ function addProjectChunks(chunks: CorpusChunk[], project: ProjectRecord): void {
     text: `Summary: ${project.summary} Result: ${project.result ?? "No explicit result line was provided."} Tags: ${(project.tags ?? []).join(", ")}.`,
     citationLabel: `${project.title} - summary`,
     publicUrl: projectEvidenceUrl(project),
-    evidenceStrength: "core"
+    roleTags,
+    evidenceStrength: "core",
+    keywords: baseKeywords
   });
 
   if (project.highlights && project.highlights.length > 0) {
@@ -227,7 +354,9 @@ function addProjectChunks(chunks: CorpusChunk[], project: ProjectRecord): void {
       text: project.highlights.join(" "),
       citationLabel: `${project.title} - highlights`,
       publicUrl: projectEvidenceUrl(project),
-      evidenceStrength: "supporting"
+      roleTags,
+      evidenceStrength: "supporting",
+      keywords: baseKeywords
     });
   }
 
@@ -238,17 +367,21 @@ function addProjectChunks(chunks: CorpusChunk[], project: ProjectRecord): void {
     projectId: project.id,
     title: project.title,
     publicUrl: projectEvidenceUrl(project),
-    learning: project.learning
+    roleTags,
+    learning: project.learning,
+    keywords: baseKeywords
   });
 
-  addProjectSourceKnowledgeChunk(chunks, project);
+  addProjectSourceKnowledgeChunk(chunks, project, roleTags, baseKeywords);
   if (project.academic) {
     for (const chunk of chunks.slice(start)) chunk.academic = true;
   }
 }
 
 function addCaseStudyChunks(chunks: CorpusChunk[], caseStudy: CaseStudyRecord): void {
+  const roleTags = PROJECT_ROLE_TAGS[caseStudy.id] ?? [DEFAULT_ROLE_ID];
   const publicUrl = toPublicUrl(caseStudy.page, "/work/#case-studies");
+  const baseKeywords = [caseStudy.id, caseStudy.title, ...(caseStudy.techStack ?? [])];
 
   addChunk(chunks, {
     id: `case-study:${caseStudy.id}:summary`,
@@ -257,10 +390,12 @@ function addCaseStudyChunks(chunks: CorpusChunk[], caseStudy: CaseStudyRecord): 
     projectId: caseStudy.id,
     title: caseStudy.title,
     section: "Case study summary",
-    text: `${caseStudy.dates ? caseStudy.dates + ". " : ""}${caseStudy.summary} Context: ${(caseStudy.context ?? []).join(" ")}`,
+    text: `${caseStudy.summary} Context: ${(caseStudy.context ?? []).join(" ")}`,
     citationLabel: `${caseStudy.title} - summary`,
     publicUrl,
-    evidenceStrength: "core"
+    roleTags,
+    evidenceStrength: "core",
+    keywords: baseKeywords
   });
 
   addChunk(chunks, {
@@ -273,7 +408,9 @@ function addCaseStudyChunks(chunks: CorpusChunk[], caseStudy: CaseStudyRecord): 
     text: `Problem: ${(caseStudy.problem ?? []).join(" ")} Constraints: ${(caseStudy.constraints ?? []).join(" ")}`,
     citationLabel: `${caseStudy.title} - problem and constraints`,
     publicUrl,
-    evidenceStrength: "core"
+    roleTags,
+    evidenceStrength: "core",
+    keywords: [...baseKeywords, "constraints", "problem"]
   });
 
   addChunk(chunks, {
@@ -286,7 +423,9 @@ function addCaseStudyChunks(chunks: CorpusChunk[], caseStudy: CaseStudyRecord): 
     text: `Approach: ${(caseStudy.approach ?? []).join(" ")} Results: ${(caseStudy.results ?? []).join(" ")} Next improvements: ${(caseStudy.nextImprovements ?? []).join(" ")}`,
     citationLabel: `${caseStudy.title} - approach and results`,
     publicUrl,
-    evidenceStrength: "core"
+    roleTags,
+    evidenceStrength: "core",
+    keywords: [...baseKeywords, "approach", "results"]
   });
 
   addLearningChunks(chunks, {
@@ -296,13 +435,16 @@ function addCaseStudyChunks(chunks: CorpusChunk[], caseStudy: CaseStudyRecord): 
     projectId: caseStudy.id,
     title: caseStudy.title,
     publicUrl,
-    learning: caseStudy.learning
+    roleTags,
+    learning: caseStudy.learning,
+    keywords: baseKeywords
   });
 }
 
 function addExperienceChunks(chunks: CorpusChunk[], experience: ExperienceRecord, index: number): void {
   const sourceId = `${experience.company}:${experience.role}`;
   const title = `${experience.role} at ${experience.company}`;
+  const roleTags = inferExperienceRoleTags(experience);
 
   addChunk(chunks, {
     id: `experience:${index}`,
@@ -310,10 +452,12 @@ function addExperienceChunks(chunks: CorpusChunk[], experience: ExperienceRecord
     sourceId,
     title,
     section: "Experience highlights",
-    text: `Published dates: ${experience.dates} in ${experience.location}. ${experience.highlights.join(" ")}`,
+    text: `${experience.dates} in ${experience.location}. ${experience.highlights.join(" ")}`,
     citationLabel: `${experience.role} - ${experience.company}`,
     publicUrl: `/work/#experience-${index}`,
-    evidenceStrength: "supporting"
+    roleTags,
+    evidenceStrength: "supporting",
+    keywords: [experience.company, experience.role]
   });
 
   addLearningChunks(chunks, {
@@ -322,21 +466,82 @@ function addExperienceChunks(chunks: CorpusChunk[], experience: ExperienceRecord
     sourceId,
     title,
     publicUrl: `/work/#experience-${index}`,
-    learning: experience.learning
+    roleTags,
+    learning: experience.learning,
+    keywords: [experience.company, experience.role]
   });
 }
 
+function inferExperienceRoleTags(experience: ExperienceRecord): string[] {
+  const text = `${experience.role} ${experience.company} ${experience.highlights.join(" ")}`.toLowerCase();
+  const tags = new Set<string>(["product-data-scientist"]);
+
+  if (/(ai|machine learning|anomaly|forecasting|model|pipeline)/.test(text)) tags.add("ml-engineer");
+  if (/(fastapi|next\.js|api|agent|voice|openai)/.test(text)) tags.add("ai-engineer");
+  if (/(optimization|scheduling|simulation|forecasting)/.test(text)) tags.add("optimization-analytics");
+  if (/(research|simulation|policy)/.test(text)) tags.add("research-engineer");
+
+  return Array.from(tags);
+}
+
+function inferEducationRoleTags(category: string, text: string): string[] {
+  const lower = `${category} ${text}`.toLowerCase();
+  const tags = new Set<string>(["product-data-scientist"]);
+
+  if (/(ai|machine learning|data science|intelligent|analytics|forecasting|prediction)/.test(lower)) {
+    tags.add("ai-engineer");
+    tags.add("ml-engineer");
+  }
+  if (/(optimization|operations research|simulation|probability|statistics|games|control|decision)/.test(lower)) {
+    tags.add("optimization-analytics");
+    tags.add("research-engineer");
+  }
+  if (/(algorithm|complexity|software|systems|cloud|distributed|hpc|security|critical|iot)/.test(lower)) {
+    tags.add("ai-engineer");
+    tags.add("research-engineer");
+  }
+  if (/(mathematics|physics|signal|pde|engineering|modeling)/.test(lower)) {
+    tags.add("research-engineer");
+    tags.add("optimization-analytics");
+  }
+  if (/(business|finance|marketing|entrepreneurship|economics)/.test(lower)) {
+    tags.add("product-data-scientist");
+  }
+
+  return Array.from(tags);
+}
+
+function educationAliases(education: EducationRecord): string[] {
+  const school = education.school
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+
+  if (!school.includes("centralesupelec") && !school.includes("centrale")) return [];
+
+  return [
+    "CentraleSupelec",
+    "Centrale",
+    "Supelec",
+    "CS"
+  ];
+}
+
 function addEducationChunks(chunks: CorpusChunk[], education: EducationRecord, index: number): void {
+  const aliases = educationAliases(education);
+
   addChunk(chunks, {
     id: `education:${index}`,
     sourceType: "education",
     sourceId: education.school,
     title: `${education.degree} at ${education.school}`,
     section: "Education",
-    text: `Published dates: ${education.dates} in ${education.location}. ${education.details.join(" ")}`,
+    text: `${education.dates} in ${education.location}. ${education.details.join(" ")}`,
     citationLabel: `${education.degree} - ${education.school}`,
     publicUrl: `/work/#education-${index}`,
-    evidenceStrength: "supporting"
+    roleTags: ["ai-engineer", "ml-engineer", "research-engineer", "optimization-analytics"],
+    evidenceStrength: "supporting",
+    keywords: [education.school, education.degree, ...aliases]
   });
 
   education.courseworkMemory?.forEach((group, groupIndex) => {
@@ -353,7 +558,18 @@ function addEducationChunks(chunks: CorpusChunk[], education: EducationRecord, i
       text,
       citationLabel: `${education.degree} coursework - ${education.school}`,
       publicUrl: `/work/#education-${index}`,
-      evidenceStrength: "supporting"
+      roleTags: inferEducationRoleTags(group.category, text),
+      evidenceStrength: "supporting",
+      keywords: inferKeywords(text, [
+        education.school,
+        education.degree,
+        group.category,
+        ...aliases,
+        "coursework",
+        "course work",
+        "technical foundation",
+        "quantitative foundation"
+      ])
     });
   });
 }
@@ -368,7 +584,9 @@ function addSkillChunks(chunks: CorpusChunk[], skillGroup: SkillGroupRecord, ind
     text: skillGroup.items.join(", "),
     citationLabel: `${skillGroup.group} skills`,
     publicUrl: "/work/#skills",
-    evidenceStrength: "supporting"
+    roleTags: ["ai-engineer", "ml-engineer", "research-engineer", "optimization-analytics", "product-data-scientist"],
+    evidenceStrength: "supporting",
+    keywords: [skillGroup.group, ...skillGroup.items]
   });
 }
 
@@ -376,8 +594,6 @@ export function buildCorpusFromContent(content: PortfolioContent): GeneratedCorp
   const chunks: CorpusChunk[] = [];
 
   addOverviewChunks(chunks, content);
-  addAvailability(chunks, content);
-  addAgentChunks(chunks);
   content.projects.forEach((project) => addProjectChunks(chunks, project));
   content.caseStudies.forEach((caseStudy) => addCaseStudyChunks(chunks, caseStudy));
   content.experience.forEach((experience, index) => addExperienceChunks(chunks, experience, index));
@@ -385,7 +601,7 @@ export function buildCorpusFromContent(content: PortfolioContent): GeneratedCorp
   content.skills.forEach((group, index) => addSkillChunks(chunks, group, index));
 
   return {
-    generatedAt: contentFingerprint(chunks),
+    generatedAt: contentFingerprint(content),
     chunkCount: chunks.length,
     chunks
   };

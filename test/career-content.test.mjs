@@ -6,14 +6,14 @@ const html = fs.readFileSync("work/index.html", "utf8");
 const script = fs.readFileSync("scripts/build-work.mjs", "utf8");
 const content = JSON.parse(fs.readFileSync("content.json", "utf8"));
 
-test("Work preserves February 2027 availability across the US and Europe", () => {
+test("Work preserves January 2027 availability across the US and Europe", () => {
   assert.equal(content.headline, "Data Scientist | AI/ML Engineering | Operations Research");
-  assert.equal(content.availability, "February 2027");
+  assert.equal(content.availability, "January 2027");
   assert.match(content.targetRoleLine, /full-time Data Science, AI\/ML Engineering, Analytics, and Operations Research/);
   assert.equal(content.recruiterQuickFacts.searchGeography, "United States and Europe");
 
   assert.match(html, /United States &amp; Europe/);
-  assert.match(script, /Full-time Opportunity - February 2027/);
+  assert.match(script, /Full-time Opportunity - January 2027/);
   assert.doesNotMatch(`${html}\n${script}\n${JSON.stringify(content)}`, /Summer 2026 Internship|Summer 2026 Data Science/);
 });
 

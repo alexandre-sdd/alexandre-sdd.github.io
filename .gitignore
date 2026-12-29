@@ -15,10 +15,3 @@ _site/
 .jekyll-cache/
 .claude/settings.local.json
 .impeccable/config.local.json
-
-/docs/agent/
-
-/booking/local/
-/booking/__pycache__/
-
-/packages/interview-core/models/

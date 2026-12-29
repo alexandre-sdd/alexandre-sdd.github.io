@@ -65,9 +65,6 @@ const temporal = new RegExp(`\\b${when}\\b`);
 const personalSlot = /(?:^|\b(?:i'm|i am|we're|we are|are you|is he|is she|i'll be|we'll be|je suis|es-tu|etes-vous|tu es|vous etes|je serai|nous sommes) )(?:(?:only|not|also|still|already|pas|seulement|uniquement|aussi|encore|deja) ){0,3}(?:unavailable|available|busy|free|tied up|booked|out of office|ooo|(?:in)?dispos?(?:nibles?)?|libres?|occupees?|occupes?)\b/;
 const meeting = /\b(?:meeting|interview|appointment|call|meet) with\b|\b(?:reunion|appel|rdv|rendez[- ]vous|entretien) avec\b/;
 const datedPeriod = new RegExp(`\\b${dayPeriod}\\b`);
-// Personal plans can give away a private engagement even without a clock time.
-// Require a dated clause and a first-person activity with a personal object.
-const personalPlan = /\b(?:(?:i(?:'m| am)|we(?:'re| are)) (?:seeing|visiting|meeting|taking)|(?:i|we)(?:'ll| will|(?:'m|'re| am| are) going to) (?:see|visit|meet|take)|(?:i|we) (?:see|visit)) (?:my|our) |(?:\bje (?:vois|rencontre|consulte|retrouve|vais voir)|\bnous (?:voyons|rencontrons|consultons|retrouvons)) (?:mon|ma|mes|notre|nos) /;
 const meetingContext = /\b(?:meeting|appointment|call|meet|see you|free|busy|available|booked|reunion|appel|rdv|rendez[- ]vous|entretien|(?:te|vous|se) voir|disponible|libre|occupe)\b/;
 
 export function privateInput(text) {
@@ -80,7 +77,6 @@ export function privateInput(text) {
     if(invitation.some(pattern=>pattern.test(clause)))return true;
     if(shortSlot.test(clause))return true;
     if(!temporal.test(clause))return false;
-    if(personalPlan.test(clause))return true;
     const request=discussion.exec(clause);
     if(request){
       const subject=clause.slice(request.index+request[0].length);

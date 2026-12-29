@@ -1,7 +1,7 @@
 import {conversationTurn,privateMode} from './condorchito-chat.js';
 import {privateInput} from './privacy.js';
 import {addressedToBob} from './mini-bob.js';
-import {requestedArtifact,recruiterReplies} from './recruiter-replies.js';
+import {requestedArtifact,recruiterReplies} from './recruiter-replies.js?v=2.5';
 import {projectResources} from './project-resources.js';
 
 const labelKinds=new Set(['objective','opening','requirement','preference','exclusion','correction','question','audience']);
@@ -94,7 +94,7 @@ const terms=text=>new Set(text.normalize('NFKD').toLowerCase().replace(/\p{M}/gu
 // Most conversations fit verbatim. Under pressure keep the opening and
 // latest changes, then recover distinctive terms and adjacent qualifications.
 // Never combine fragments of a statement or infer a new statement from it.
-function recall(older,question,labels){
+function recall(older,question){
   const entries=older.map(({turn,user})=>({turn,text:user.content}));
   if(entries.length<=32&&entries.reduce((n,x)=>n+x.text.length,0)<=12000)return entries;
   const query=terms(question);
@@ -115,52 +115,11 @@ function recall(older,question,labels){
   keep(0);
   keep(entries.length-1);
   keep(entries.length-2);
-  // An explicit match and the next qualification take priority over
-  // inferred labels, even when only six full-length turns will fit.
-  const best=ranked[0];
-  if(best.score>0){
-    keep(best.i);
-    keep(best.i+1);
-  }
-  // Reserve space for recent corrections even when the visitor refers to
-  // them indirectly. Preserve the wording on both sides where space allows.
-  const changes=[...new Set(labels.filter(l=>l.turn<=entries.length&&
-    (l.kind==='correction'||l.kind==='exclusion')).map(l=>l.turn-1))]
-    .sort((a,b)=>b-a).slice(0,2);
-  for(const i of changes)keep(i);
-  for(const i of changes)keep(i-1);
   for(const {i,score} of ranked){
     keep(i);
     if(score>0)keep(i+1);
   }
   return [...selected].sort((a,b)=>a.turn-b.turn);
-}
-
-// A clarification need not cite a source. Carry only the newest cited
-// answer in the recent window, never a union of past topics. The API
-// resolves these hints against the published corpus before retrieval.
-function recentHints(recent){
-  const references=new Set();
-  let labels;
-  for(let i=recent.length-1;i>=0;i--){
-    const {turn,answer}=recent[i];
-    if(!references.size&&Array.isArray(answer.citations)){
-      for(const citation of answer.citations){
-        const id=citation?.id;
-        if(typeof id==='string'&&/^[a-z0-9][a-z0-9:_-]{0,255}$/i.test(id)&&!privateInput(id))references.add(id);
-        if(references.size===8)break;
-      }
-    }
-    // A snapshot may be empty. Never merge discarded tags back into it
-    // or let an old snapshot label visitor turns that happened later.
-    const snapshot=answer.memoryState?.labels;
-    if(!labels&&Array.isArray(snapshot)){
-      labels=snapshot.filter(l=>Number.isInteger(l?.turn)&&l.turn>0&&l.turn<=turn&&labelKinds.has(l.kind))
-        .slice(-32).map(({turn,kind})=>({turn,kind}));
-    }
-    if(references.size&&labels)break;
-  }
-  return {references:[...references],labels:labels??[]};
 }
 
 export function interviewContext(messages,question,limit=8){
@@ -175,16 +134,23 @@ export function interviewContext(messages,question,limit=8){
   const history=recent.flatMap(({user,answer})=>[
     {role:'user',content:user.content},{role:'assistant',content:answer.content}
   ]);
-  const {references,labels}=recentHints(recent);
-  const earlier=recall(pairs.slice(0,split),question,labels);
+  const earlier=recall(pairs.slice(0,split),question);
+  const last=pairs.at(-1)?.answer;
+  const citations=Array.isArray(last?.citations)?last.citations:[];
+  const references=[...new Set(citations.map(c=>c?.id)
+    .filter(id=>typeof id==='string'&&/^[a-z0-9][a-z0-9:_-]{0,255}$/i.test(id)&&!privateInput(id)))].slice(0,8);
   const journal={earlier,omitted:split-earlier.length,references};
   const prior=messages.at(-1);
   const replay=prior?.handoff==='replay'?prior.run:prior?.handoff==='about'?prior.replay:undefined;
   if(replayKeys.has(replay))journal.replay=replay;
   // Optional model-derived tags never include free text. They remain hints.
   const visible=new Set([...earlier,...recent].map(x=>x.turn));
-  const tags=labels.filter(l=>visible.has(l.turn));
-  if(tags.length)journal.labels=tags;
+  const labels=last?.memoryState?.labels;
+  if(Array.isArray(labels)){
+    const tags=labels.filter(l=>visible.has(l?.turn)&&labelKinds.has(l.kind))
+      .map(({turn,kind})=>({turn,kind})).slice(-32);
+    if(tags.length)journal.labels=tags;
+  }
   return {history,journal};
 }
 
@@ -194,5 +160,29 @@ export function interviewRequest(question,memory,selectedRole='auto',manual=fals
   }
   const body={question,history:memory.history,journal:memory.journal};
   if(manual&&selectedRole&&selectedRole!=='auto')body.roleId=selectedRole;
+  return body;
+}
+
+// V2 supports eight public messages and an optional server-issued memory state.
+// Do not forward the V3 journal or reconstruct private or interrupted turns.
+export function v2Request(question,messages,roleId,limit=8){
+  const memory=interviewContext(messages,question,limit);
+  const {history}=interviewRequest(question,memory);
+  const pair=exchanges(messages).at(-1);
+  const state=pair?.answer?.memoryState;
+  const body={question,roleId,history};
+  if(state && Array.isArray(state.recentSources) && Array.isArray(state.askedEntities)){
+    const {activeTopic,lastIntent,askedEntities,recentSources}=state;
+    const candidate={activeTopic,lastIntent,askedEntities,recentSources:recentSources.map(({title,sourceType})=>({title,sourceType}))};
+    if(!privateInput(JSON.stringify(candidate)))body.memoryState=candidate;
+  }
+  if(!body.memoryState && memory.journal.earlier.length){
+    const summary=[];
+    for(const entry of memory.journal.earlier.slice(-3).reverse()){
+      if([entry.text,...summary].join(" | ").length>1600)break;
+      summary.unshift(entry.text);
+    }
+    if(summary.length)body.conversationSummary=summary.join(" | ");
+  }
   return body;
 }
