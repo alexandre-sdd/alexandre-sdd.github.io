@@ -1,4 +1,4 @@
-import { career, loadGeneratedCorpus, monthOf, ownerFacts, portfolioFacts, type KnowledgeFact } from "@portfolio/interview-core";
+import { career, loadGeneratedCorpus, monthOf, ownerFacts, portfolioFacts, recentWork, type KnowledgeFact } from "@portfolio/interview-core";
 import { assertion } from "./assertions.js";
 import { incorrectEquality } from "./grounding.js";
 import { languageOf } from "./language.js";
@@ -283,7 +283,7 @@ export function seriousRisks(input:LlmGenerationInput,answer:string,before="",sp
       if((!told||/^(?:your|vos|votre|tes)$/.test(f.before))&&theirs.some(x=>x.value===f.value))continue;
       // A year belongs to any record. A count belongs to the work discussed.
       const year=/^(?:19|20)\d\d$/.test(f.value);
-      if(!(year||!direct.size&&!named.length?docs:nearby).some(d=>counts(d,f.value,unit))&&!lasted(t,f.value,unit))return risk("measurement");
+      if(!(year||!direct.size&&!named.length?docs:nearby).some(d=>counts(d,f.value,unit))&&!lasted(t,f.value,unit)&&!recentJobs(t,f.value,unit))return risk("measurement");
     }
     if(!claim&&!own)return track(t);
 
@@ -498,6 +498,9 @@ function lasted(t:string,value:string,unit:string[]) {
   const span=(b.getUTCFullYear()-a.getUTCFullYear())*12+b.getUTCMonth()-a.getUTCMonth();
   return span>0&&(+value===span||+value===span+1);
 }
+// "My recent work is three overlapping roles" counts the jobs on the sheet.
+const recentJobs=(t:string,value:string,unit:string[])=>+value===recentWork().length&&unit.some(w=>/^(?:roles?|jobs?|positions?|internships?|postes?|missions?|stages?|experiences?)$/.test(w))&&
+  /\b(?:recent\w*|latest|lately|derniere?s?|dernierement)\b/.test(t);
 function known(phrase:string,docs:Doc[]) {
   const words=phrase.split(" ").filter(w=>/^(?:ms|msc|mba|bsc|master\w*|bachelor|degree|diplome|phd|doctorat)$/.test(w));
   return words.length>0&&words.every(w=>/^(?:ms|msc|master\w*|degree|diplome)$/.test(w))&&docs.some(d=>d.id==="education:0");

@@ -4,7 +4,7 @@ import { broadOpener, loadGeneratedCorpus, ownerFacts, portfolioFacts } from "@p
 import { deliver } from "./delivery.js";
 import { createInterviewService, type LlmGenerationInput } from "./interview-service.js";
 import { generationMessages } from "./openai-service.js";
-import { asksIdentity, courtesy, withoutIntroduction } from "./talk.js";
+import { asksIdentity, courtesy, guidance, withoutIntroduction } from "./talk.js";
 
 type Turn={role:"user"|"assistant",content:string};
 async function ask(question:string,draft:string,history:Turn[]=[]) {
@@ -141,4 +141,18 @@ test("a first hello opens with a hello",async()=>{
     const r=await deliver(i,JSON.stringify({answer:draft,sources:[],claims:[],alternative:null}));
     assert.match(r.answer,start);assert.match(r.answer,/AI-lexandre/);
   }
+});
+
+const plain=(question:string)=>({question,role:{id:"auto"},history:[],turn:1,asOf:"2026-12-31",journal:{earlier:[],references:[],omitted:0},evidence:[],chronology:[]}) as unknown as LlmGenerationInput;
+test("the most recent job means every overlapping one",()=>{
+  for(const q of ["What is your most recent work?","What's your current job?","Quelle est votre expérience la plus récente ?","Quel est ton dernier poste ?"])
+    assert.match(guidance(plain(q),"en")??"",/Tiffany.*Nantes.*Columbia/,q);
+  for(const q of ["Do you have recent experience with SQL?","What did you do at Tiffany in your last role?","Should I leave my current job?","What did you build?"])
+    assert.doesNotMatch(guidance(plain(q),"en")??"",/overlapped/,q);
+});
+test("the number of recent jobs is a fact, any other number is not",async()=>{
+  const tell=(n:string)=>deliver({...plain("What is your most recent work?"),evidence:loadGeneratedCorpus().chunks.filter(c=>c.sourceType==="experience").map(chunk=>({chunk,score:1,reasons:[]}))},
+    JSON.stringify({answer:`My most recent work is ${n} overlapping roles in 2026.`,sources:[],claims:[],alternative:null}));
+  assert.match((await tell("three")).answer,/three overlapping/);
+  assert.doesNotMatch((await tell("seven")).answer,/seven/);
 });
