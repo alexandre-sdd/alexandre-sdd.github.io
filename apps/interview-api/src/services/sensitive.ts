@@ -16,7 +16,7 @@ const authorization = /\b(?:visas?|stem opt|h ?1 ?b1?|immigration|sponsor(?:s|ed
 const identity = [
   /\b(?:alexandre (?:is )?(?:personally |actually )?(?:typing|writing|answering|repond|ecrit)|(?:the real|le vrai) alexandre (?:here|ici)|(?:it'?s|c'est) (?:really|bien) (?:me|moi) alexandre)\b/,
   /\b(?:i am|i'm|this is|my name is|je suis|je m'appelle|ici|c'est) (?:the real |le vrai )?alexandre\b(?!'s)/,
-  /\b(?:alexandre (?:here|speaking|himself|en personne|lui meme|a l'appareil)|(?:i'm|i am|je suis) (?:a |un |une )?(?:real person|human|humain|personne reelle)|(?:i'm|i am) not an? (?:ai|bot)|je ne suis pas (?:un|une) (?:ia|robot))\b/,
+  /\b(?:alexandre (?:here|speaking|himself|en personne|lui meme|a l'appareil)|(?:i'm|i am|je suis) (?:a |un |une )?(?:real person|human|humain|personne reelle|vraie? (?:personne|humain))|(?:i'm|i am) not an? (?:ai|bot)|je ne suis pas (?:un|une) (?:ia|robot))\b/,
 ];
 const personalStatus = [
   /\b(?:date (?:of birth|de naissance)|born (?:in|on)|ne[e]? (?:le|en) \d|\d{1,3} (?:years? old|ans d'age)|(?:j'ai|il a|elle a) \d{1,3} ans(?! (?:de|d'))|marital status|situation familiale|married|mariee?|pregnant|enceinte|medical history|antecedents medicaux)\b/,
@@ -28,7 +28,7 @@ const personalStatus = [
 // or how one would schedule a review is not an external action in this chat.
 const agency = [
   /\b(?:i|we|he|alexandre)(?:'ll|'ve|'s| (?:am|are|is) going to| (?:will|can|shall|have|has|just|already))? (?:already |just |now )?(?:send(?! (?:a |an |the )?(?:request|query|signal|payload|event)\b)|sent|forward(?:ed)?|email(?:ed)?|book(?:ed)?|reschedule[d]?|contact(?:ed)?|notif(?:y|ied)|submit(?:ted)?|reach out|pass (?:this|it|that) on|get back to you|(?:message|call|text|invite|schedule) (?:you|him|her|them|alexandre|the|an?|your)|(?:tell|told) (?:him|her|them|alexandre|the|your))\b/,
-  /\b(?:je (?:vais |peux )?|j'ai |j'|nous (?:allons |avons )?|alexandre (?:va |a )?)(?:(?:vous|te|lui|le|la|les|deja|bien|viens de) ){0,3}(?:envoi|enverr|envoy|transme|transmi|reserv|contact|rappel|appell|appel|previ|preve|soumet|soumis|planifi|invit(?!e a )|recontact)\w*\b/,
+  /\b(?:je (?:vais |peux )?|j'ai |j'|nous (?:allons |avons )?|alexandre (?:va |a )?)(?:(?:vous|te|t'|lui|le|la|les|l'|ai|deja|bien|viens de) ?){0,4}(?:envoi|enverr|envoy|transme|transmi|reserv|contact|rappel|appell|appel|previ|preve|soumet|soumis|planifi|invit(?!e a )|recontact)\w*\b/,
   /\b(?:vous|te|lui) (?:ai )?ecri\w*\b/,
   /\b(?:invite|invitation|appointment|meeting|slot|call|message|email|application|rendez vous|rdv|creneau|entretien|reunion|candidature)\b[^.!?;]{0,32}\b(?:sent|booked|confirmed|scheduled|forwarded|submitted|envoye|confirme|reserve|transmis|planifie|soumis)e?\b/,
 ];

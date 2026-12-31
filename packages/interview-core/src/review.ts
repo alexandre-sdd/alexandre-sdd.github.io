@@ -24,7 +24,7 @@ const reviewed: Record<string, string> = {
   "bio:early-ai": "2c38aebe437a930cfc96",
   "bio:first-builds": "6c72323a4d964d07108d",
   "bio:engineering": "d2265e8ce22907c4ac57",
-  "bio:diploma": "e7adc83396d4ab5f68a2",
+  "bio:diploma": "5a57c6dfde03986911f6",
   "bio:pivot": "f2b941a5a7b8ad8e91a4",
   "bio:museum": "41bd4212d8560708c9d3",
   "bio:railway": "0a0c2bfac0598de71a2c",

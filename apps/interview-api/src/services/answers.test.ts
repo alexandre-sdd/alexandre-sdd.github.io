@@ -79,7 +79,7 @@ test("the career sheet comes from the published page, in date order",()=>{
   const starts=career().positions.map(p=>Date.parse("1 "+p.from));
   assert.deepEqual(starts,[...starts].sort((a,b)=>a-b));
   assert.equal(sheet.availableFullTime.from,page.availability);
-  assert.equal(sheet.schools.find(s=>s.sourceId==="education:1")!.status.includes("do not state"),true);
+  assert.equal(sheet.schools.find(s=>s.sourceId==="education:1")!.status,"all requirements completed, diploma being issued");
 });
 
 test("every ordinary request carries the sheet, a private one does not",async()=>{

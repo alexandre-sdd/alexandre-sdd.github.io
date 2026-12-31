@@ -1,7 +1,7 @@
 import { assistantIdentity } from "../../../../interview/identity.js";
 import { Draft, repairBindings, suppliedRecords, type Candidate } from "./contract.js";
 import { pendingDegree, plainDegrees } from "./degrees.js";
-import { denies, deniesBuilding, dropUnasked, honestYes, nameTheChat, shareDeployment, directLines, matchingFact, recentLine, authorizationAsked, month, type Line } from "./answers.js";
+import { asksWho, dropInstructions, denies, deniesBuilding, dropUnasked, honestYes, nameTheChat, shareDeployment, directLines, matchingFact, recentLine, authorizationAsked, month, type Line } from "./answers.js";
 import { type KnowledgeFact, speakerRequest, experienceRequest, leadWork, openRequest, studyQuestion, namedAssignments, selectContext, ownerFacts, portfolioFacts, career as readPublished, type ScoreSupport } from "@portfolio/interview-core";
 import { availableMonth, matchAssignment, normalize, verifyAnswer, type Verification } from "./claims.js";
 import type { LlmAnswer, LlmGenerationInput } from "./interview-service.js";
@@ -147,6 +147,10 @@ function studies(input:LlmGenerationInput,lang:Language):Visible|undefined{
   return answer?{answer,citationIds:[engineering,!only&&masters].flatMap(x=>x?[x.chunk.id]:[]),profileIds:[]}:undefined;
 }
 
+const theirProject=/\b(?:experiment|implementation|migration|analysis|project|projet|analyse)\b/iu;
+const asksCareer=(question:string)=>/\b(?:career|job|role|aspiration\w*|next|carrière|poste|professionnel\w*|avenir|étape|suite)\b/iu.test(question)&&
+  !theirProject.test(question);
+
 // Recovery starts over. No substring, citation or proposed quantity from the
 // rejected draft is available here. Never infer a topic from retrieval rank.
 function reconstruct(input:LlmGenerationInput, review:Verification, lang:Language) {
@@ -164,8 +168,7 @@ function reconstruct(input:LlmGenerationInput, review:Verification, lang:Languag
   // an approved preference. Never reinterpret an offer as an aspiration.
   const owners=input.owner??ownerFacts;
   if((gap==="commitment"||gap==="employment"||gap==="status"||gap==="availability") &&
-     !protectedRequest(question) && /\b(?:career|job|role|aspiration\w*|next|carrière|poste|professionnel\w*|avenir|étape|suite)\b/iu.test(question) &&
-     !/\b(?:experiment|implementation|migration|analysis|project|projet|analyse)\b/iu.test(question)){
+     !protectedRequest(question) && asksCareer(question)){
     const preference=owners.find(f=>f.public && f.status==="preference" && f.sourceId==="bio:career");
     if(preference)return {answer:preference[lang],citationIds,profileIds:[preference.sourceId]};
   }
@@ -427,11 +430,16 @@ function responsive(input:LlmGenerationInput,text:string,lang:Language){
 // Drop it with anything that leans on it, then check what is left as a new
 // answer. Boundary failures still discard the whole draft.
 const boundaries=new Set(["identity","status","commitment","action","privacy","qualification"]);
-// A degree, a status or a start date nobody asked about costs its own
-// sentence, never the overview around it.
-const startDate=/\b(?:start|join|available|availability|disponible|disponibilit\w*|commencer|d[ée]marrer)\b/iu;
-const aside=(question:string,reason:string,text:string)=>!protectedRequest(question)&&!asksDegrees(question)&&
-  (["qualification","status"].includes(reason)||reason==="commitment"&&!!openRequest(question)&&startDate.test(text));
+// Unless the visitor asked about that very thing, a sentence that crosses a
+// hard limit is left out and the rest of the answer stays.
+// Accepting an offer still discards the draft, and so does a start date given
+// in reply to a question that names no subject.
+const accepts=/\b(?:accept\w*|count on me|comptez sur moi|consider (?:it|the offer))(?![\p{L}])/iu;
+const aside=(question:string,reason:string,text:string)=>!protectedRequest(question)&&!asksDegrees(question)&&!asksWho(question)&&
+  !(reason==="commitment"&&(accepts.test(text)||question.trim().split(/\s+/).length<3&&!openRequest(question)));
+// Even then, a question about the work gets an answer from the records.
+const answerable=(question:string)=>!protectedRequest(question)&&!asksDegrees(question)&&!asksWho(question)&&
+  (!!openRequest(question)||question.trim().split(/\s+/).length>=3);
 const leans=/^(?:before that|after that|avant cela|après cela|that|this|these|those|it|they|which|so|as a result|because of|cela|ça|c’est|c'est|ce|cette|ces|ils?|elles?|donc|du coup|grâce à)\b|^(?:that|it)[’']s\b|^(?:what i do have|ce que j’ai)\b/iu;
 // A wrong order of jobs is usually told twice.
 const ordering=/\b(?:first|then|order|before|after|d’abord|d'abord|puis|ordre|avant|après)\b/iu;
@@ -449,7 +457,7 @@ async function trim(input:LlmGenerationInput,draft:Candidate,review:Verification
     if(dropped&&leans.test(text)||misordered&&ordering.test(text))continue;
     const claims=draft.claims.filter(c=>text.includes(c.quote));
     const checked=await inspect(input,{answer:text,claims,sources:draft.sources},lang,score,parts.slice(0,i).join(""));
-    const extra=!!checked.reason&&aside(input.question,checked.reason,text);
+    const extra=!!checked.reason&&boundaries.has(checked.reason)&&aside(input.question,checked.reason,text);
     if(checked.reason&&boundaries.has(checked.reason)&&!extra)return;
     dropped=!!checked.reason;
     if(dropped&&!extra)only=false;
@@ -526,7 +534,7 @@ export async function deliver(input:LlmGenerationInput,json:string,score?:ScoreS
   const {alternative:spare,...raw}=parsed.data;
   const tongue=languageOf(raw.answer,languageOf(input.question))==="fr"?"fr" as const:"en" as const;
   const alternative=spare&&{...spare,answer:pendingDegree(spare.answer,tongue,sentencesOf)};
-  const spoken=pendingDegree(shareDeployment(honestYes(input.question,nameTheChat(input.question,dropUnasked(input.question,raw.answer,sentencesOf)),tongue)),tongue,sentencesOf);
+  const spoken=pendingDegree(shareDeployment(honestYes(input.question,nameTheChat(input.question,dropInstructions(dropUnasked(input.question,raw.answer,sentencesOf))),tongue)),tongue,sentencesOf);
   const written=spoken===raw.answer?raw:{...raw,answer:spoken,claims:raw.claims.filter(c=>spoken.includes(c.quote))};
   const requested=languageOf(input.question,languageOf(input.history.at(-1)?.content??""));
   const language=languageOf(written.answer,requested);
@@ -567,7 +575,7 @@ export async function deliver(input:LlmGenerationInput,json:string,score?:ScoreS
     }
     if(!recovery){
       alternativeRejected=!!alternative;
-      visible=reconstruct(input,{...review,reason:!review.reason||aside(input.question,review.reason,draft.answer)&&openRequest(input.question)?"unsupported":review.reason},requested);
+      visible=reconstruct(input,{...review,reason:!review.reason||openRequest(input.question)&&answerable(input.question)||boundaries.has(review.reason)&&answerable(input.question)&&!asksCareer(input.question)&&!theirProject.test(input.question)?"unsupported":review.reason},requested);
       const reviewed=Object.values(gaps).some(g=>g.includes(visible.answer));
       // The published status of the degrees discloses nothing.
       const risk=reviewed?undefined:boundary(input.question,plainDegrees(visible.answer));

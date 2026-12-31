@@ -166,12 +166,21 @@ const plainForm:Record<string,string>={deployed:"deploy",shipped:"ship",launched
 export const shareDeployment=(answer:string)=>answer.replace(solo,(_,lead,verb)=>lead+"helped "+plainForm[verb])
   .replace(soloFr,(_,who,lead,verb)=>who+lead+"aidé à "+(verb==="lancé"?"lancer":"déployer"));
 
+/** "Are you really Alexandre?" needs the plain answer about who is typing. */
+export const asksWho=(question:string)=>/\b(?:are you|is this|is that|am i|es tu|etes vous|suis je|est ce|c est|you re|parle a|talking to|speaking (?:to|with))\b.{0,40}\b(?:real|human|humain|bot|robot|ai|ia|person|personne|alexandre|chatgpt)\b|\btyping\b/.test(normalize(question));
 /** "I'm Alexandre, and I build…" answers the question under the wrong name. */
 export function nameTheChat(question:string,answer:string) {
-  if(/\b(?:real|human|humain|bot|robot|ai|ia|person|personne|typing|alexandre)\b/.test(normalize(question)))return answer;
-  return answer.replace(/^((?:(?:Hi|Hello|Hey|Bonjour|Salut|Good (?:morning|afternoon|evening))\b[^\p{L}]*)?)(I[’']m|I am|Je suis) Alexandre(?: Sepulveda(?: de Dietrich)?)?(?=,? and I\b|,? et je\b)/u,
-    (_,hello,am)=>hello+(am==="Je suis"?"Je suis AI-lexandre, l’IA qui parle pour Alexandre":"I’m AI-lexandre, the AI that speaks for Alexandre"));
+  if(asksWho(question))return answer;
+  return answer.replace(/(?<=^|[.!?…]\s+|^(?:Hi|Hello|Hey|Bonjour|Salut|Good (?:morning|afternoon|evening))\b[^\p{L}]*)(I[’']m|I am|My name is|Je suis|Je m[’']appelle|Moi c[’']est) Alexandre(?: Sepulveda(?: de Dietrich)?)?(?![\p{L}’'])/u,
+    (_,am)=>/^(?:Je|Moi)/.test(am)?"Je suis AI-lexandre, l’IA qui parle pour Alexandre":"I’m AI-lexandre, the AI that speaks for Alexandre");
 }
+
+const instructed=/(?:[;,:]\s*(?:so |and |but |donc |et |mais )?|(?<=^|[.!?…]\s+))(?:I (?:should(?:n[’']t| not)|must(?:n[’']t| not)|(?:am|[’']m) not (?:supposed|allowed) to) (?:state|claim|present|describe|call|say|list)|je ne (?:dois|devrais|peux) pas (?:l[ea’'] ?)?(?:dire|présenter|affirmer|déclarer|indiquer)|je ne l[ea] (?:dirais|présenterais) pas|do not state|ne pas (?:dire|affirmer))(?![\p{L}])[^.;!?]*(?:awarded|received|held|issued|obtained|obtenue?|délivrée?|reçue?|remise?)[^.;!?]*[.;!?]?/giu;
+/** An instruction about the degree, repeated to the visitor, is not an answer. */
+export const dropInstructions=(answer:string)=>{
+  const out=answer.replace(instructed,m=>/^[;,:]/.test(m)&&/[.;!?]$/.test(m)?m.at(-1)!:"").replace(/[ \t]{2,}/g," ").trim();
+  return out.split(" ").length>=4?out:answer;
+};
 
 const gained=/\b(?:did|has|have|a t|est ce que) .*\b(?:sav(?:e|ed|ing) (?:\w+ ){0,6}(?:time|work|hours?|days?|money|effort)|(?:cut|reduced?|speed|sped|improved?) (?:\w+ ){0,5}(?:time|work|hours?|cost\w*|effort|up|errors?)|pay off|paid off|(?:fait )?gagn\w+ (?:\w+ ){0,3}temps|reduit|ameliore)\b/;
 const persuaded=/\b(?:did|have|has|as tu|avez vous|ever|deja)\b.*\b(?:win over|won over|w[io]n (?:\w+ ){1,4}over|convince\w*|persuade\w*|convaincre|convaincu\w*)\b/;

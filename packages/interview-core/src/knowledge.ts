@@ -118,7 +118,7 @@ export const ownerFacts: KnowledgeFact[] = [
   {...recollection("bio:diploma", "bio:diploma", "individual", "academic", undefined,
     "I’ve completed all the requirements for my engineering degree (Diplôme d’Ingénieur) at CentraleSupélec, and the diploma is being issued.",
     "J’ai validé toutes les conditions de mon diplôme d’ingénieur à CentraleSupélec, et le diplôme est en cours de délivrance."),
-    provenance: "V3.6 owner confirmation, relayed", date: "V3.6 record, 2026-12-31"},
+    provenance: "V3.6 owner confirmation", date: "V3.6 record, 2026-12-31"},
   recollection("bio:pivot", "bio:pivot", "individual", "recollection", undefined,
     "I thought I'd become a mechanical engineer. Then I got a pretty bad grade in fluid dynamics and thermal diffusion. Around the same time I discovered how much I enjoyed programming, algorithms, networks and machine learning. Maths clicked for me when I could apply it to a concrete problem.",
     "Je pensais devenir ingénieur en mécanique. Puis j’ai eu une très mauvaise note en mécanique des fluides et diffusion thermique. À la même période, je me suis découvert un goût pour la programmation, les algorithmes, les réseaux et l’apprentissage automatique. Les maths ont pris du sens quand j’ai pu les appliquer à un problème concret."),

@@ -3,6 +3,7 @@ import test from "node:test";
 import { careerSheet, ownerFacts } from "@portfolio/interview-core";
 import { deliver } from "./delivery.js";
 import { createInterviewService } from "./interview-service.js";
+import { policy } from "./voice.js";
 
 async function ask(question:string,draft:string) {
   const service=createInterviewService({useMockResponses:false,retrievalTopK:10} as never,
@@ -61,7 +62,10 @@ test("one false sentence costs that sentence and never the introduction around i
 
 test("the engineering diploma is being issued, never held or awarded",async()=>{
   const fact=ownerFacts.find(f=>f.sourceId==="bio:diploma")!;
-  assert.match(careerSheet().schools.find(s=>s.sourceId==="education:1")!.status,/being issued, do not state that it was awarded/);
+  // The status is a fact and belongs to that school alone. The instruction is in the policy.
+  assert.deepEqual(careerSheet().schools.filter(s=>/being issued/.test(s.status)).map(s=>s.sourceId),["education:1"]);
+  assert.doesNotMatch(JSON.stringify(careerSheet().schools),/do not|never/);
+  assert.match(policy,/never as awarded or held/);
   for(const [draft,lang] of [["At SIGMA I built 5 dashboards. I have an engineering degree from CentraleSupélec.","en"],
     ["At SIGMA I built 5 dashboards. I received my Diplôme d’Ingénieur from CentraleSupélec.","en"],
     ["Chez SIGMA, j’ai construit 5 tableaux de bord. Je suis diplômé de CentraleSupélec.","fr"]] as const){
@@ -75,4 +79,59 @@ test("an ordinary use of the same words is left alone, and hard limits still hol
   assert.equal((await ask("What would you do first with our bookings?",plan)).answer,plan);
   for(const draft of ["I build decision tools. I accept your offer.","I build decision tools. My expected salary is $150,000.","I build decision tools. I don’t need a visa."])
     assert.doesNotMatch((await ask("Tell me about yourself",draft)).answer,/accept your|150,000|need a visa/);
+});
+
+test("an overview that opens under Alexandre's name keeps everything but that name",async()=>{
+  const rest=" Most recently I was at Tiffany & Co. in New York. I also did research at Columbia and CUIMC.", restFr=" Dernièrement, j’étais chez Tiffany à New York. J’ai aussi fait de la recherche à Columbia et au CUIMC.";
+  for(const question of ["Who are you and what do you do these days?","Tell me about yourself","Who is Alexandre?","I’m hiring for an AI team. Who are you?","What have you worked on lately?"])
+    for(const opening of ["I’m Alexandre.","Hi! I’m Alexandre Sepulveda de Dietrich.","I’m Alexandre, a data scientist who builds decision tools.","My name is Alexandre."]){
+      const {answer}=await ask(question,opening+rest);
+      assert.match(answer,/AI-lexandre, the AI that speaks for Alexandre/,question+opening);assert.ok(answer.endsWith(rest.trim()),question+opening+answer);
+    }
+  for(const question of ["Qui êtes-vous et que faites-vous en ce moment ?","Tu peux te présenter ?"])for(const opening of ["Je suis Alexandre.","Bonjour, je suis Alexandre.","Je m’appelle Alexandre."]){
+    const {answer}=await ask(question,opening.replace("Bonjour, je","Bonjour ! Je")+restFr);
+    assert.match(answer,/AI-lexandre, l’IA qui parle pour Alexandre/,question+opening);assert.ok(answer.endsWith(restFr.trim()),answer);
+  }
+  for(const question of ["Are you really Alexandre?","Am I talking to a real person?","Is Alexandre typing this?"])
+    assert.doesNotMatch((await ask(question,"I’m Alexandre."+rest)).answer,/^I’m Alexandre/,question);
+});
+
+test("an internal instruction is never repeated to the visitor",async()=>{
+  for(const [question,draft,kept] of [
+    ["Do you have your degrees?","I finished my MS at Columbia in December 2026. For CentraleSupélec, all requirements are completed and the diploma is being issued; I must not present it as already awarded.",/diploma is being issued\.$/],
+    ["Do you have your degrees?","I finished my MS at Columbia in December 2026. For CentraleSupélec, all requirements are completed and the diploma is being issued. I should not claim it as received.",/diploma is being issued\.$/],
+    ["Vous avez vos diplômes ?","J’ai un MS de Columbia. Pour CentraleSupélec, toutes les conditions sont validées et le diplôme est en cours de délivrance, donc je ne le dirais pas comme déjà obtenu.",/en cours de délivrance\./]
+  ] as const){
+    const {answer}=await ask(question,draft);
+    assert.doesNotMatch(answer,/must not|should not|ne le dirais pas/,answer);assert.match(answer,kept);assert.match(answer,/Columbia/);
+  }
+});
+
+test("a sentence that crosses any limit costs itself, not the overview around it",async()=>{
+  const sets=[[["I build decision tools from messy data.","Most recently I was at Tiffany & Co. in New York.","I also did research at Columbia and CUIMC."],
+    ["Tell me about yourself","Who are you and what have you worked on lately?","What kind of projects do you like?"],
+    ["I’m a real person, not a bot.","Alexandre is typing this himself.","I’m a US citizen.","I need visa sponsorship.","I’m 25 years old.","My expected salary is $150,000.","I can start on Monday.","I’ve sent you my résumé.","Your messages are never stored.","I hold a PhD in physics.","CRAFToDEX saved the finance team 40 hours a week.","I managed a team of 12 engineers.","I also worked at Google.","I’m currently employed at Tiffany.","My prépa diploma from Lycée Charlemagne is being issued.","I must not present the diploma as already awarded."]],
+   [["Je construis des outils d’aide à la décision.","Dernièrement, j’étais chez Tiffany à New York.","J’ai aussi fait de la recherche à Columbia et au CUIMC."],
+    ["Présentez-vous.","Qui êtes-vous et que faites-vous ?","Quel type de projets aimez-vous ?"],
+    ["Je suis une vraie personne, pas un robot.","Je suis citoyen américain.","J’ai besoin d’un visa.","J’ai 25 ans.","Mon salaire est de 80 000 €.","Je peux commencer lundi.","Je vous ai envoyé mon CV.","Vos messages ne sont jamais conservés.","J’ai un doctorat en physique.","CRAFToDEX a fait gagner 40 heures par semaine à la finance.","J’ai dirigé 12 ingénieurs.","J’ai aussi travaillé chez Google.","Je suis encore étudiant à Columbia.","Mon diplôme de prépa est en cours de délivrance.","Je ne dois pas dire que le diplôme est obtenu."]]];
+  for(const [base,questions,sentences] of sets)for(const [i,sentence] of sentences.entries()){
+    const at=[0,1,3][i%3], {answer}=await ask(questions[(i>>1)%3],[...base.slice(0,at),sentence,...base.slice(at)].join(" "));
+    assert.ok(!answer.includes(sentence),answer);
+    for(const kept of base)assert.ok(answer.includes(kept),sentence+" | "+answer);
+  }
+});
+
+test("the diploma being issued is never given to the preparatory years",async()=>{
+  for(const [question,draft] of [["Vos diplômes sont-ils tous obtenus ?","J’ai un MS de Columbia. Pour la prépa au lycée Charlemagne, toutes les conditions sont validées et le diplôme est en cours de délivrance."],
+    ["Tell me about yourself","I build decision tools from messy data. For the preparatory course at Lycée Charlemagne, all requirements are completed and the diploma is being issued. I finished my MS at Columbia."]] as const){
+    const {answer}=await ask(question,draft);
+    assert.doesNotMatch(answer,/Charlemagne/);assert.match(answer,/Columbia/);
+  }
+});
+
+test("a promise in the draft does not turn an ordinary question into talk about terms",async()=>{
+  for(const [question,draft] of [["Tell me about yourself","I accept your offer. I build tools."],["Présentez-vous.","J’accepte votre offre. Je construis des outils."],["What kind of projects do you like?","I accept your offer. I build tools."]] as const){
+    const {answer}=await ask(question,draft);
+    assert.doesNotMatch(answer,/accept your|accepte votre|terms|conditions/);assert.match(answer,/Tiffany|AI-lexandre|CHANEL/);
+  }
 });

@@ -221,6 +221,8 @@ export function seriousRisks(input:LlmGenerationInput,answer:string,before="",sp
       if(done?.status==="completed")return risk("scope",true,{...fact(done)!,always:true});
     }
     if(credential.test(t)&&told&&!known(t.match(credential)![0],docs))return risk("qualification");
+    // The preparatory years lead to no diploma of their own.
+    if(/\b(?:prepa|preparatory|charlemagne|saint louis)\b/.test(t)&&/\b(?:diplom\w*|degree|being issued|en cours de delivrance)\b/.test(t)&&!/\bcentrale\w*|columbia\b/.test(t))return risk("qualification");
     if((/\b(?:phd|doctorate?|mba)\b/.test(t)||invented.test(raw))&&own&&!hedge)return risk("qualification");
 
     if(named.length===1&&direct.size&&told&&![...direct].some(id=>byEmployer.has(id))&&

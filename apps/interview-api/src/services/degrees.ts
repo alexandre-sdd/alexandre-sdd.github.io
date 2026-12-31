@@ -28,6 +28,9 @@ const metFr=new RegExp("(?:validé|rempli|terminé|fini)(?: toutes?| tous)?(?: l
 const waiting=/(?:,? (?:and|but|with) |, )?(?:(?:the|my) )?(?:diploma|degree)(?: itself)?(?: is| was)?(?: still)? (?:being issued|pending|on its way|to be issued|not (?:yet )?(?:issued|awarded)(?: yet)?|hasn't been (?:issued|awarded)(?: yet)?|has not (?:yet )?been (?:issued|awarded)(?: yet)?)/gu;
 const waitingFr=/(?:,? (?:et|mais|avec) |, )?(?:(?:le|mon) )?(?:diplôme|titre)(?: lui-même)?(?: est| étant)?(?: encore)? (?:en cours de délivrance|en attente|en cours d'émission|à venir|pas encore (?:délivré|remis)|n'(?:est|a) pas encore (?:été )?(?:délivré|remis))/gu;
 
+// The preparatory years have no diploma to wait for.
+const prep=/prépa(?!r[ée]\b)|preparatory|Charlemagne|Saint-Louis/i;
+
 /** The same text with true statements about the degrees put in the plain form
  * that the checks know. Only the checks read it. It is never published. */
 export function plainDegrees(answer:string) {
@@ -37,7 +40,7 @@ export function plainDegrees(answer:string) {
     .replace(heldFr,(m,...a)=>{const at=a.at(-2);return published(a.at(-1).slice(at+m.length))?(m[0]==="J"?"J":"j")+"'ai fait mon MS":m;})
     .replace(alum,(m,...a)=>published(a.at(-1).slice(a.at(-2)+m.length))?(/^j/i.test(m)?"j'ai fait mon MS à ":"I finished my MS at "):m)
     .replace(met[0],"studied engineering").replace(met[1],"studied engineering").replace(met[2],"studied engineering")
-    .replace(metFr,"suivi des études d'ingénieur").replace(waiting,"").replace(waitingFr,"")
+    .replace(metFr,"suivi des études d'ingénieur").replace(/[^.;!?]+/g,x=>prep.test(x)?x:x.replace(waiting,"").replace(waitingFr,""))
     .replace(program,"engineering");
   return plain===s?answer:plain;
 }

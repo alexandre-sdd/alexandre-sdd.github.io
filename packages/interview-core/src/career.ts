@@ -59,7 +59,7 @@ export function careerSheet(c=career(), given=new Set<string>()) {
     mostRecentWork:recentWork(c).map(p=>({sourceId:p.sourceId,employer:p.employer,role:p.role,dates:p.from+" to "+p.to})),
     jobsInDateOrder:c.positions.map((p,i)=>({order:i+1,sourceId:p.sourceId,employer:p.employer,role:p.role,dates:p.from+" to "+p.to,place:p.city})),
     schools:c.schools.map(s=>({sourceId:s.sourceId,school:s.school,degree:s.degree,dates:s.dates,
-      status:s.completed?"completed":"all requirements completed, diploma being issued, do not state that it was awarded, received or is held"})),
+      status:s.completed?"completed":/^Dipl/.test(s.degree)?"all requirements completed, diploma being issued":"dates only"})),
     projects:c.flagship.map(f=>({sourceId:f.sourceId,stage:f.status,text:once(f.sourceId,f.en)})),
     thisChat:{sourceId:"project:ai-lexandre:summary",builtBy:c.name,text:"Alexandre built AI-lexandre, the chat the visitor is using, both the web page and the API."},
     wants:{sourceId:"bio:career",text:once("bio:career",fact("bio:career")?.en)},
