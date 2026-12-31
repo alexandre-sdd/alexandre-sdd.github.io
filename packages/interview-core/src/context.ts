@@ -53,12 +53,14 @@ export function openRequest(question: string): "fit" | "profile" | "project" | u
   const speaker = /\b(you|your|yours|yourself|alexandre|alex|tu|te|t|toi|ton|ta|tes|vous|votre|vos)\b/;
   if (!speaker.test(q)) return;
   if (/\b(good|great|strong|right|better|best) (fit|match|candidate|hire)\b|\b(role fit|fit for|hire you|consider you|pick you|choose you|(?:should|would) (?:we|i|anyone) (?:talk to|speak (?:to|with)|meet|interview|call|contact) you|vous recruter|te recruter|vous embaucher|t embaucher|(bon|bonne) candidate?|corresponds? (a|au) (ce |notre )?poste)\b/.test(q) ||
-      /\b(what (would|do|could|can) you bring|(que|qu est ce que) (vous|tu) (nous )?(apport\w+|apporterai\w*)|qu (apporteriez|apporterais) (vous|tu)|pourquoi (vous|toi))\b/.test(q)) return "fit";
+      /\b(what (would|do|could|can) you bring|(que|qu est ce que) (vous|tu) (nous )?(apport\w+|apporterai\w*)|qu (apporteriez|apporterais) (vous|tu)|pourquoi (vous|toi|seriez vous|serais tu)|(vous|tu) (seriez|serais) (un |une )?(bon|bonne))\b/.test(q)) return "fit";
   if (/\b(describe yourself|introduce yourself|tell (me|us) (more )?about (yourself|you|alexandre)|what do you do|what does alexandre do|parle(z)? (moi|nous) de (toi|vous)|presente(z)? (toi|vous)|que fais tu|que faites vous)$/.test(q) ||
       /\b((professional|work|career|technical) (background|experience|history)|(your|alexandre) (background|resume|cv|experience|work)|(ton|votre) (parcours|experience|cv)|parcours (professionnel|d alexandre))$/.test(q) &&
       !/\b(with|in|avec|dans) \w+$/.test(q)) return "profile";
   // The same requests in the words visitors actually used.
   if (/\bwould you (fit|be (a )?(good|great|right|strong)\b)|\b(feriez|ferais) (vous|tu) l affaire\b/.test(q)) return "fit";
+  if (/\b(introduce|describe|present) yourself\b|\b(te|vous) presenter\b|\bpresente[rz]? (toi|vous)\b|\b(short|quick|brief) version of (your|alexandre) (career|path|story)\b|\b(quel est|quel) (ton|votre) profil$/.test(q) ||
+      /\b(summari[sz]e|sum up|resume[rz]?) (?:\w+ ){0,3}(path|journey|profile|profil)\b/.test(q)) return "profile";
   if (/\b(summari[sz]e|sum up|walk (me|us) through|overview of|resume[rz]?|presente[rz]?) (?:\w+ ){0,3}(background|experience|career|parcours|experience)\b/.test(q) ||
       /\bwhat did you study\b.*\bwork|\bwhere have you worked\b|\bou (avez vous|as tu) travaille\b/.test(q) ||
       /\bwhat (do|does) (you|alexandre) (actually|really) do\b|\b(your|ton|votre) (job|work|metier|travail)\b.*\b(one|une) (sentence|line|phrase)\b|\bwhat s your (job|work)\b/.test(q)) return "profile";

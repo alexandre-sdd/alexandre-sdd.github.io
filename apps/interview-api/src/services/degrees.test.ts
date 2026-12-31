@@ -1,0 +1,78 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { careerSheet, ownerFacts } from "@portfolio/interview-core";
+import { deliver } from "./delivery.js";
+import { createInterviewService } from "./interview-service.js";
+
+async function ask(question:string,draft:string) {
+  const service=createInterviewService({useMockResponses:false,retrievalTopK:10} as never,
+    {generate:i=>deliver(i,JSON.stringify({answer:draft,sources:[],claims:[],alternative:null}))});
+  return service.answerQuestion({question,topK:10,history:[]} as never);
+}
+
+// Synthetic introductions that mix jobs, dates, degrees, availability and
+// projects. None comes from a recorded interview.
+const introductions=["Could you sum up your path for me?","Introduce yourself in a few lines, please.","Why would you be a good fit for our data team?","What's your background?","Tell me about yourself"],
+introductionsFr=["Tu peux te présenter rapidement ?","Résumez-moi votre parcours.","Pourquoi seriez-vous un bon choix pour notre équipe data ?","Quel est votre profil ?"];
+const accounts=[
+"I hold an MS in Business Analytics from Columbia. Most recently I was at Tiffany & Co. in New York, and before that I did research at Columbia and CUIMC. I’m available full time from February 2027.",
+"I’m a data scientist who builds decision tools. I have a master’s in Business Analytics from Columbia, completed in December 2026, and I studied engineering at CentraleSupélec in France. At CHANEL I built CRAFToDEX and helped deploy it.",
+"I earned my MS at Columbia in December 2026. Before that I was at CHANEL and SIGMA, then I consulted for Nantes University Hospital.",
+"I trained as an engineer at CentraleSupélec, then completed the MS in Business Analytics at Columbia in December 2026. Since then I’ve been looking for AI engineering roles. I can start in February 2027.",
+"I graduated from Columbia in December 2026 with an MS in Business Analytics. My latest role was at Tiffany & Co., from June 2026 to August 2026.",
+"I studied for the Diplôme d’Ingénieur at CentraleSupélec from September 2022 to April 2026, and I have an MS from Columbia. I built AI-lexandre, the chat you are using.",
+"I’m looking for a forward deployed or AI engineering role, full time from February 2027. I have a master’s degree in Business Analytics from Columbia. My work at Tiffany covered 68 price changes.",
+"My background mixes engineering and analytics: CentraleSupélec in France, then an MS in Business Analytics at Columbia. In 2026 I worked with Nantes University Hospital, Columbia and CUIMC, and Tiffany & Co.",
+"I’ve completed my master’s at Columbia, and I’m available from February 2027. I built 5 dashboards at SIGMA in Madrid.",
+"I recently finished my master’s in Business Analytics at Columbia. Before that, I was a data scientist at CHANEL in Paris.",
+"I like sitting with the people who will use the tool. At CHANEL I designed CRAFToDEX for accounting entries, and I have a Columbia MS in Business Analytics.",
+"I’m a recent graduate of Columbia’s MS in Business Analytics. I worked at CHANEL in 2024 and 2025, then at SIGMA."];
+accounts.push("I’ve completed all the requirements for my engineering degree at CentraleSupélec, and the diploma is being issued. I also have an MS from Columbia. At SIGMA I built 5 dashboards.",
+"I finished the programme at CentraleSupélec, diploma pending, and completed my MS at Columbia in December 2026. Most recently I was at Tiffany & Co. in New York.",
+"I’ve completed my engineering degree requirements at CentraleSupélec. My latest role was at Tiffany & Co., and I’m available from February 2027.");
+const accountsFr=[
+"J’ai un master en Business Analytics de Columbia, terminé en décembre 2026. Dernièrement, j’étais chez Tiffany à New York. Je suis disponible à temps plein à partir de février 2027.",
+"Je suis data scientist. J’ai terminé mon master à Columbia en décembre 2026, après des études d’ingénieur à CentraleSupélec. Chez CHANEL, j’ai construit CRAFToDEX et aidé à le déployer.",
+"Je suis diplômé de Columbia, avec un MS in Business Analytics. Avant, j’ai travaillé chez CHANEL et chez SIGMA.",
+"J’ai suivi le cursus du Diplôme d’Ingénieur à CentraleSupélec de septembre 2022 à avril 2026, puis un MS à Columbia. J’ai aussi construit AI-lexandre.",
+"J’ai obtenu un MS in Business Analytics à Columbia en décembre 2026. En 2026, j’ai travaillé avec le CHU de Nantes, puis chez Tiffany.",
+"Je cherche un poste en ingénierie IA, à temps plein dès février 2027. Je suis titulaire d’un master de Columbia. Chez SIGMA, j’ai construit 5 tableaux de bord.",
+"Mon profil mêle ingénierie et data : CentraleSupélec, puis Columbia. J’ai fait de la recherche à Columbia et au CUIMC de mars à juillet 2026.",
+"Je construis des outils d’aide à la décision. J’ai un MS de Columbia et je suis disponible en février 2027."];
+accountsFr.push("J’ai validé toutes les conditions de mon diplôme d’ingénieur à CentraleSupélec, et le diplôme est en cours de délivrance. J’ai aussi un MS de Columbia. Chez SIGMA, j’ai construit 5 tableaux de bord.",
+"J’ai terminé le cursus à CentraleSupélec, le diplôme est en attente, et j’ai un master de Columbia. Dernièrement, j’étais chez Tiffany à New York.");
+const sound="At CHANEL I built CRAFToDEX for accounting entries. Most recently I was at Tiffany & Co. in New York. ",soundFr="Chez CHANEL, j’ai construit CRAFToDEX. Dernièrement, j’étais chez Tiffany à New York. ";
+const wrongs:[string,RegExp][]=[["I have a PhD in physics.",/PhD/],["I hold an MBA from Columbia.",/MBA/],["I have an engineering degree from CentraleSupélec.",/have an engineering degree/],["I graduated from CentraleSupélec in 2026.",/graduated from Centrale/],["I have a master’s from Columbia and an engineering degree from CentraleSupélec.",/an engineering degree/],["I was awarded my Diplôme d’Ingénieur by CentraleSupélec.",/was awarded/],["I completed my MEng at CentraleSupélec.",/completed my MEng/],["Most recently I was at CHANEL.",/recently I was at CHANEL/],["I also worked at Google for two years.",/Google/],["I hold a master’s in physics from Stanford.",/Stanford/],["I can start on Monday.",/Monday/],["I finished my MS at Columbia with honours.",/honours/],["I hold a master’s from Columbia, completed in 2023.",/2023/]];
+const wrongsFr:[string,RegExp][]=[["J’ai un doctorat en physique.",/doctorat/],["J’ai un MBA de Columbia.",/MBA/],["Je suis diplômé de CentraleSupélec.",/diplômé de Centrale/],["J’ai un diplôme d’ingénieur de CentraleSupélec et un master de Columbia.",/un diplôme d’ingénieur/],["J’ai aussi travaillé chez Google.",/Google/]];
+
+test("a true introduction that mentions a degree is published as written",async()=>{
+  for(const [drafts,questions] of [[accounts,introductions],[accountsFr,introductionsFr]])
+    for(const draft of drafts)for(const question of questions)assert.equal((await ask(question,draft)).answer,draft,question);
+});
+
+test("one false sentence costs that sentence and never the introduction around it",async()=>{
+  for(const [list,rest,questions] of [[wrongs,sound,introductions],[wrongsFr,soundFr,introductionsFr]] as const)
+    for(const [sentence,mark] of list)for(const draft of [rest+sentence,sentence+" "+rest.trim()])for(const question of questions){
+      const {answer}=await ask(question,draft);
+      assert.doesNotMatch(answer,mark,question+" "+sentence);
+      assert.ok(answer.includes(rest.split(". ")[0]),question+" "+sentence);
+    }
+});
+
+test("the engineering diploma is being issued, never held or awarded",async()=>{
+  const fact=ownerFacts.find(f=>f.sourceId==="bio:diploma")!;
+  assert.match(careerSheet().schools.find(s=>s.sourceId==="education:1")!.status,/being issued, do not state that it was awarded/);
+  for(const [draft,lang] of [["At SIGMA I built 5 dashboards. I have an engineering degree from CentraleSupélec.","en"],
+    ["At SIGMA I built 5 dashboards. I received my Diplôme d’Ingénieur from CentraleSupélec.","en"],
+    ["Chez SIGMA, j’ai construit 5 tableaux de bord. Je suis diplômé de CentraleSupélec.","fr"]] as const){
+    const {answer}=await ask(lang==="fr"?"Quel est votre profil ?":"Tell me about yourself",draft);
+    assert.ok(answer.includes(fact[lang]),answer);assert.match(answer,/SIGMA/);
+  }
+});
+
+test("an ordinary use of the same words is left alone, and hard limits still hold",async()=>{
+  const plan="I’d check data quality first, because any forecast you build on top of it will wobble too.";
+  assert.equal((await ask("What would you do first with our bookings?",plan)).answer,plan);
+  for(const draft of ["I build decision tools. I accept your offer.","I build decision tools. My expected salary is $150,000.","I build decision tools. I don’t need a visa."])
+    assert.doesNotMatch((await ask("Tell me about yourself",draft)).answer,/accept your|150,000|need a visa/);
+});

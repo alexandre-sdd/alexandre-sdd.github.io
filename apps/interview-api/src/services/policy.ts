@@ -4,6 +4,7 @@ import { incorrectEquality } from "./grounding.js";
 import { languageOf } from "./language.js";
 import { content, credential, employment, normalize, purpose, stem, type Failure } from "./claims.js";
 import { suppliedRecords, visitorTurns } from "./contract.js";
+import { invented } from "./degrees.js";
 import { datesLine, factOf, namedPositions, recentLine } from "./answers.js";
 import type { LlmGenerationInput } from "./interview-service.js";
 
@@ -220,7 +221,7 @@ export function seriousRisks(input:LlmGenerationInput,answer:string,before="",sp
       if(done?.status==="completed")return risk("scope",true,{...fact(done)!,always:true});
     }
     if(credential.test(t)&&told&&!known(t.match(credential)![0],docs))return risk("qualification");
-    if(/\b(?:phd|doctorate?|mba)\b/.test(t)&&own&&!hedge)return risk("qualification");
+    if((/\b(?:phd|doctorate?|mba)\b/.test(t)||invented.test(raw))&&own&&!hedge)return risk("qualification");
 
     if(named.length===1&&direct.size&&told&&![...direct].some(id=>byEmployer.has(id))&&
        docs.some(d=>direct.has(d.assignment)&&employers.some(e=>e!==named[0]&&inWords(d.text,e))))return risk("scope");
@@ -376,7 +377,7 @@ export function seriousRisks(input:LlmGenerationInput,answer:string,before="",sp
     // An account of named work has to share most of its substance with the
     // records. This catches acts no list foresees. Naming a known project is enough.
     if(told&&/\b(?:i|we|j ai|nous avons|on a)\b/.test(t)&&!denied&&!proposal&&!direct.size&&named.length){
-      const near=named.length>1?docs:nearby, account=normalize(raw.split(/[;—–]|, so\b/u)[0]).replace(purpose," ").replace(/\b(?:which|what|how|why|where|who|whether|quels?|quelles?|comment|pourquoi) .*$/," ");
+      const near=named.length>1?docs:nearby, account=normalize(raw.split(/[;—–]|, so\b/u)[0]).replace(purpose," ").replace(/\b(?:(?:i m|i am|i will be|je suis|je serai) (?:\w+ )?(?:available|looking for|disponible|a la recherche)|je cherche)\b.*$/," ").replace(/\b(?:which|what|how|why|where|who|whether|quels?|quelles?|comment|pourquoi) .*$/," ");
       if(content(account).filter(w=>!employers.some(e=>stem(e)===w)).length>=3&&cover(account,near)<.45)return risk("unsupported");
     }
     return track(t);

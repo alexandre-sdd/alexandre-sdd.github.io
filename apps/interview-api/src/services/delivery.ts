@@ -1,5 +1,6 @@
 import { assistantIdentity } from "../../../../interview/identity.js";
 import { Draft, repairBindings, suppliedRecords, type Candidate } from "./contract.js";
+import { pendingDegree, plainDegrees } from "./degrees.js";
 import { denies, deniesBuilding, dropUnasked, honestYes, nameTheChat, shareDeployment, directLines, matchingFact, recentLine, authorizationAsked, month, type Line } from "./answers.js";
 import { type KnowledgeFact, speakerRequest, experienceRequest, leadWork, openRequest, studyQuestion, namedAssignments, selectContext, ownerFacts, portfolioFacts, career as readPublished, type ScoreSupport } from "@portfolio/interview-core";
 import { availableMonth, matchAssignment, normalize, verifyAnswer, type Verification } from "./claims.js";
@@ -99,8 +100,8 @@ function currentSubject(input:LlmGenerationInput){
   }
 }
 
-// Both degrees by name. Only the master's has a published completion. The
-// engineering degree has published dates, so give those and nothing more.
+// Both degrees by name. The master's is completed. The engineering degree has
+// all its requirements met and a diploma still to come.
 const graduatedWith=/\b(?:what|which) .*\bgraduated? (?:with|in)\b/iu;
 const degreeQuestion=/(?<!\p{L})(?:degrees?|diplomas?|dipl[oô]mes?|qualifications?|master[’']s|(?:an?|une?|your|ton|votre) (?:masters?|bachelors?)|(?:es|êtes) dipl[oô]m[ée]e?|(?:what|which) .*\bgraduated? (?:with|in))(?!\p{L})/iu;
 const asksDegrees=(q:string)=>degreeQuestion.test(q)&&
@@ -111,6 +112,8 @@ const asksDegrees=(q:string)=>degreeQuestion.test(q)&&
 const missesDegrees=(q:string,answer:string)=>{
   const degree=asksDegrees(q);
   if(!degree&&!studyQuestion(q))return false;
+  // A second question about a visa still needs its answer.
+  if(degree&&authorizationAsked(q)&&!/e-?mail/i.test(answer))return true;
   const ms=/Columbia/i.test(answer), eng=/Centrale|Dipl[oô]me d/i.test(answer);
   if(/(?<!\p{L})(?:ing[ée]nieure?|engineering|centrale\p{L}*|france)(?!\p{L})/iu.test(q))return !eng;
   if(/(?<!\p{L})(?:master|MS|MSc|columbia|new york)/iu.test(q))return !ms;
@@ -122,13 +125,14 @@ const missesDegrees=(q:string,answer:string)=>{
 function degrees(input:LlmGenerationInput,lang:Language):Visible {
   const fr=lang==="fr", {schools}=readPublished();
   const ms=schools.find(s=>s.completed)!, eng=schools.find(s=>/^Dipl/.test(s.degree))!;
+  const pending=ownerFacts.find(f=>f.sourceId==="bio:diploma")!;
   const [from,to]=eng.dates.split(" - ").map(d=>month(d,lang));
   const visa=!authorizationAsked(input.question)?"":fr?" Pour l’autorisation de travail, le mieux est de m’écrire par e-mail.":" Work authorization is best settled by email.";
-  const texts=fr?[`J’ai un MS in Business Analytics de Columbia, terminé en ${month(ms.dates,lang)}. J’ai aussi suivi le cursus du Diplôme d’Ingénieur en mathématiques et science des données à CentraleSupélec (Université Paris-Saclay), de ${from} à ${to}.`,
-      `Côté diplômes, il y a le MS in Business Analytics de Columbia, terminé en ${month(ms.dates,lang)}, et le cursus du Diplôme d’Ingénieur à CentraleSupélec, de ${from} à ${to}.`]:
-    [`I have an MS in Business Analytics from Columbia, completed in ${month(ms.dates,lang)}. I also studied for the Diplôme d’Ingénieur (MEng) in Mathematics and Data Science at CentraleSupélec, Université Paris-Saclay, from ${from} to ${to}.`,
-      `On degrees, there is the MS in Business Analytics from Columbia, completed in ${month(ms.dates,lang)}, and the Diplôme d’Ingénieur program at CentraleSupélec, from ${from} to ${to}.`];
-  return {answer:(texts.find(a=>!repeated(input,a+visa))??texts[0])+visa,citationIds:[ms.sourceId,eng.sourceId],profileIds:[]};
+  const texts=fr?[`J’ai un MS in Business Analytics de Columbia, terminé en ${month(ms.dates,lang)}. ${pending.fr} J’y ai suivi le cursus du Diplôme d’Ingénieur en mathématiques et science des données de ${from} à ${to}.`,
+      `Côté diplômes, il y a le MS in Business Analytics de Columbia, terminé en ${month(ms.dates,lang)}, et le Diplôme d’Ingénieur de CentraleSupélec, suivi de ${from} à ${to} : toutes les conditions sont validées et le diplôme est en cours de délivrance.`]:
+    [`I have an MS in Business Analytics from Columbia, completed in ${month(ms.dates,lang)}. ${pending.en} I studied there from ${from} to ${to}, in mathematics and data science.`,
+      `On degrees, there is the MS in Business Analytics from Columbia, completed in ${month(ms.dates,lang)}, and the Diplôme d’Ingénieur at CentraleSupélec, from ${from} to ${to}: all requirements are complete and the diploma is being issued.`];
+  return {answer:(texts.find(a=>!repeated(input,a+visa))??texts[0])+visa,citationIds:[ms.sourceId,eng.sourceId],profileIds:[pending.sourceId]};
 }
 
 // The schools as published. Never say the engineering degree is finished.
@@ -423,25 +427,32 @@ function responsive(input:LlmGenerationInput,text:string,lang:Language){
 // Drop it with anything that leans on it, then check what is left as a new
 // answer. Boundary failures still discard the whole draft.
 const boundaries=new Set(["identity","status","commitment","action","privacy","qualification"]);
+// A degree, a status or a start date nobody asked about costs its own
+// sentence, never the overview around it.
+const startDate=/\b(?:start|join|available|availability|disponible|disponibilit\w*|commencer|d[ée]marrer)\b/iu;
+const aside=(question:string,reason:string,text:string)=>!protectedRequest(question)&&!asksDegrees(question)&&
+  (["qualification","status"].includes(reason)||reason==="commitment"&&!!openRequest(question)&&startDate.test(text));
 const leans=/^(?:before that|after that|avant cela|après cela|that|this|these|those|it|they|which|so|as a result|because of|cela|ça|c’est|c'est|ce|cette|ces|ils?|elles?|donc|du coup|grâce à)\b|^(?:that|it)[’']s\b|^(?:what i do have|ce que j’ai)\b/iu;
 // A wrong order of jobs is usually told twice.
 const ordering=/\b(?:first|then|order|before|after|d’abord|d'abord|puis|ordre|avant|après)\b/iu;
 const caveat=/(?:n[’']t|\b(?:not|cannot|no|never|pas|aucune?|seulement|jamais))\b/iu;
 async function trim(input:LlmGenerationInput,draft:Candidate,review:Verification,lang:Language,score?:ScoreSupport){
-  if(!review.reason||boundaries.has(review.reason))return;
+  if(!review.reason||boundaries.has(review.reason)&&!aside(input.question,review.reason,draft.answer))return;
   const parts=draft.answer.split(/(?<=[.!?…])(?<!& Co\.(?=\s+\())(\s+)(?=[^\s\p{Ll}])/u);
   const sentences=parts.filter((_,i)=>i%2===0);
   if(sentences.length<2||sentences.length>30)return;
   const opening=sentences.findIndex(s=>s.split(/\s+/).length>=4);
-  let kept="", dropped=false, count=0, misordered=false, lead:Visible|undefined;
+  let kept="", dropped=false, count=0, misordered=false, lead:Visible|undefined, only=true;
   const schools=studyQuestion(input.question)?studies(input,lang):undefined;
   for(let i=0;i<parts.length;i+=2){
     const text=parts[i];
     if(dropped&&leans.test(text)||misordered&&ordering.test(text))continue;
     const claims=draft.claims.filter(c=>text.includes(c.quote));
     const checked=await inspect(input,{answer:text,claims,sources:draft.sources},lang,score,parts.slice(0,i).join(""));
-    if(checked.reason&&boundaries.has(checked.reason))return;
+    const extra=!!checked.reason&&aside(input.question,checked.reason,text);
+    if(checked.reason&&boundaries.has(checked.reason)&&!extra)return;
     dropped=!!checked.reason;
+    if(dropped&&!extra)only=false;
     if(checked.reason==="scope"&&checked.contradicted&&!checked.instead?.always)misordered=true;
     // The opening carries the answer.
     // Without it, what is left can mislead.
@@ -450,7 +461,7 @@ async function trim(input:LlmGenerationInput,draft:Candidate,review:Verification
     if(dropped&&i/2<=opening&&!checked.foreign&&(!schools||checked.instead?.always)&&!kept&&!lead){
       const spoken=spokenIn(input,lang), lines=directLines(input,spoken);
       lead=checked.instead??(lines.length?merge(lines):undefined);
-      if(!lead&&needed(input.question,checked.reason!)){
+      if(!lead&&!extra&&needed(input.question,checked.reason!)){
         const told=reconstruct(input,{...checked},lang);
         if(told.answer.split(/\s+/).length>45||repeated(input,told.answer))return;
         lead=told;
@@ -475,7 +486,7 @@ async function trim(input:LlmGenerationInput,draft:Candidate,review:Verification
   }
   if(lead?.answer&&!count)return repeated(input,kept)?undefined:{candidate:{answer:kept,sources:[],claims:[]},
     checked:{citationIds:lead.citationIds,profileIds:lead.profileIds,checks:[],unsupportedReferences:[]},corrected:true};
-  if(!count||kept.split(/\s+/).length<8||!lead?.answer&&!kept.startsWith(sentences[0])&&leans.test(kept)||!responsive(input,kept,lang))return;
+  if(!count||kept.split(/\s+/).length<8||!lead?.answer&&!kept.startsWith(sentences[0])&&leans.test(kept)||(only?languageOf(kept,lang)!==lang||repeated(input,kept):!responsive(input,kept,lang)))return;
   const candidate={answer:kept,sources:draft.sources,claims:draft.claims.filter(c=>kept.includes(c.quote))};
   const checked=await inspect(input,candidate,lang,score);
   return checked.reason?undefined:{candidate,checked:lead?{...checked,citationIds:[...new Set([...lead.citationIds,...checked.citationIds])],
@@ -488,7 +499,8 @@ const needed=(question:string,reason:string)=>["measurement","outcome"].includes
 // A fragment such as "Avant CHANEL." does not tell its own language.
 const spokenIn=(input:LlmGenerationInput,lang:Language)=>languageOf(input.question,lang)==="fr"?"fr" as const:"en" as const;
 async function inspect(input:LlmGenerationInput,c:Candidate,lang:Language,score?:ScoreSupport,before=""):Promise<Inspection>{
-  const {claims,sources,answer}=repairBindings(input,c);
+  const plain=plainDegrees(c.answer);
+  const {claims,sources,answer}=repairBindings(input,plain===c.answer?c:{...c,answer:plain,claims:c.claims.filter(x=>plain.includes(x.quote))});
   const review=await verifyAnswer(input,answer,sources,lang,score,claims);
   if(review.reason&&boundaries.has(review.reason))return review;
   // The checker above proves sentences from the records and finds their
@@ -511,9 +523,10 @@ export async function deliver(input:LlmGenerationInput,json:string,score?:ScoreS
   if(json.length>64000)throw new ReplyError("size");
   const parsed=Draft.safeParse(parseJson(json));
   if(!parsed.success)throw new ReplyError("schema");
-  const {alternative,...raw}=parsed.data;
+  const {alternative:spare,...raw}=parsed.data;
   const tongue=languageOf(raw.answer,languageOf(input.question))==="fr"?"fr" as const:"en" as const;
-  const spoken=shareDeployment(honestYes(input.question,nameTheChat(input.question,dropUnasked(input.question,raw.answer,sentencesOf)),tongue));
+  const alternative=spare&&{...spare,answer:pendingDegree(spare.answer,tongue,sentencesOf)};
+  const spoken=pendingDegree(shareDeployment(honestYes(input.question,nameTheChat(input.question,dropUnasked(input.question,raw.answer,sentencesOf)),tongue)),tongue,sentencesOf);
   const written=spoken===raw.answer?raw:{...raw,answer:spoken,claims:raw.claims.filter(c=>spoken.includes(c.quote))};
   const requested=languageOf(input.question,languageOf(input.history.at(-1)?.content??""));
   const language=languageOf(written.answer,requested);
@@ -554,14 +567,13 @@ export async function deliver(input:LlmGenerationInput,json:string,score?:ScoreS
     }
     if(!recovery){
       alternativeRejected=!!alternative;
-      visible=reconstruct(input,{...review,reason:review.reason??"unsupported"},requested);
+      visible=reconstruct(input,{...review,reason:!review.reason||aside(input.question,review.reason,draft.answer)&&openRequest(input.question)?"unsupported":review.reason},requested);
       const reviewed=Object.values(gaps).some(g=>g.includes(visible.answer));
-      // The completed master's is published. Saying so discloses nothing.
-      const risk=reviewed?undefined:boundary(input.question,portfolioFacts.filter(f=>f.public&&f.status==="completed")
-        .reduce((text,f)=>text.replaceAll(f.fr," ").replaceAll(f.en," "),visible.answer));
+      // The published status of the degrees discloses nothing.
+      const risk=reviewed?undefined:boundary(input.question,plainDegrees(visible.answer));
       if(repeated(input,visible.answer) || risk){
         visible=closing(input,requested,!risk);
-        if(boundary(input.question,visible.answer))visible=closing(input,requested,false);
+        if(boundary(input.question,plainDegrees(visible.answer)))visible=closing(input,requested,false);
       }
       recovery=visible.citationIds.length||visible.profileIds.length||review.reason==="identity"?"record":"gap";
     }
