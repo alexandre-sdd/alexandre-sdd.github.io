@@ -2,17 +2,28 @@
 // PLAYWRIGHT_CHANNEL=chromium uses a Playwright-installed browser instead of Chrome.
 import {chromium} from 'playwright';
 import fs from 'node:fs/promises';
+import {pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import {setTimeout as delay} from 'node:timers/promises';
 
 const site=process.env.PORTFOLIO_URL || 'http://127.0.0.1:8000';
 const api=process.env.PORTFOLIO_API || 'http://127.0.0.1:8787';
-const output=new URL('../docs/redesign/screenshots/',import.meta.url);
+for(const url of [site,api])assert.ok(['127.0.0.1','localhost'].includes(new URL(url).hostname),'QA needs loopback servers');
+const health=await fetch(api+'/v1/health',{redirect:'error'}).then(response=>response.json());
+assert.equal(health.mode,'mock','Browser checks require the local mock API');
+const report=process.env.QA_OUTPUT ? pathToFileURL(process.env.QA_OUTPUT+'/') : new URL('../docs/redesign/',import.meta.url);
+const output=new URL('screenshots/',report);
 await fs.mkdir(output,{recursive:true});
 const axe=await fs.readFile(new URL('../node_modules/axe-core/axe.min.js',import.meta.url),'utf8');
 const {links}=JSON.parse(await fs.readFile(new URL('../content.json',import.meta.url),'utf8'));
 const browser=await chromium.launch({channel:process.env.PLAYWRIGHT_CHANNEL || 'chrome',headless:true});
+const newContext=browser.newContext.bind(browser);
+browser.newContext=async options=>{
+  const context=await newContext({...options,serviceWorkers:'block'});
+  await context.route(/^https?:\/\/(?!127\.0\.0\.1:|localhost:)/,route=>route.abort('blockedbyclient'));
+  return context;
+};
 const newPage=browser.newPage.bind(browser);
 browser.newPage=async(...args)=>{const page=await newPage(...args);page.setDefaultTimeout(12000);page.setDefaultNavigationTimeout(12000);return page;};
 const results=[];
@@ -105,7 +116,7 @@ try {
   const originalTurn=await page.locator('.exchange').first().elementHandle();
   await page.locator('#question-input').fill('Why?');await page.locator('#question-input').press('Enter');
   await page.waitForFunction(()=>document.getElementById('submit-status').textContent.startsWith('Answer ready'));
-  const followUp=requests.at(-1);assert.equal(followUp.history.length,2);assert.ok(followUp.memoryState);assert.ok(!followUp.journal);
+  const followUp=requests.at(-1);assert.equal(followUp.history.length,2);assert.ok(followUp.journal.references.length);
   assert.deepEqual(endpoints,['/v1/interview/stream','/v1/interview/stream'],'genuine SSE should not silently use fallback');
   assert.equal(await page.locator('.exchange').count(),2);
   assert.ok(await originalTurn.evaluate(el=>el.isConnected),'sending a reply replaced the earlier turn');
@@ -276,27 +287,71 @@ try {
  // Long-answer fixture uses published CHANEL facts. It exercises pacing and
  // scrolling; it does not stand in for model-answer quality or live API QA.
  const payload=JSON.parse(await fs.readFile(new URL('../docs/redesign/long-answer-fixture.json',import.meta.url),'utf8'));
- const identity={mode:'mock',role:{id:'ai-engineer'}};
+ const identity={mode:'mock',protocol:'semantic-v2',role:{id:'auto'}};
+ const requests=[];
+ const frame=event=>'data: '+JSON.stringify(event)+'\n\n';
+ let scenario='long';
  const fixtureServer=http.createServer(async(req,res)=>{
    res.setHeader('Access-Control-Allow-Origin',new URL(site).origin);res.setHeader('Access-Control-Allow-Headers','content-type');
    if(req.method==='OPTIONS'){res.end();return;}
    if(req.url==='/v1/health' || req.url==='/v1/config'){const response=await fetch(api+req.url);res.setHeader('Content-Type','application/json');res.end(await response.text());return;}
    res.setHeader('Content-Type','text/event-stream');res.setHeader('Cache-Control','no-cache');res.flushHeaders();
-   res.write(`data: ${JSON.stringify({type:'meta',...identity,projectsUsed:payload.projectsUsed,citations:payload.citations})}\n\n`);
-   for(const text of payload.answer.match(/.{1,100}/gs)) {res.write(`data: ${JSON.stringify({type:'token',text})}\n\n`);await delay(80);}
-   res.end(`data: ${JSON.stringify({type:'done',payload:{...payload,...identity}})}\n\n`);
+   let body='';
+   for await(const chunk of req)body+=chunk;
+   requests.push(JSON.parse(body));
+   res.write(frame({type:'meta',...identity,projectsUsed:[],citations:[]}));
+   const current=scenario;
+   const reply=current==='long'?payload:
+     current==='gap'?{answer:'Je ne peux pas confirmer ce résultat.',grounding:'withheld',unanswered:true,language:'fr'}:
+     current==='recovery'?{
+       answer:'I tested the load. I have no measured baseline.',grounding:'reconstructed',language:'en',
+       citations:[{id:'p:batch',title:'Batch study',sourceType:'project',publicUrl:'/work/#projects'}],
+       profileSources:[{id:'bio:setup',text:'I set up the test.'}]
+     }:{answer:'UNFINISHED_CANARY'};
+   if(current==='long')await delay(400);
+   res.write(frame({type:'token',text:reply.answer}));
+   if(current==='long'||current==='interrupt')await delay(400);
+   if(current==='interrupt'){res.end();return;}
+   res.write(frame({type:'done',payload:{...reply,...identity}}));
+   res.end(current==='tail'?'data: {\n\n':'');
  });
- await new Promise(resolve=>fixtureServer.listen(8949,'127.0.0.1',resolve));
+ await new Promise(resolve=>fixtureServer.listen(0,'127.0.0.1',resolve));
+ const fixtureUrl=site+'/?api=http://127.0.0.1:'+fixtureServer.address().port;
  try {
-  for(const width of [1280,390,320]) await check(`long streamed answer, sources, scroll and reduced motion at ${width}px`,async()=>{
+  for(const width of [1280,390,320]) await check(`atomic answer timing, sources, scroll and reduced motion at ${width}px`,async()=>{
     const page=await browser.newPage({viewport:{width,height:width===1280?720:844},reducedMotion:'reduce'});
-    await page.goto(`${site}/?api=http://127.0.0.1:8949`);await ready(page);
+    await page.goto(fixtureUrl);await ready(page);
     await page.evaluate(()=>document.fonts.ready);
     const opening=await page.locator('#interview-form').boundingBox();
     const landscape=await page.locator('.interview-stage').evaluate(el=>getComputedStyle(el,'::before').backgroundImage);
     assert.ok(landscape.includes('/assets/skyline/'));
+    await page.evaluate(()=>{
+      document.querySelector('#interview-form').addEventListener('submit',()=>{
+        const start=performance.now();
+        const timing=window.replyTiming={};
+        const observer=new MutationObserver(()=>{
+          const answer=document.querySelector('.answer');
+          if(!answer)return;
+          if(!answer.textContent && getComputedStyle(answer,'::before').content.includes('Answering')){
+            timing.waitingMs??=Math.round(performance.now()-start);
+          }
+          if(answer.textContent){
+            timing.verifiedMs=Math.round(performance.now()-start);
+            timing.firstCharacters=answer.textContent.length;
+            Promise.allSettled(answer.getAnimations({subtree:true}).map(a=>a.finished)).then(()=>{
+              timing.renderedMs=Math.round(performance.now()-start);
+            });
+            requestAnimationFrame(()=>requestAnimationFrame(()=>{
+              timing.readableMs=Math.round(performance.now()-start);
+            }));
+            observer.disconnect();
+          }
+        });
+        observer.observe(document.querySelector('#conversation'),{subtree:true,childList:true});
+      },{capture:true,once:true});
+    });
     await page.locator('#question-input').fill('Why did CHANEL need two anomaly detectors?');await page.locator('#submit-button').click();
-    await page.waitForFunction(()=>document.querySelector('.answer').textContent.length>200);
+    await page.waitForFunction(()=>window.replyTiming?.waitingMs!==undefined);
     const background=await page.locator('.interview-layout').evaluate(el=>{
       const style=getComputedStyle(el,'::before');
       return {image:style.backgroundImage,position:style.position};
@@ -316,6 +371,10 @@ try {
     const dock=await page.locator('#interview-form').boundingBox();
     assert.ok(dock.y>=0 && dock.y+dock.height<=page.viewportSize().height,'reply composer is outside the viewport during streaming');
     await page.evaluate(()=>window.scrollTo(0,0));
+    await page.waitForFunction(()=>window.replyTiming?.readableMs!==undefined);
+    const timing=await page.evaluate(()=>window.replyTiming);
+    assert.ok(timing.readableMs>=800,'readable text before the gated completion');
+    assert.equal(timing.firstCharacters,payload.answer.replace(/\n\s*\n/g,'').replaceAll('**','').length);
     await page.waitForFunction(()=>document.getElementById('submit-status').textContent.startsWith('Answer ready'));
     assert.equal(await page.locator('#question-input').inputValue(),'How did you validate the results?');
     assert.equal(await page.locator(':focus').getAttribute('id'),'question-input');
@@ -335,11 +394,136 @@ try {
     await page.locator('.message-details summary').click();
     await page.locator('.evidence-list').scrollIntoViewIfNeeded();
     await screenshot(page,`after-sources-${width}`);await accessibility(page);
-    const result={characters:(await page.locator('.answer').innerText()).length,fixture:true};await page.close();return result;
+    const result={characters:(await page.locator('.answer').innerText()).length,fixture:true,delayMs:800,...timing};await page.close();return result;
+  });
+  await check('verified answer streams visually, identity resets stale hints and one quiet notice follows the reply',async()=>{
+    scenario='long';
+    const page=await browser.newPage({reducedMotion:'no-preference'});
+    await page.goto(fixtureUrl);await ready(page);
+    const count=requests.length;
+    const submit=async text=>{
+      await page.fill('#question-input',text);
+      await page.click('#submit-button');
+    };
+    await submit('Show the method.');
+    await page.waitForFunction(()=>document.querySelector('.answer')?.textContent.length>0);
+    const reveal=await page.locator('.answer').evaluate(body=>({
+      animations:body.getAnimations({subtree:true}).length,
+      hidden:getComputedStyle([...body.querySelectorAll('span')].at(-1)).opacity,
+      send:!document.querySelector('#submit-button').disabled,
+      clear:!document.querySelector('#clear-thread').disabled,
+      sources:Boolean(document.querySelector('.message-details')),
+      height:body.clientHeight
+    }));
+    assert.ok(reveal.hidden==='0' && reveal.animations>0 && reveal.send && reveal.clear && reveal.sources);
+    assert.equal(await page.locator('.answer').textContent(),payload.answer.replace(/\n\s*\n/g,'').replaceAll('**',''));
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await page.waitForFunction(()=>!document.querySelector('.answer').getAnimations({subtree:true}).length);
+    assert.equal(await page.locator('.answer').evaluate(body=>body.clientHeight),reveal.height);
+    for(const text of ['Hey who are you?', 'Why?', 'Are you not AI-lexandre?', 'Bonjour, qui êtes-vous ?']){
+      await submit(text);
+      assert.match(await page.locator('.answer').last().textContent(),/portfolio/);
+      assert.equal(await page.locator('.ai-notice:visible').count(),1);
+    }
+    assert.equal(await page.locator('.ai-notice em').last().evaluate(el=>getComputedStyle(el).fontStyle),'italic');
+    assert.match(await page.locator('.ai-notice').last().innerText(),/erreurs/);
+    assert.equal(requests.length,count+1);
+    await page.close();
+  });
+  await check('long thread cannot extend the document below the tools band',async()=>{
+    const page=await browser.newPage({viewport:{width:1318,height:895}});
+    await page.goto(fixtureUrl);await ready(page);
+    for(let i=0;i<18;i++){
+      await page.fill('#question-input','Who are you?');
+      await page.click('#submit-button');
+    }
+    const reading=await page.locator('#thread-scroll').evaluate(el=>{el.scrollTop=100;return el.scrollTop});
+    await page.fill('#question-input','Who are you?');
+    await page.click('#submit-button');
+    assert.ok(reading>0 && Math.abs(await page.locator('#thread-scroll').evaluate(el=>el.scrollTop)-reading)<2);
+    for(const width of [1318,390]){
+      await page.setViewportSize({width,height:895});
+      for(const expanded of [false,true]){
+        const metrics=await page.evaluate(open=>{
+          document.querySelector('.role-settings').open=open;
+          const thread=document.querySelector('#thread-scroll');
+          thread.scrollTop=thread.scrollHeight;
+          window.scrollTo(0,document.documentElement.scrollHeight);
+          return {bottom:document.querySelector('.interview-tools').getBoundingClientRect().bottom,
+            height:innerHeight,thread:thread.scrollTop,outer:scrollY,bounce:getComputedStyle(document.documentElement).overscrollBehaviorY};
+        },expanded);
+        assert.ok(metrics.thread>0 && metrics.outer>0);
+        assert.ok(Math.abs(metrics.bottom-metrics.height)<2,JSON.stringify(metrics));
+        assert.equal(metrics.bounce,'auto');
+      }
+    }
+    await page.close();
+  });
+  await check('interrupted or malformed SSE never reaches the DOM, session or next request',async()=>{
+    const page=await browser.newPage();
+    await page.goto(fixtureUrl);await ready(page);
+    for(const mode of ['interrupt','tail']){
+      scenario=mode;
+      const count=requests.length;
+      await page.evaluate(()=>{
+        window.leak=false;
+        new MutationObserver(()=>{
+          if(document.querySelector('#conversation').textContent.includes('UNFINISHED_CANARY'))window.leak=true;
+        }).observe(document.querySelector('#conversation'),{childList:true,subtree:true});
+      });
+      await page.locator('#question-input').fill(mode==='tail'?'Comment faire ?':'Reset a cooling coil?');
+      await page.locator('#submit-button').click();
+      await page.waitForFunction(()=>document.getElementById('submit-status').dataset.tone==='danger');
+      assert.equal(await page.evaluate(()=>window.leak),false);
+      if(mode==='tail')assert.match(await page.locator('.answer').textContent(),/indisponible/);
+      assert.equal(await page.locator('.answer').evaluate(body=>body.getAnimations({subtree:true}).length),0);
+      assert.doesNotMatch(await page.evaluate(()=>JSON.stringify(sessionStorage)),/UNFINISHED_CANARY/);
+      assert.equal(requests.length,count+1);
+      assert.deepEqual(requests.at(-1).history,[]);
+      await page.reload();await ready(page);
+      assert.equal(await page.locator('.exchange').count(),0);
+    }
+    await page.close();
+  });
+  await check('reconstructed answer and unanswered correction survive reload across a private pause',async()=>{
+    const page=await browser.newPage();
+    await page.goto(fixtureUrl);await ready(page);
+    const calls=requests.length;
+    const submit=async text=>{
+      await page.locator('#question-input').fill(text);
+      await page.locator('#submit-button').click();
+      await page.waitForFunction(()=>document.getElementById('submit-status').textContent==='Answer ready.');
+    };
+    scenario='recovery';
+    await submit('What was the test load?');
+    scenario='gap';
+    const correction='Je retire la contrainte de débit. Quel gain observé ?';
+    await submit(correction);
+    await submit('Check my calendars');
+    await submit('Tuesday at 16:40 UTC');
+    assert.equal(requests.length,calls+2);
+    assert.doesNotMatch(await page.evaluate(()=>JSON.stringify(sessionStorage)),/16:40|Check my calendars/);
+    await page.reload();await ready(page);
+    assert.equal(await page.locator('.exchange').count(),3);
+    await page.locator('.resume-interview').last().click();
+    assert.equal(await page.locator('.message-details').count(),2);
+    scenario='recovery';
+    await submit('Which limit still applies?');
+    assert.equal(requests.length,calls+3);
+    const follow=requests.at(-1);
+    assert.deepEqual(follow.history,[
+      {role:'user',content:'What was the test load?'},
+      {role:'assistant',content:'I tested the load. I have no measured baseline.'}
+    ]);
+    assert.deepEqual(follow.journal.references,['p:batch','bio:setup']);
+    assert.deepEqual(follow.journal.recentTurns,[1]);
+    assert.deepEqual(follow.journal.earlier,[{turn:2,text:correction,unanswered:true}]);
+    assert.doesNotMatch(JSON.stringify(follow),/16:40|calendar|confirmer/);
+    await page.close();
   });
  } finally {await new Promise(resolve=>fixtureServer.close(resolve));}
 } finally {
  await browser.close();
- await fs.writeFile(new URL('../docs/redesign/verification.json',import.meta.url),JSON.stringify({results},null,2)+'\n');
+ await fs.writeFile(new URL('verification.json',report),JSON.stringify({results},null,2)+'\n');
 }
 if(results.some(r=>!r.pass))process.exitCode=1;
