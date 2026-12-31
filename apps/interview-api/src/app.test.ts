@@ -517,3 +517,19 @@ test("logs and error responses omit raw query strings, input, credentials and ex
   assert.match(records.join(" "), /"statusCode":500/);
   assert.doesNotMatch([bad.body, failed.body, ...records].join(" "), /PRIVATE_/);
 });
+
+test("identity metadata agrees over JSON and SSE without a provider or stale sources",async t=>{
+  let calls=0;
+  const app=fixture(t,{generate:async()=>{calls++;return {answer:"Model answer."};}});
+  for(const url of [respond,stream]){
+    const response=await app.inject({method:"POST",url,payload:{question:"Hey who are you?"}});
+    const data=url===stream?readStream(response.body):response.json();
+    assert.match(data.answer,/AI-lexandre/);
+    assert.equal(data.unanswered,false);
+    assert.deepEqual(data.citations,[]);
+    const next=await app.inject({method:"POST",url,payload:{question:"Why?",history:[
+      {role:"user",content:"Hey who are you?"},{role:"assistant",content:data.answer}]}});
+    assert.match((url===stream?readStream(next.body):next.json()).answer,/approved/);
+  }
+  assert.equal(calls,0);
+});

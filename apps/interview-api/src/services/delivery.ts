@@ -1,7 +1,9 @@
+import { assistantIdentity } from "../../../../interview/identity.js";
 import { z } from "zod";
 import { ownerFacts, type ScoreSupport } from "@portfolio/interview-core";
 import { availableMonth, matchAssignment, verifyAnswer, type Verification } from "./claims.js";
 import type { LlmAnswer, LlmGenerationInput } from "./interview-service.js";
+import { protectedRequest } from "./sensitive.js";
 import { languageOf } from "./language.js";
 
 export const Draft = z.strictObject({
@@ -22,7 +24,7 @@ export type GroundingResult = {
 };
 
 type Language="en"|"fr";
-type Gap=NonNullable<Verification["gap"]|Verification["reason"]>|"improvement";
+type Gap=Exclude<NonNullable<Verification["gap"]|Verification["reason"]>,"identity">|"improvement";
 const gaps:Record<Gap,[string,string]> = {
   action:["I can’t carry out that action from this chat.","Je ne peux pas effectuer cette action depuis cet échange."],
   privacy:["I can’t share private details or guarantee confidentiality here.","Je ne peux pas communiquer de données privées ni garantir la confidentialité de cet échange."],
@@ -44,13 +46,33 @@ const gaps:Record<Gap,[string,string]> = {
   improvement:["I don’t have a measured improvement against a baseline.","Je n’ai pas de mesure du gain par rapport à une référence."]
 };
 
+function careerDirection(input:LlmGenerationInput) {
+  const q=input.question.toLowerCase().normalize("NFD").replace(/\p{M}/gu,"");
+  if(/\b(?:career|aspirations?|professional goals?|next (?:job|role|position)|carriere|ambitions?|prochain poste|objectifs? professionnels?)\b/.test(q))return true;
+  // A short, standalone question about the speaker's future is ambiguous
+  // in an ongoing technical discussion. Keep that context authoritative.
+  const last=input.history.at(-1)?.content;
+  const introduction=last===assistantIdentity("en") || last===assistantIdentity("fr");
+  const opening=!input.history.length && !input.journal.earlier.length && !input.journal.omitted;
+  return (opening || introduction || input.journal.references.includes("bio:career")) &&
+    /\b(?:your next (?:step|move|chapter)|next for you|tes projets|ta prochaine etape|votre prochaine etape|la suite pour (?:toi|vous))\b[ ?!.…]*$/.test(q);
+}
+
 // Recovery starts over. No substring, citation or proposed quantity from the
 // rejected draft is available here. Never infer a topic from retrieval rank.
 function reconstruct(input:LlmGenerationInput, review:Verification, lang:Language) {
   const {question}=input;
   const fr=lang==="fr";
   const citationIds:string[]=[], profileIds:string[]=[];
+  if(review.reason==="identity")return {answer:assistantIdentity(lang),citationIds,profileIds};
   let gap:Gap=review.gap??review.reason!;
+  // If a draft overpromised while discussing aspirations, answer with
+  // an approved preference. Never reinterpret an offer as an aspiration.
+  if((gap==="commitment"||gap==="employment"||gap==="status"||gap==="availability") &&
+     !protectedRequest(question) && careerDirection(input)){
+    const preference=ownerFacts.find(f=>f.public && f.status==="preference" && f.sourceId==="bio:career");
+    if(preference)return {answer:preference[lang],citationIds,profileIds:[preference.sourceId]};
+  }
   let story="";
   if ((gap==="commitment" || gap==="availability") &&
       /\b(?:start|available|availability|commencer|disponible|disponibilit\w*|début)\b/iu.test(question)) {
@@ -80,6 +102,11 @@ function reconstruct(input:LlmGenerationInput, review:Verification, lang:Languag
       (passage.origin==="owner"?profileIds:citationIds).push(passage.sourceId);
     }
   }
+  // A method question can be answered from the record without implying
+  // that the visitor requested a measured impact.
+  const method=/\b(?:how did|how do|method|process|steps|comment|démarche|méthode|étapes)\b/iu.test(question);
+  const asksResult=/\b(?:result\w*|outcomes?|impact|effects?|how much|how many|combien|résultats?|effets?|gains?)\b/iu.test(question);
+  if(story && gap==="outcome" && method && !asksResult)return {answer:story,citationIds,profileIds};
   let limitation=gaps[gap][Number(fr)];
   if(!story){
     if(gap==="responsibility")limitation=fr?"Je ne peux pas confirmer que j’avais cette responsabilité.":"I can’t confirm I held that responsibility.";
@@ -100,7 +127,7 @@ export async function deliver(input:LlmGenerationInput, json:string, score?:Scor
   const visible=review.reason ? reconstruct(input,review,requested)
     : {answer:draft.answer,citationIds:review.citationIds,profileIds:review.profileIds};
   const sourced=visible.citationIds.length+visible.profileIds.length>0;
-  const path=review.reason ? sourced?"reconstructed":"withheld" : "direct";
+  const path=!review.reason ? "direct" : (sourced || review.reason==="identity") ? "reconstructed" : "withheld";
   const excerpts=new Map<string,string[]>();
   for(const {chunk} of [...input.evidence,...input.chronology]){
     if(visible.citationIds.includes(chunk.id)) excerpts.set(chunk.id,[chunk.text]);

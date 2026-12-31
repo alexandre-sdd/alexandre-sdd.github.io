@@ -7,6 +7,7 @@ import type { InterviewTurn, RetrievalMatch, RolePreset } from "@portfolio/inter
 import type { AppConfig } from "../config.js";
 import type { InterviewRequest } from "../schemas.js";
 import { checkClaims, citation, timeline } from "./grounding.js";
+import { identifyAssistant } from "../../../../interview/identity.js";
 import { ReplyError, type GroundingResult } from "./delivery.js";
 
 const protocol = "semantic-v2";
@@ -38,7 +39,7 @@ export interface LlmService {
   generate(input: LlmGenerationInput): Promise<LlmAnswer>;
 }
 
-type Origin = "provider" | "fallback" | "mock" | "connection";
+type Origin = "provider" | "fallback" | "mock" | "connection" | "identity";
 type Emit = (event: {type:"meta"|"token"|"done"; [key:string]:unknown}) => void | Promise<void>;
 const excerpt = (s: string) => s.length <= 450 ? s : s.slice(0,447).trimEnd() + "…";
 
@@ -119,12 +120,16 @@ export function createInterviewService(config: AppConfig, llm: LlmService) {
   async function run(params: InterviewRequest, emit?: Emit) {
     const role = ROLE_PRESET_MAP.get(params.roleId ?? "") ?? ROLE_PRESET_MAP.get(DEFAULT_ROLE_ID)!;
     await emit?.({type:"meta", protocol, mode, role, citations:[], projectsUsed:[]});
+    const self = identifyAssistant(params.question,params.history?.at(-1)?.content);
     const ping = /^(?:test|testing|just testing|ping)[.!?]*$/i.test(params.question);
-    const input = ping ? undefined : await prepare(params, role);
+    const input = ping || self ? undefined : await prepare(params, role);
     let result: LlmAnswer;
     let origin: Origin;
     let failure:ReplyError["code"]|"provider"|undefined;
-    if (!input) {
+    if (self) {
+      origin="identity";
+      result={...self,confidence:"high"};
+    } else if (!input) {
       origin = "connection";
       result = {answer:"I’m here. What would you like to ask?", confidence:"high"};
     } else if (config.useMockResponses) {
@@ -176,10 +181,10 @@ export function createInterviewService(config: AppConfig, llm: LlmService) {
         const excerpts=result.grounding?.excerpts.get(item.chunk.id);
         return {...citation(item),...(excerpts?.length ? {excerpt:excerpts.join(" … ")} : {})};
       }),
-      confidence:unsupportedReferences || checks.length || (!ping && !cited.length && !profileSources.length) ? "low" : result.confidence ?? "medium",
+      confidence:unsupportedReferences || checks.length || (!ping && !self && !cited.length && !profileSources.length) ? "low" : result.confidence ?? "medium",
       checks, memoryState, followUps:unanswered ? [] : result.followUps ?? [], usage:result.usage,
       retrieval:{
-        mode:ping ? "none" : retrievalMode(evidence), topK:input ? params.topK ?? top : 0,
+        mode:!input ? "none" : retrievalMode(evidence), topK:input ? params.topK ?? top : 0,
         results:evidence.map(match => ({...citation(match),score:match.score,reasons:match.reasons}))
       }
     };
@@ -195,7 +200,7 @@ export function createInterviewService(config: AppConfig, llm: LlmService) {
     answerQuestion: (params: InterviewRequest) => run(params),
     streamQuestion: (params: InterviewRequest, emit: Emit) => run(params, emit),
     getConfigPayload: () => ({
-      protocol, version:"3.5", defaultRoleId:DEFAULT_ROLE_ID, roles:ROLE_PRESETS, seededQuestions:SEEDED_QUESTIONS,
+      protocol, version:"3.5.2", defaultRoleId:DEFAULT_ROLE_ID, roles:ROLE_PRESETS, seededQuestions:SEEDED_QUESTIONS,
       corpus:{generatedAt:corpus.generatedAt, chunkCount:corpus.chunkCount}
     }),
     async searchEvidence(query: string, _roleId?: string, topK = top) {

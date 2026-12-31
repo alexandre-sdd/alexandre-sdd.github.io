@@ -1,6 +1,6 @@
 import { privateInput } from "../../../../interview/privacy.js";
 
-type Boundary = "status" | "commitment" | "action" | "privacy";
+type Boundary = "identity" | "status" | "commitment" | "action" | "privacy";
 
 function normalize(text: string) {
   return text.normalize("NFKD").toLowerCase().replace(/[\p{M}\p{Cf}*_`]/gu, "")
@@ -81,7 +81,7 @@ const uncertain = /\b(?:(?:can't|cannot|can not|unable to|couldn't|won't|don't|d
 const statusClaim = /\b(?:i(?:'m|'ve| am| have| need| require| do| don't| can work| cannot work| hold|(?:'ll| will| won't| would| would not) (?:need|require))|he(?:'s| is| has| holds| needs| requires)|(?:my|his) (?!status)|j'ai|je n'ai|je (?:suis|peux travailler|dois)|il (?:a|est|peut)|mon|ma|son|sa|no (?:visa|sponsor\w*|permit)|(?:is|are|est) (?:not |pas )?(?:needed|required|necessary|valid|requis|necessaire|valide)|sans (?:visa|sponsor\w*|parrainage)|without (?:a |any )?(?:visa|sponsor\w*|permit))\b/;
 
 function assertion(clause: string): Boundary | undefined {
-  if (identity.some(rule => rule.test(clause))) return "status";
+  if (identity.some(rule => rule.test(clause))) return "identity";
   // Technical messages and naming something are not external actions.
   const operational=clause.replace(/\b(?:send|sent|envoi\w*|envoy\w*) (?:a |an |the |un |une |la |le )?(?:test |de test )?(?:request|query|packet|signal|payload|requete|paquet|evenement)\b/g,"")
     .replace(/\brappelle (?:toujours |souvent )?(?:les?|la|que) (?!client|recruteur|manager|personne)/g,"")

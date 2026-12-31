@@ -6,9 +6,9 @@ if (!local) {
     const response = await fetch(window.INTERVIEW_CONFIG.apiBaseUrl+'/v1/config', {
       cache:'no-store', signal:AbortSignal.timeout(10000)
     });
-    current = (await response.json()).version === '3.5';
+    current = /^3\.5(?:\.|$)/.test((await response.json()).version);
   } catch {
     current = true;
   }
 }
-await import(current ? './v35/app.js' : './v31/app.js');
+await import(current ? './v352/app.js' : './v31/app.js');

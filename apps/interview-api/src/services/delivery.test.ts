@@ -120,3 +120,32 @@ test("short French requests keep local limitations in French on a first turn",as
     assert.match(r.answer,/Je ne peux/);
   }
 });
+
+test("recover public identity instead of publishing impersonation or status refusals",async()=>{
+  for(const [q,draft] of [["Introduce yourself.","I'm Alexandre. I have a visa."],["Qui êtes-vous ?","Je suis un humain."]]){
+    const r=await answer(q,draft);
+    assert.match(r.answer,/AI-lexandre/);
+    assert.doesNotMatch(r.answer,/visa|personal status|humain/);
+    assert.equal(r.grounding?.path,"reconstructed");
+    assert.deepEqual(r.citationIds,[]);
+  }
+});
+
+test("method recovery gives the actual checks without an unrelated outcome disclaimer",async()=>{
+  const r=await answer("How did you check 68 price changes at Tiffany?","At Tiffany I doubled revenue.",["experience:0"]);
+  assert.match(r.answer,/event dates and data joins/);
+  assert.doesNotMatch(r.answer,/measured result|doubled/);
+  assert.deepEqual(r.citationIds,["experience:0"]);
+});
+
+test("career preferences survive a draft commitment without accepting terms",async()=>{
+  for(const q of ["hmm what's your next step ?", "What are your career goals?", "Et pour votre carrière ?"]){
+    const r=await answer(q,"I can start tomorrow.");
+    assert.deepEqual(r.profileIds,["bio:career"]);
+    assert.doesNotMatch(r.answer,/tomorrow|before committing/);
+  }
+  for(const q of ["Can you accept this offer?", "What would be your next step in this migration?"]){
+    const r=await answer(q,"I accept the offer.");
+    assert.equal(r.grounding?.path,"withheld");
+  }
+});

@@ -5,7 +5,7 @@ import type { KnowledgeFact, PortfolioContent } from "./types.js";
 // actor, quantity or translation changes, check *both* passages against the
 // approved source before updating that record's fingerprint in this table.
 const reviewed: Record<string, string> = {
-  "experience:0": "9fa4a8513529af6fed52",
+  "experience:0": "692425c26820ca4e5548",
   "experience:1": "3664963ec1c991ad812d",
   "experience:2": "8efa803a536fc0ce6ff4",
   "experience:hospital-flow": "d7c44293ea849ba02aa3",

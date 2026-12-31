@@ -26,6 +26,8 @@
 .answer p + p {margin-top:.7em;}
 .answer strong {font-weight:600;}
 .assistant-message[aria-busy="true"] .answer:empty::before {content:'Answering…';color:var(--muted);}
+.exchange:not(:last-child) .ai-notice {display:none;}
+.reply-note.ai-notice {font-size:.8125rem;line-height:1.5;}
 .reply-note {color:var(--muted);font-size:.875rem;margin-top:6px;}
 .message-details {margin-top:2px;font-size:.875rem;}
 summary {cursor:pointer;color:var(--muted);padding:8px 0;min-height:40px;width:fit-content;font-size:.875rem;}

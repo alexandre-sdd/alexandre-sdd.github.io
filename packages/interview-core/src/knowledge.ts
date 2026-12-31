@@ -29,8 +29,8 @@ function published(
 
 export const portfolioFacts: KnowledgeFact[] = [
   published("experience:0", "price-events", "individual", "partial prototype",
-    "At Tiffany I checked 68 price changes against roughly 2.9 million daily sales records. I tested different comparison windows and baselines, then built part of a planning prototype in Excel and Power BI.",
-    "Chez Tiffany, j’ai vérifié 68 changements de prix sur environ 2,9 millions de relevés de ventes quotidiennes. J’ai testé plusieurs fenêtres et bases de comparaison, puis j’ai construit une partie d’un prototype de planification sous Excel et Power BI.",
+    "At Tiffany I checked 68 price changes against roughly 2.9 million daily sales records. I reconciled the source totals, checked the event dates and data joins, then varied the comparison windows and baselines. I reviewed low-volume cases and extreme results and built part of a planning prototype in Excel and Power BI.",
+    "Chez Tiffany, j’ai vérifié 68 changements de prix sur environ 2,9 millions de relevés de ventes quotidiennes. J’ai rapproché les totaux des sources, vérifié les dates et les jointures, puis fait varier les fenêtres et les bases de comparaison. J’ai examiné les faibles volumes et les résultats extrêmes et construit une partie d’un prototype de planification sous Excel et Power BI.",
     [{value:"68", unit:"price changes", kind:"scope"}, {value:"~2.9 million", unit:"daily sales records", kind:"scale"}], "Jun 2026 - Aug 2026"),
   published("experience:1", "outpatient-simulation", "individual", "simulation",
     "At Columbia and CUIMC I built a simulator to compare outpatient scheduling policies. I treated a cancellation before the visit differently from a no-show on the day. Calibration with clinic data was still a future step.",

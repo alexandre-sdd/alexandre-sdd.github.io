@@ -4,7 +4,7 @@ import type { LlmGenerationInput } from "./interview-service.js";
 import { boundary } from "./sensitive.js";
 
 export type Failure = "measurement" | "attribution" | "scope" | "outcome" | "qualification" |
-  "status" | "commitment" | "action" | "privacy";
+  "identity" | "status" | "commitment" | "action" | "privacy";
 export interface Verification {
   reason?: Failure;
   gap?: "availability"|"employment"|"compensation"|"deployment"|"adoption"|"responsibility"|"location"|"date";
