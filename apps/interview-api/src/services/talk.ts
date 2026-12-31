@@ -1,4 +1,4 @@
-import { broadOpener, recentWork } from "@portfolio/interview-core";
+import { broadOpener } from "@portfolio/interview-core";
 import { normalize } from "./claims.js";
 import { retryTarget } from "./continuity.js";
 import type { LlmGenerationInput } from "./interview-service.js";
@@ -84,19 +84,12 @@ export function nameTheChat(input:LlmGenerationInput,answer:string) {
   return withoutIntroduction(answer)||asAi(answer);
 }
 
-const work="(?:work|jobs?|roles?|experiences?|positions?|internships?|postes?|emplois?|travail|stages?|missions?)";
-const asksRecent=(question:string)=>{
-  const q=normalize(question);
-  return !/\b(?:tiffany|chanel|sigma|columbia|centrale\w*|nantes|cuimc|forvia|my|our|mon|ma|mes|notre|nos)\b/.test(q)&&new RegExp("\\b(?:most recent|latest|current|recent|derniere?s?|recentes?) (?:\\w+ )?"+work+"$|\\b"+work+" (?:(?:la|le|les) plus )?(?:recente?s?|actuelle?s?|dernierement)$").test(q);
-};
 /** How the reply should be sized for this message. */
 export function guidance(input:LlmGenerationInput,lang:"en"|"fr"):string|undefined {
   const kind=smallTalk(input);
   if(kind)return `This is only a ${kind}. Reply in kind with one or two short, warm sentences. Leave out Alexandre’s career, projects and studies, and make no list of what you can do.`+
     (kind==="greeting"&&input.turn===1?` Greet first, then say who you are, for example “${lang==="fr"?"Bonjour, je suis AI-lexandre, l’IA qui parle pour Alexandre. Que voulez-vous savoir ?":"Hi, I’m AI-lexandre, the AI that speaks for Alexandre. What would you like to know?"}”`:"");
   if(broadOpener(input.question))return "The visitor opened broadly. Answer in three or four short sentences: first the one kind of work that appeals to you most and why (careerSheet.wants), told as a wish and not as a list of fields, then one or two past examples in a sentence each. No figures. Past jobs go in the past tense. Leave everything else for later. You may end with one natural question.";
-  // "Your most recent job" has several true answers when jobs overlap.
-  if(asksRecent(input.question))return `Several jobs overlapped, so none of them alone is the most recent. Start with all ${recentWork().length} of them: ${recentWork().map(p=>p.employer).join("; ")}. Give each one sentence with the employer’s short name, the months and above all what you did there. They have ended, so use the past tense.`;
 }
 const career=/\b(?:tiffany|chanel|sigma|columbia|centrale\w*|nantes|cuimc|craftodex|zeit|data scien\w*|forecast\w*|optimi[sz]ation|analytics|engineer\w*|ingenier\w*|hospital|hopital|degrees?|diplom\w*|internship)\b/;
 export const opensWithHello=greets;
