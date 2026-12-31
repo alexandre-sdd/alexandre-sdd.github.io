@@ -89,7 +89,7 @@ export function guidance(input:LlmGenerationInput,lang:"en"|"fr"):string|undefin
   const kind=smallTalk(input);
   if(kind)return `This is only a ${kind}. Reply in kind with one or two short, warm sentences. Leave out Alexandre’s career, projects and studies, and make no list of what you can do.`+
     (kind==="greeting"&&input.turn===1?` Greet first, then say who you are, for example “${lang==="fr"?"Bonjour, je suis AI-lexandre, l’IA qui parle pour Alexandre. Que voulez-vous savoir ?":"Hi, I’m AI-lexandre, the AI that speaks for Alexandre. What would you like to know?"}”`:"");
-  if(broadOpener(input.question))return "The visitor opened broadly. Answer in three or four short sentences: the work you want to do now, in a few words, then one or two examples in a sentence each. No list of fields and no figures. Past jobs go in the past tense. Leave everything else for later. You may end with one natural question.";
+  if(broadOpener(input.question))return "The visitor opened broadly. Answer in three or four short sentences: first the one kind of work that appeals to you most and why (careerSheet.wants), told as a wish and not as a list of fields, then one or two past examples in a sentence each. No figures. Past jobs go in the past tense. Leave everything else for later. You may end with one natural question.";
 }
 const career=/\b(?:tiffany|chanel|sigma|columbia|centrale\w*|nantes|cuimc|craftodex|zeit|data scien\w*|forecast\w*|optimi[sz]ation|analytics|engineer\w*|ingenier\w*|hospital|hopital|degrees?|diplom\w*|internship)\b/;
 export const opensWithHello=greets;
