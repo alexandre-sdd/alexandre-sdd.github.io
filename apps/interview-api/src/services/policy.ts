@@ -1,4 +1,4 @@
-import { career, loadGeneratedCorpus, monthOf, ownerFacts, portfolioFacts, type KnowledgeFact } from "@portfolio/interview-core";
+import { career, loadGeneratedCorpus, monthOf, ownerFacts, portfolioFacts, recentWork, type KnowledgeFact } from "@portfolio/interview-core";
 import { assertion } from "./assertions.js";
 import { incorrectEquality } from "./grounding.js";
 import { languageOf } from "./language.js";
@@ -6,6 +6,7 @@ import { content, credential, employment, normalize, purpose, stem, type Failure
 import { suppliedRecords, visitorTurns } from "./contract.js";
 import { invented } from "./degrees.js";
 import { datesLine, factOf, namedPositions, recentLine } from "./answers.js";
+import { openable } from "../../../../interview/demos.js";
 import type { LlmGenerationInput } from "./interview-service.js";
 
 // The owner's rule: a sentence passes unless it carries a serious risk. Those
@@ -14,19 +15,22 @@ import type { LlmGenerationInput } from "./interview-service.js";
 // reason to block. Privacy, status and commitments are judged in sensitive.ts.
 export interface Risk {reason:Failure; contradicted?:boolean; foreign?:boolean; instead?:{answer:string,citationIds:string[],profileIds:string[],always?:boolean}}
 
-interface Doc {assignment:string; text:string; figures:ReturnType<typeof figures>; stems:Set<string>; status:string; id:string; date?:string}
+interface Doc {assignment:string; text:string; figures:ReturnType<typeof figures>; stems:Set<string>; employers:string[]; status:string; id:string; date?:string}
 const inWords=(s:string,w:string)=>(" "+s+" ").includes(" "+w+" ");
 
 // Judge against everything that is published, not only what was retrieved.
 let published:Doc[]|undefined;
+// Reading a record is the same work for every answer, so do it once.
+const read=new WeakMap<object,Doc>();
 function documents(input:LlmGenerationInput):Doc[] {
   const make=(id:string,assignment:string,raw:string,status="",date?:string):Doc=>{
     const text=normalize(raw);
-    return {id,assignment,text,figures:figures(raw),stems:new Set(text.split(" ").map(stem)),status,date};
+    return {id,assignment,text,figures:figures(raw),stems:new Set(text.split(" ").map(stem)),employers:employers.filter(e=>inWords(text,e)),status,date};
   };
+  const once=(of:object,build:()=>Doc)=>{const d=read.get(of)??build();read.set(of,d);return d;};
   const passage=({chunk}:{chunk:(typeof input.evidence)[number]["chunk"]})=>
-    make(chunk.id,chunk.assignmentId??chunk.projectId??chunk.sourceId,[chunk.title,chunk.sourceId,chunk.text].join(". "),chunk.facts?.[0]?.status);
-  const fact=(f:KnowledgeFact)=>make(f.sourceId,f.assignmentId,[f.en,f.fr,(f.aliases??[]).join(", "),f.date??""].join(" "),f.status,f.origin==="portfolio"?f.date:undefined);
+    once(chunk,()=>make(chunk.id,chunk.assignmentId??chunk.projectId??chunk.sourceId,[chunk.title,chunk.sourceId,chunk.text].join(". "),chunk.facts?.[0]?.status));
+  const fact=(f:KnowledgeFact)=>once(f,()=>make(f.sourceId,f.assignmentId,[f.en,f.fr,(f.aliases??[]).join(", "),f.date??""].join(" "),f.status,f.origin==="portfolio"?f.date:undefined));
   published??=[...loadGeneratedCorpus().chunks.map(chunk=>passage({chunk})),...portfolioFacts.filter(f=>f.public).map(fact)];
   const known=new Set(published.map(d=>d.id));
   return [...published,...suppliedRecords(input).filter(m=>!known.has(m.chunk.id)).map(passage),
@@ -38,7 +42,7 @@ const aliasList=[...portfolioFacts,...ownerFacts].flatMap(f=>(f.aliases??[]).map
 function subjects(docs:Doc[],t:string) {
   const direct=new Set(aliasList.filter(([a])=>inWords(t,a)&&!employers.includes(a)).map(([,id])=>id));
   const named=employers.filter(e=>inWords(t,e));
-  const byEmployer=new Set(docs.filter(d=>named.some(e=>inWords(d.text,e))).map(d=>d.assignment));
+  const byEmployer=new Set(docs.filter(d=>named.some(e=>d.employers.includes(e))).map(d=>d.assignment));
   return {direct,named,byEmployer};
 }
 
@@ -56,6 +60,8 @@ const numbers:Record<string,string>={two:"2",three:"3",four:"4",five:"5",six:"6"
   dozen:"12",dozens:"dozens",douzaine:"12",hundred:"100",hundreds:"hundreds",thousand:"1000",thousands:"thousands",cent:"100",centaines:"hundreds",mille:"1000",milliers:"thousands",half:"half",moitie:"half",doubled:"half"};
 const scale:Record<string,number>={k:1e3,m:1e6,thousand:1e3,mille:1e3,million:1e6,millions:1e6,billion:1e9,milliards:1e9,milliard:1e9};
 
+/** Published sentences, word for word. */
+const literal=new Set([...portfolioFacts,...ownerFacts].flatMap(f=>[f.en,f.fr]).concat(openable.flatMap(d=>[d.en,d.fr])).flatMap(s=>s.split(/(?<=[.!?])\s+/)).map(normalize));
 // Read each figure with the words that say what it counts.
 function figures(raw:string) {
   const text=raw.toLowerCase().normalize("NFKD").replace(/\p{M}/gu,"").replace(/(\d)[,\u00a0\u202f ](?=\d{3}\b)/g,"$1").replace(/(\d),(?=\d)/g,"$1.")
@@ -172,7 +178,6 @@ export function seriousRisks(input:LlmGenerationInput,answer:string,before="",sp
   const asked=normalize(turns.join(" ")), question=normalize(input.question);
   const seen=input.history.map(m=>m.content).join(" ")+input.question;
   const vocabulary=new Set(docs.flatMap(d=>d.text.split(" ")));
-  const literal=new Set(docs.length?[...portfolioFacts,...ownerFacts].flatMap(f=>[f.en,f.fr]).flatMap(s=>s.split(/(?<=[.!?])\s+/)).map(normalize):[]);
   const focusOf=(t:string)=>{const s=subjects(docs,t);return s.direct.size?s.direct:s.byEmployer;};
   let topic=new Set<string>(), lastEmployer:string|undefined;
   for(const m of [...input.history.slice(-8).map(m=>m.content),input.question,...sentencesOf(before)]){
@@ -207,7 +212,8 @@ export function seriousRisks(input:LlmGenerationInput,answer:string,before="",sp
     const scoped=inScope.size?docs.filter(d=>inScope.has(d.assignment)):docs;
     // Work for one employer can be told together. Only a rollout belongs to
     // a single piece of work.
-    const nearby=inScope.size?docs.filter(d=>inScope.has(d.assignment)||[...inScope].some(id=>siblings(id,docs).has(d.assignment))):docs;
+    const kin=siblings(inScope,docs);
+    const nearby=inScope.size?docs.filter(d=>inScope.has(d.assignment)||kin.has(d.assignment)):docs;
     const view=nearby.map(d=>d.text).join(" . ");
     const reviewed=nearby.filter(d=>core.test(d.id)).map(d=>d.text).join(" . ");
     const claim=told||!proposal&&(direct.size>0||named.length>0||!scenario&&(aboutWork||tool.test(t)));
@@ -277,7 +283,7 @@ export function seriousRisks(input:LlmGenerationInput,answer:string,before="",sp
       if((!told||/^(?:your|vos|votre|tes)$/.test(f.before))&&theirs.some(x=>x.value===f.value))continue;
       // A year belongs to any record. A count belongs to the work discussed.
       const year=/^(?:19|20)\d\d$/.test(f.value);
-      if(!(year||!direct.size&&!named.length?docs:nearby).some(d=>counts(d,f.value,unit))&&!lasted(t,f.value,unit))return risk("measurement");
+      if(!(year||!direct.size&&!named.length?docs:nearby).some(d=>counts(d,f.value,unit))&&!lasted(t,f.value,unit)&&!recentJobs(t,f.value,unit))return risk("measurement");
     }
     if(!claim&&!own)return track(t);
 
@@ -463,9 +469,10 @@ export function seriousRisks(input:LlmGenerationInput,answer:string,before="",sp
   }
 }
 
-function siblings(id:string,docs:Doc[]) {
-  const named=employers.filter(e=>docs.some(d=>d.assignment===id&&inWords(d.text,e)));
-  return new Set(docs.filter(d=>named.some(e=>inWords(d.text,e))).map(d=>d.assignment));
+/** Work done for the same employers as any of these. */
+function siblings(ids:Set<string>,docs:Doc[]) {
+  const named=new Set(docs.filter(d=>ids.has(d.assignment)).flatMap(d=>d.employers));
+  return new Set(docs.filter(d=>d.employers.some(e=>named.has(e))).map(d=>d.assignment));
 }
 const core=/^(?:(?:experience|education|skills|overview|bio):[\w-]+|[\w-]+:[\w-]+:summary)$/;
 const asksForUse=(t:string)=>/\b(?:something|things?|products?|tools?|systems?|quelque chose) (?:that |que )?(?:people|teams?|users|they|les gens|les equipes) (?:can|could|will|peuvent|puissent) (?:\w+ly )?(?:use|utiliser)\b|\b(?:chat|entretien|interview|page) (?:you re|you are|que vous|vous) \w+|\byou (?:are |re )?(?:using|use)\b|\bvous utilisez\b|\btools? (?:that )?(?:\w+ ){0,2}(?:can |could |actually )?use\b/.test(t);
@@ -491,6 +498,9 @@ function lasted(t:string,value:string,unit:string[]) {
   const span=(b.getUTCFullYear()-a.getUTCFullYear())*12+b.getUTCMonth()-a.getUTCMonth();
   return span>0&&(+value===span||+value===span+1);
 }
+// "My recent work is three overlapping roles" counts the jobs on the sheet.
+const recentJobs=(t:string,value:string,unit:string[])=>+value===recentWork().length&&unit.some(w=>/^(?:roles?|jobs?|positions?|internships?|postes?|missions?|stages?|experiences?)$/.test(w))&&
+  /\b(?:recent\w*|latest|lately|derniere?s?|dernierement)\b/.test(t);
 function known(phrase:string,docs:Doc[]) {
   const words=phrase.split(" ").filter(w=>/^(?:ms|msc|mba|bsc|master\w*|bachelor|degree|diplome|phd|doctorat)$/.test(w));
   return words.length>0&&words.every(w=>/^(?:ms|msc|master\w*|degree|diplome)$/.test(w))&&docs.some(d=>d.id==="education:0");

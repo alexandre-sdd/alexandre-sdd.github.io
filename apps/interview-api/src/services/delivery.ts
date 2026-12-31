@@ -1,7 +1,7 @@
 import { assistantIdentity } from "../../../../interview/identity.js";
 import { Draft, repairBindings, suppliedRecords, type Candidate } from "./contract.js";
 import { pendingDegree, plainDegrees } from "./degrees.js";
-import { asksWho, dropInstructions, denies, deniesBuilding, dropUnasked, honestYes, nameTheChat, shareDeployment, directLines, matchingFact, recentLine, authorizationAsked, month, type Line } from "./answers.js";
+import { asksWho, dropInstructions, denies, deniesBuilding, dropUnasked, honestYes, shareDeployment, directLines, matchingFact, recentLine, authorizationAsked, month, type Line } from "./answers.js";
 import { type KnowledgeFact, speakerRequest, experienceRequest, leadWork, openRequest, studyQuestion, namedAssignments, selectContext, ownerFacts, portfolioFacts, career as readPublished, type ScoreSupport } from "@portfolio/interview-core";
 import { availableMonth, matchAssignment, normalize, verifyAnswer, type Verification } from "./claims.js";
 import type { LlmAnswer, LlmGenerationInput } from "./interview-service.js";
@@ -9,6 +9,8 @@ import { sentencesOf, seriousRisks, sourcesOf, type Risk } from "./policy.js";
 import { correctionTarget, completionQuestion, styleTransfer } from "./continuity.js";
 import { boundary, protectedRequest } from "./sensitive.js";
 import { languageOf } from "./language.js";
+import { demoReply, openable, wantsDemo } from "../../../../interview/demos.js";
+import { asksIdentity, brief, courtesyLine, disclosesAi, nameTheChat, opensWithHello, smallTalk } from "./talk.js";
 
 export class ReplyError extends Error {
   constructor(readonly code:"schema"|"size"|"incomplete") { super(code); }
@@ -533,11 +535,19 @@ export async function deliver(input:LlmGenerationInput,json:string,score?:ScoreS
   if(!parsed.success)throw new ReplyError("schema");
   const {alternative:spare,...raw}=parsed.data;
   const tongue=languageOf(raw.answer,languageOf(input.question))==="fr"?"fr" as const:"en" as const;
-  const alternative=spare&&{...spare,answer:pendingDegree(spare.answer,tongue,sentencesOf)};
-  const spoken=pendingDegree(shareDeployment(honestYes(input.question,nameTheChat(input.question,dropInstructions(dropUnasked(input.question,raw.answer,sentencesOf))),tongue)),tongue,sentencesOf);
+  const alternative=spare&&{...spare,answer:pendingDegree(nameTheChat(input,spare.answer),tongue,sentencesOf)};
+  const spoken=pendingDegree(shareDeployment(honestYes(input.question,nameTheChat(input,dropInstructions(dropUnasked(input.question,raw.answer,sentencesOf))),tongue)),tongue,sentencesOf);
   const written=spoken===raw.answer?raw:{...raw,answer:spoken,claims:raw.claims.filter(c=>spoken.includes(c.quote))};
   const requested=languageOf(input.question,languageOf(input.history.at(-1)?.content??""));
   const language=languageOf(written.answer,requested);
+  const kind=smallTalk(input);
+  if(kind){
+    const lang=requested==="fr"?"fr" as const:"en" as const;
+    const kept=brief(written.answer,sentencesOf);
+    const sound=!!kept&&!(kind==="greeting"&&input.turn===1&&!opensWithHello(kept))&&languageOf(kept,lang)===lang&&!(await inspect(input,{answer:kept,sources:[],claims:[]},lang,score)).reason;
+    return {answer:sound?kept:courtesyLine(input,kind,lang),citationIds:[],profileIds:[],language:lang,
+      grounding:{path:"direct",excerpts:new Map(),checks:[],unsupportedReferences:[],decisions:[{group:1,reason:"ordinary",outcome:"released"}]}};
+  }
   const fixed=undeny(input,written.answer,language==="fr"?"fr":"en");
   const draft=fixed&&fixed.answer.length<=2000?{...written,answer:fixed.answer,claims:written.claims.filter(c=>fixed.answer.includes(c.quote))}:written;
   const review=await inspect(input,draft,language,score);
@@ -585,6 +595,24 @@ export async function deliver(input:LlmGenerationInput,json:string,score?:ScoreS
       }
       recovery=visible.citationIds.length||visible.profileIds.length||review.reason==="identity"?"record":"gap";
     }
+  }
+  // A request for something to try always ends with something to open.
+  if(wantsDemo(input.question,input.history.at(-2)?.content)){
+    const lang=requested==="fr"?"fr" as const:"en" as const;
+    if(!openable.some(d=>visible.answer.includes(d.title))){
+      const more=demoReply(input.question,input.history,lang==="fr").content;
+      visible=visible.answer.length+more.length<1990&&recovery!=="gap"?{...visible,answer:visible.answer+"\n\n"+more}:{answer:more,citationIds:[],profileIds:[]};
+      recovery="record";
+    }
+    const named=openable.filter(d=>visible.answer.includes(d.title)).map(d=>d.source);
+    visible={...visible,citationIds:[...new Set([...visible.citationIds.filter(id=>!openable.some(d=>d.source===id)),...named])]};
+  }
+  // Whoever asks what they are talking to is always told.
+  if(asksIdentity(input.question)&&!disclosesAi(visible.answer)){
+    const who=assistantIdentity(requested), alone=input.question.split(/[.!?;]\s+(?=\S)|\b(?:and|et)\b/).length<2;
+    const joined=sentencesOf(who)[0]+" "+visible.answer;
+    visible=alone||joined.length>2000||recovery==="gap"?{answer:who,citationIds:[],profileIds:[]}:{...visible,answer:joined};
+    recovery="record";
   }
   const path=!recovery?"direct":recovery==="gap"?"withheld":"reconstructed";
   const excerpts=new Map<string,string[]>();

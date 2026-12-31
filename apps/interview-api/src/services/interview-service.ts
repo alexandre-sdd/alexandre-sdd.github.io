@@ -11,6 +11,8 @@ import { checkClaims, citation, timeline } from "./grounding.js";
 import { identifyAssistant } from "../../../../interview/identity.js";
 import { ReplyError, type GroundingResult } from "./delivery.js";
 import { visitorTurns, suppliedRecords } from "./contract.js";
+import { demoReply, mentionsTrying, onlyWantsDemo, openable, wantsDemo } from "../../../../interview/demos.js";
+import { smallTalk } from "./talk.js";
 import { privateInput } from "../../../../interview/privacy.js";
 
 const protocol = "semantic-v2";
@@ -46,7 +48,7 @@ export interface LlmService {
   generate(input: LlmGenerationInput): Promise<LlmAnswer>;
 }
 
-type Origin = "provider" | "fallback" | "mock" | "connection" | "identity";
+type Origin = "provider" | "fallback" | "mock" | "connection" | "identity" | "demo";
 type Emit = (event: {type:"meta"|"token"|"done"; [key:string]:unknown}) => void | Promise<void>;
 const excerpt = (s: string) => s.length <= 450 ? s : s.slice(0,447).trimEnd() + "…";
 
@@ -82,6 +84,10 @@ function sourceViews(cited: RetrievalMatch[]) {
 export function createInterviewService(config: AppConfig, llm: LlmService) {
   const corpus = loadGeneratedCorpus();
   const byId = new Map(corpus.chunks.map(chunk => [chunk.id, chunk]));
+  const demoRecords = openable.flatMap(d => {
+    const chunk = byId.get(d.source);
+    return chunk ? [{chunk, score:0, reasons:["Something to open"]}] : [];
+  });
   const profile = timeline(corpus.chunks);
   const mode = config.useMockResponses ? "mock" : "openai";
   const top = Math.min(15, Math.max(3, Math.trunc(config.retrievalTopK)));
@@ -110,6 +116,8 @@ export function createInterviewService(config: AppConfig, llm: LlmService) {
     };
     const visible=visibleTurns(input);
     input.journal.labels=journal.labels?.filter(l=>visible.has(l.turn) && l.turn<turn);
+    // A hello or a thank-you needs no records, so none are looked up or sent.
+    if(!config.useMockResponses&&smallTalk(input))return {...input,owner:[],searchMode:"none"};
     const hints=retrievalHints(input);
     const repair=correctionTarget(input);
     const query=repair??input.question;
@@ -148,6 +156,9 @@ export function createInterviewService(config: AppConfig, llm: LlmService) {
     input.searchMode=retrievalMode(evidence);
     input.evidence=chosen.filter(m=>m.score>0);
     input.chronology=chosen.filter(m=>m.score===0);
+    // Links come from citations, so what can be opened travels with the request.
+    if(!styleOnly && (wantsDemo(query,history.at(-2)?.content) || mentionsTrying(query)))
+      input.chronology.push(...demoRecords.filter(m=>!chosen.some(c=>c.chunk.id===m.chunk.id)));
     input.owner=styleOnly||academic?[]:selected.owner;
     if(!styleOnly && !privateInput(query))input.career=careerRecords().map(chunk=>({chunk,score:0,reasons:["Career sheet"]}));
     return input;
@@ -158,13 +169,20 @@ export function createInterviewService(config: AppConfig, llm: LlmService) {
     await emit?.({type:"meta", protocol, mode, role, citations:[], projectsUsed:[]});
     const self = identifyAssistant(params.question,params.history?.at(-1)?.content);
     const ping = /^(?:test|testing|just testing|ping)[.!?]*$/i.test(params.question);
-    const input = ping || self ? undefined : await prepare(params, role);
+    // Asked only for something to open, the list is the whole answer.
+    const demo = !ping && !self && onlyWantsDemo(params.question,params.history?.at(-2)?.content)
+      ? demoReply(params.question,params.history ?? []) : undefined;
+    const input = ping || self || demo ? undefined : await prepare(params, role);
     let result: LlmAnswer;
     let origin: Origin;
     let failure:ReplyError["code"]|"provider"|undefined;
     if (self) {
       origin="identity";
       result={...self,confidence:"high"};
+    } else if (demo) {
+      origin="demo";
+      result={answer:demo.content,language:demo.language,confidence:"high",
+        citationIds:openable.filter(d=>demo.demos.includes(d.id)).map(d=>d.source)};
     } else if (!input) {
       origin = "connection";
       result = {answer:"I’m here. What would you like to ask?", confidence:"high"};
@@ -189,7 +207,7 @@ export function createInterviewService(config: AppConfig, llm: LlmService) {
       }
     }
     const evidence = input?.evidence ?? [];
-    const pool = new Map((input ? suppliedRecords(input) : []).map(match => [match.chunk.id, match]));
+    const pool = new Map((input ? suppliedRecords(input) : demo ? demoRecords : []).map(match => [match.chunk.id, match]));
     const unanswered = origin === "fallback" || result.grounding?.path === "withheld";
     const ids = unanswered ? [] : [...new Set(result.citationIds ?? [])];
     const cited = ids.flatMap(id => pool.get(id) ?? []);
@@ -206,7 +224,8 @@ export function createInterviewService(config: AppConfig, llm: LlmService) {
     };
     const profileSources = unanswered ? [] : ownerFacts
       .filter(fact => fact.public && result.profileIds?.includes(fact.sourceId))
-      .map(({sourceId:id, provenance, date, fr, en}) => ({id, provenance, date, text:result.language === "fr" ? fr : en}));
+      // Where a note came from is for the reviewers. Visitors get its text.
+      .map(({sourceId:id, fr, en}) => ({id, text:result.language === "fr" ? fr : en}));
     const payload = {
       protocol, origin, mode, role, answer:result.answer, projectsUsed, unanswered,
       grounding:result.grounding?.path, language:result.language,

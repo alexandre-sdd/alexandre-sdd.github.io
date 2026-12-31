@@ -1,6 +1,6 @@
 import OpenAI from "openai";
 import { zodTextFormat } from "openai/helpers/zod";
-import { careerSheet, leadWork, openRequest, ownerFacts, type KnowledgeFact } from "@portfolio/interview-core";
+import { broadOpener, careerSheet, openingSheet, leadWork, openRequest, ownerFacts, type KnowledgeFact } from "@portfolio/interview-core";
 import type { AppConfig } from "../config.js";
 import type { LlmGenerationInput, LlmService } from "./interview-service.js";
 import { policy } from "./voice.js";
@@ -8,22 +8,36 @@ import { conversationState, limits, correctionTarget, styleTransfer, completionQ
 import { Draft } from "./contract.js";
 import { deliver, ReplyError } from "./delivery.js";
 import { languageOf } from "./language.js";
+import { mentionsTrying, offered, openable, wantsDemo } from "../../../../interview/demos.js";
 import { authorizationAsked } from "./answers.js";
+import { guidance, mayIntroduce, smallTalk, withoutIntroduction } from "./talk.js";
 
 const format = zodTextFormat(Draft, "portfolio_reply");
 
 export function generationMessages(input: LlmGenerationInput) {
   const { question, history, journal, role, turn, asOf } = input;
   const lang = languageOf(question, languageOf(history.at(-1)?.content ?? ""));
+  const size = guidance(input,lang);
+  if(smallTalk(input))return [
+    {role:"system", content:policy},
+    {role:"user", content:JSON.stringify({conversation:{
+      earlierVisitorMessages:[...journal.earlier.map(e=>e.text),...history.filter(m=>m.role==="user").map(m=>m.content)].slice(-4),
+      visitor:{turn, question}
+    },reminder:size+(mayIntroduce(input)?"":" Do not say who you are.")+" No sources, no claims, alternative null. Write in "+(lang==="fr"?"French":"English")+"."})}
+  ] satisfies OpenAI.Responses.ResponseInput;
   const passage = (fact: KnowledgeFact) => ({
     sourceId:fact.sourceId, assignment:fact.assignmentId, actor:fact.actor, status:fact.status,
-    ...(fact.origin==="owner"?{recordedAt:fact.date}:{date:fact.date}), measurements:fact.measurements.length ? fact.measurements : undefined,
+    ...(fact.origin==="owner"?{recordedAt:fact.date?.match(/\d{4}-\d\d-\d\d/)?.[0]}:{date:fact.date}), measurements:fact.measurements.length ? fact.measurements : undefined,
     text:fact[lang]
   });
   const repair=correctionTarget(input);
   const styleOnly=styleTransfer(question) && !/\b(?:your|my|ton|votre|mon|portfolio|project|projet)\b/i.test(question);
   const academic=completionQuestion(repair??question);
-  const records=[...input.evidence,...input.chronology];
+  // An opener gets the lead work only, so there is no whole file to recite.
+  // The checks still read every record in the input.
+  const opener=broadOpener(repair??question);
+  const leads=new Set([...Object.values(leadWork).flat(),"bio:career","bio:craft-rollout"]);
+  const records=[...input.evidence,...input.chronology].filter(m=>!opener||leads.has(m.chunk.id));
   const selected=styleOnly?[]:academic?records.filter(({chunk})=>chunk.sourceType==="education"):records;
   // Records added in full for a question about the speaker are not search hits.
   // Their reviewed facts say what matters, so the passage is not repeated.
@@ -42,17 +56,22 @@ export function generationMessages(input: LlmGenerationInput) {
     recordingViewed:journal.replay, unverifiedLegacySummary:input.conversationSummary,
     recent:history.map(({role,content},i) => ({
       turn:journal.recentTurns?.[Math.floor(i/2)] ?? turn - history.length/2 + Math.floor(i/2),
-      speaker:role === "user" ? "visitor" : "generated", content
+      speaker:role === "user" ? "visitor" : "generated", content:role === "user" ? content : withoutIntroduction(content) || content
     })),
     visitor:{turn, question}
   };
-  const statements=styleOnly||academic?[]:(input.owner??ownerFacts).filter(f=>f.public).map(passage);
+  // The only things a visitor can open. Without the list the model offers
+  // internal work that nobody outside can try.
+  const trying=!styleOnly&&(wantsDemo(repair??question,history.at(-2)?.content)||mentionsTrying(repair??question));
+  const shown=trying?offered(history):new Set<string>();
+  const statements=styleOnly||academic?[]:(input.owner??ownerFacts).filter(f=>f.public&&(!opener||leads.has(f.sourceId))).map(passage);
   const given=new Set([...statements,...published.flatMap(p=>p.facts??[])].map(f=>f.sourceId));
   return [
     {role:"system", content:policy},
-    {role:"user", content:JSON.stringify({asOf,careerSheet:input.career?.length?{...careerSheet(undefined,given),...(authorizationAsked(question)?{}:{workAuthorization:undefined})}:undefined,published,startingPoints:[undefined,"profile"].includes(openRequest(repair??question))?undefined:leadWork,
-      approvedOwnerStatements:statements,conversation,
-      reminder:styleOnly?undefined:"Answer visitor.question directly and warmly. About Alexandre, add no reason, feeling, reaction, finding or effect that the records do not state. Write in "+(lang==="fr"?"French":"English")+", unless the visitor asks for a reply in another language."})}
+    {role:"user", content:JSON.stringify({asOf,careerSheet:!input.career?.length?undefined:opener?openingSheet():{...careerSheet(undefined,given),...(authorizationAsked(question)?{}:{workAuthorization:undefined})},published,startingPoints:[undefined,"profile"].includes(openRequest(repair??question))?undefined:leadWork,
+      approvedOwnerStatements:statements,
+      canBeOpened:trying?openable.map(d=>({title:d.title,sourceId:d.source,what:d[lang],alreadyOffered:shown.has(d.id)||undefined})):undefined,conversation,
+      reminder:styleOnly?undefined:(trying?"If the visitor wants something to try or see running, offer only canBeOpened, in that order, skipping what was already offered, and say what each one is. Links appear under your reply. Nothing else can be opened from here: say so if they ask for it. ":"")+(size?size+" ":"")+"Answer visitor.question directly and warmly, as “I” even when the visitor says “he” or “Alexandre”. "+(mayIntroduce(input)?"":"Do not say who you are. ")+"About yourself, add no reason, feeling, reaction, finding or effect that the records do not state. claims is [] unless you calculate or reuse the visitor’s own figures. Write in "+(lang==="fr"?"French":"English")+", unless the visitor asks for a reply in another language."})}
   ] satisfies OpenAI.Responses.ResponseInput;
 }
 
