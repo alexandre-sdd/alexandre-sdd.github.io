@@ -83,7 +83,7 @@ test("the career sheet comes from the published page, in date order",()=>{
 });
 
 test("every ordinary request carries the sheet, a private one does not",async()=>{
-  for(const q of ["hello there","Tell me about the hospital forecast.","Tu aimes le café ?"]){
+  for(const q of ["Do you like chess?","Tell me about the hospital forecast.","Tu aimes le café ?"]){
     const prompt=generationMessages((await ask(q,"Sure.")).input)[1].content as string;
     assert.match(prompt,/"careerSheet"/,q);assert.match(prompt,/"jobsInDateOrder"/,q);
   }

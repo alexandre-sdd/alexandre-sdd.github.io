@@ -11,6 +11,7 @@ import { checkClaims, citation, timeline } from "./grounding.js";
 import { identifyAssistant } from "../../../../interview/identity.js";
 import { ReplyError, type GroundingResult } from "./delivery.js";
 import { visitorTurns, suppliedRecords } from "./contract.js";
+import { smallTalk } from "./talk.js";
 import { privateInput } from "../../../../interview/privacy.js";
 
 const protocol = "semantic-v2";
@@ -110,6 +111,8 @@ export function createInterviewService(config: AppConfig, llm: LlmService) {
     };
     const visible=visibleTurns(input);
     input.journal.labels=journal.labels?.filter(l=>visible.has(l.turn) && l.turn<turn);
+    // A hello or a thank-you needs no records, so none are looked up or sent.
+    if(!config.useMockResponses&&smallTalk(input))return {...input,owner:[],searchMode:"none"};
     const hints=retrievalHints(input);
     const repair=correctionTarget(input);
     const query=repair??input.question;
@@ -206,7 +209,8 @@ export function createInterviewService(config: AppConfig, llm: LlmService) {
     };
     const profileSources = unanswered ? [] : ownerFacts
       .filter(fact => fact.public && result.profileIds?.includes(fact.sourceId))
-      .map(({sourceId:id, provenance, date, fr, en}) => ({id, provenance, date, text:result.language === "fr" ? fr : en}));
+      // Where a note came from is for the reviewers. Visitors get its text.
+      .map(({sourceId:id, fr, en}) => ({id, text:result.language === "fr" ? fr : en}));
     const payload = {
       protocol, origin, mode, role, answer:result.answer, projectsUsed, unanswered,
       grounding:result.grounding?.path, language:result.language,
