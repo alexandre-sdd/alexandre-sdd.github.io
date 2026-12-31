@@ -4,6 +4,7 @@ import { loadGeneratedCorpus, ROLE_PRESETS } from "@portfolio/interview-core";
 import { openable } from "../../../../interview/demos.js";
 import { deliver } from "./delivery.js";
 import { createInterviewService } from "./interview-service.js";
+import { shareDeployment } from "./answers.js";
 import { generationMessages } from "./openai-service.js";
 import type { LlmGenerationInput } from "./interview-service.js";
 type ConversationTurn=LlmGenerationInput["history"][number];
@@ -35,6 +36,15 @@ test("an answer that offers nothing to open gets the next demo and its link",asy
   const next=await reply(input(q,[{role:"user",content:"Can I try a demo?"},{role:"assistant",content:"Tomorrow You is a live app."}]),"I’d start with the hospital prototype.");
   assert.match(next.answer,/Condorchito/);
   assert.deepEqual(next.citationIds,["project:condorchito:replay-and-calendar-privacy"]);
+});
+
+test("help with the deployment is not attributed to engineers",()=>{
+  for(const [from,to] of [
+    ["I helped deploy it to production with help from other engineers.","I helped deploy it to production with help from others."],
+    ["I helped deploy it with other engineers on the team.","I helped deploy it with others."],
+    ["J’ai aidé à le déployer avec d’autres ingénieurs.","J’ai aidé à le déployer avec d’autres personnes."],
+    ["I worked with other engineers to check the code.","I worked with other engineers to check the code."]
+  ])assert.equal(shareDeployment(from),to);
 });
 
 test("asked only for a demo, the service answers from the list without a model call",async()=>{
