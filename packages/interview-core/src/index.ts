@@ -1,7 +1,6 @@
 export { buildCorpusFromContent, loadGeneratedCorpus, loadPortfolioContent, writeGeneratedCorpus } from "./corpus.js";
 export { DEFAULT_ROLE_ID, ROLE_PRESETS, ROLE_PRESET_MAP, SEEDED_QUESTIONS } from "./presets.js";
 export { retrieveEvidence, retrievalMode } from "./retrieval.js";
-export { warmUp } from "./warm.js";
 export type {
   CorpusChunk,
   EvidenceLevel,
