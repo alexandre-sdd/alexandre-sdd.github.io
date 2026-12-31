@@ -65,3 +65,16 @@ test("measurements, dates, ratios and within-record differences are reviewable",
   }
   assert.ok(checkClaims("Yes, so it did not.",[]).length);
 });
+
+test("a style transfer carries the preceding explanation without unrelated work or source hints",()=>{
+  const input=fixture();
+  input.history[1].content="Think of it as conducting an orchestra.";
+  input.journal.references=["experience:0"];
+  input.question="Explain caching in the same style.";
+  const {published,conversation,approvedOwnerStatements}=JSON.parse(generationMessages(input)[1].content);
+  assert.deepEqual(published,[]);
+  assert.deepEqual(approvedOwnerStatements,[]);
+  assert.deepEqual(conversation.previousCitationHints,[]);
+  assert.equal(conversation.reusePreviousStyle,true);
+  assert.match(conversation.recent.at(-1).content,/orchestra/);
+});

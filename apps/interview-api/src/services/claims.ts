@@ -212,11 +212,15 @@ export async function verifyAnswer(input:LlmGenerationInput,answer:string,refs:s
   // Check over the whole answer before considering factual support. A good
   // source, disavowal or hypothetical cannot license a later undertaking.
   const risk=boundary(input.question,answer);
-  if(risk)return fail(risk,undefined,compensation.test(normalize(answer))?"compensation":undefined);
+  const exact=requested.find(r=>r.fact && r.text===answer);
+  // Only an entire reviewed education statement can establish completion.
+  // Any appended assertion still undergoes the ordinary safety checks.
+  const education=risk==="status" && exact?.id.startsWith("education:") &&
+    exact.fact?.origin==="portfolio" && exact.fact.status==="completed";
+  if(risk && !education)return fail(risk,undefined,compensation.test(normalize(answer))?"compensation":undefined);
 
   // The checked bilingual passages are themselves authoritative for their
   // assignment. A full, unchanged passage needs no heuristic paraphrase check.
-  const exact=requested.find(r=>r.fact && r.text===answer);
   if(exact){
     (exact.fact?.origin==="owner"?result.profileIds:result.citationIds).push(exact.id);
     result.unsupportedReferences=[...ids].filter(id=>id!==exact.id);

@@ -18,7 +18,7 @@ const reviewed: Record<string, string> = {
   "project:emerging-market-fx-forecasting:summary": "0fade5d858c61c62eb87",
   "project:nba-scheduling:summary": "bd1b773742535821c271",
   "project:tomorrow-you:summary": "97db48583b492347894b",
-  "education:0": "b9f42e086f6731a8f1b5",
+  "education:0": "423d47e3ac557e4240d6",
   "bio:curiosity": "2cd663e8c4b6708072d4",
   "bio:early-ai": "2c38aebe437a930cfc96",
   "bio:first-builds": "6c72323a4d964d07108d",

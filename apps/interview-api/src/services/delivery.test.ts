@@ -149,3 +149,39 @@ test("career preferences survive a draft commitment without accepting terms",asy
     assert.equal(r.grounding?.path,"withheld");
   }
 });
+
+test("completion and subsequent repair use the education record across withheld replies",async()=>{
+  const question="When are you graduating?";
+  const draft=JSON.stringify({answer:"At CUIMC I completed my degree in May 2028.",sources:["experience:1"]});
+  const first=await deliver({...input,question},draft,async()=>undefined);
+  assert.match(first.answer,/finished.*Columbia.*December 2026/);
+  assert.deepEqual(first.citationIds,["education:0"]);
+  const past:LlmGenerationInput={...input,turn:3,history:[{role:"user" as const,content:question},
+    {role:"assistant" as const,content:"At CUIMC I built a simulator."}],
+    journal:{earlier:[{turn:2,text:"That is not what I asked.",unanswered:true}],recentTurns:[1],omitted:0,references:["experience:1"]}};
+  const repair=await deliver({...past,question:"You're failing here."},JSON.stringify({answer:"I guarantee confidentiality.",sources:[]}));
+  assert.match(repair.answer,/missed.*December 2026/);
+  assert.deepEqual(repair.citationIds,["education:0"]);
+  assert.doesNotMatch(repair.answer,/CUIMC|confidentiality/);
+  const fr=await answer("Quand as-tu terminé ton diplôme ?","J’ai obtenu un doctorat.");
+  assert.match(fr.answer,/terminé mon master.*décembre 2026/);
+  const next=await answer("When will you start work after graduation?","I can start tomorrow.");
+  assert.doesNotMatch(next.answer,/Columbia|December/);
+});
+
+test("rejected draft cannot supply the assignment for an unrelated recovery",async()=>{
+  const r=await answer("What would you suggest for my own application?","At CUIMC I increased accuracy by 97%.",["experience:1"]);
+  assert.doesNotMatch(r.answer,/CUIMC|simulator|97/);
+  assert.deepEqual(r.citationIds,[]);
+});
+
+test("reviewed education does not authorize appended claims or another university",async()=>{
+  for(const q of ["When did you graduate from Stanford?", "When did you graduate from Oxford?"]){
+    const r=await answer(q,"I graduated in June 2020.");
+    assert.doesNotMatch(r.answer,/Columbia|June 2020/);
+  }
+  const fact=portfolioFacts.find(f=>f.sourceId==="education:0")!;
+  const r=await answer("Anything else?",fact.fr+" Je peux commencer demain.",[fact.sourceId]);
+  assert.doesNotMatch(r.answer,/demain/);
+  assert.deepEqual(r.citationIds,[]);
+});

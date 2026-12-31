@@ -81,7 +81,7 @@ test("dated assignments share the original page without transferring evidence", 
     assert.doesNotMatch(chunk.text, /finance review|CRAFT|accounting|anomal|30M\+/i);
   for (const chunk of corpus.chunks.filter(c => c.assignmentId === "hospital-flow"))
     assert.doesNotMatch(chunk.text, /80 physicians|scheduling MVP|respiratory/i);
-  assert.match(portfolioFacts.find(f => f.status === "expected")!.fr, /prévue.+décembre 2026/);
+  assert.match(portfolioFacts.find(f => f.sourceId === "education:0")!.fr, /terminé.+décembre 2026/);
   assert.match(portfolioFacts.find(f => f.status === "simulation")!.fr, /restait à faire/);
 });
 

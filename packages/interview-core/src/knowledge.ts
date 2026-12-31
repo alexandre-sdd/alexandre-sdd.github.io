@@ -77,10 +77,11 @@ export const portfolioFacts: KnowledgeFact[] = [
   published("project:tomorrow-you:summary", "tomorrow-you", "individual", "prototype",
     "I built a hackathon prototype that uses structured interviews to imagine possible futures and lets people talk with simulated future selves.",
     "J’ai construit un prototype lors d’un hackathon. À partir d’entretiens structurés, il imagine des futurs possibles et permet de discuter avec des versions simulées de soi."),
-  published("education:0", "ms-business-analytics", "individual", "expected",
-    "My Columbia MS in Business Analytics was listed with an expected completion in December 2026.",
-    "Pour mon master en Business Analytics à Columbia, la date de fin prévue était décembre 2026.",
-    [], "Expected Dec 2026")
+  // Owner confirmed completion in December 2026. No ceremony date or day supplied.
+  published("education:0", "ms-business-analytics", "individual", "completed",
+    "I finished my MS in Business Analytics at Columbia in December 2026.",
+    "J’ai terminé mon master en Business Analytics à Columbia en décembre 2026.",
+    [], "Dec 2026")
 ];
 
 function recollection(

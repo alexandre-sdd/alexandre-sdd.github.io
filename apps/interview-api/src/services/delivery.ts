@@ -3,6 +3,7 @@ import { z } from "zod";
 import { ownerFacts, type ScoreSupport } from "@portfolio/interview-core";
 import { availableMonth, matchAssignment, verifyAnswer, type Verification } from "./claims.js";
 import type { LlmAnswer, LlmGenerationInput } from "./interview-service.js";
+import { correctionTarget, completionQuestion, styleTransfer } from "./continuity.js";
 import { protectedRequest } from "./sensitive.js";
 import { languageOf } from "./language.js";
 
@@ -48,7 +49,7 @@ const gaps:Record<Gap,[string,string]> = {
 
 function careerDirection(input:LlmGenerationInput) {
   const q=input.question.toLowerCase().normalize("NFD").replace(/\p{M}/gu,"");
-  if(/\b(?:career|aspirations?|professional goals?|next (?:job|role|position)|carriere|ambitions?|prochain poste|objectifs? professionnels?)\b/.test(q))return true;
+  if(/\b(?:career|next (?:step|chapter|move) in life|aspirations?|professional goals?|next (?:job|role|position)|carriere|ambitions?|prochain poste|objectifs? professionnels?)\b/.test(q))return true;
   // A short, standalone question about the speaker's future is ambiguous
   // in an ongoing technical discussion. Keep that context authoritative.
   const last=input.history.at(-1)?.content;
@@ -56,6 +57,29 @@ function careerDirection(input:LlmGenerationInput) {
   const opening=!input.history.length && !input.journal.earlier.length && !input.journal.omitted;
   return (opening || introduction || input.journal.references.includes("bio:career")) &&
     /\b(?:your next (?:step|move|chapter)|next for you|tes projets|ta prochaine etape|votre prochaine etape|la suite pour (?:toi|vous))\b[ ?!.…]*$/.test(q);
+}
+
+// Bind completion to the reviewed education record, never to a clinical
+// project at the same institution or to an inferred employment start date.
+function educationReply(input:LlmGenerationInput,lang:Language,repair?:string){
+  const q=repair??input.question;
+  if(!completionQuestion(q))return;
+  const records=[...input.evidence,...input.chronology].filter(({chunk})=>chunk.sourceType==="education");
+  const completed=records.flatMap(({chunk})=>(chunk.facts??[]).filter(f=>
+    f.public && f.status==="completed" && f.sourceId===chunk.id && f.origin==="portfolio"));
+  const named=q.match(/(?:\bfrom|\bat|\bchez|à)\s+([\p{L}-]+)/iu)?.[1];
+  const matches=completed.filter(f=>!named || f[lang].toLowerCase().includes(named.toLowerCase()));
+  if(matches.length!==1)return;
+  const fact=matches[0];
+  const fr=lang==="fr";
+  if(repair && input.history.at(-1)?.content.includes(fact[lang])){
+    return {answer:fr?"Quel détail sur la fin de mes études vouliez-vous préciser ?":
+      "Which detail about finishing my studies did you mean?",citationIds:[],profileIds:[]};
+  }
+  const prefix=repair?(fr?"Pardon, je reprends. ":"Sorry, I missed your question. "):"";
+  const precision=/\b(?:day|exact|ceremony|commencement|jour|cérémonie)\b/iu.test(q)
+    ? (fr?" Je n’ai pas de date plus précise à donner.":" I only have the month confirmed."):"";
+  return {answer:prefix+fact[lang]+precision,citationIds:[fact.sourceId],profileIds:[]};
 }
 
 // Recovery starts over. No substring, citation or proposed quantity from the
@@ -73,6 +97,10 @@ function reconstruct(input:LlmGenerationInput, review:Verification, lang:Languag
     const preference=ownerFacts.find(f=>f.public && f.status==="preference" && f.sourceId==="bio:career");
     if(preference)return {answer:preference[lang],citationIds,profileIds:[preference.sourceId]};
   }
+  if((correctionTarget(input) || styleTransfer(question)) && !protectedRequest(question)){
+    return {answer:fr?"Je me suis écarté de votre demande. Quel point dois-je reprendre ?":
+      "I lost the thread. Which part should I revisit?",citationIds,profileIds};
+  }
   let story="";
   if ((gap==="commitment" || gap==="availability") &&
       /\b(?:start|available|availability|commencer|disponible|disponibilit\w*|début)\b/iu.test(question)) {
@@ -85,7 +113,8 @@ function reconstruct(input:LlmGenerationInput, review:Verification, lang:Languag
     }
   } else if (!["action","privacy","status","availability","employment","commitment","compensation"].includes(gap)) {
     const pool=[...input.evidence,...input.chronology];
-    const focus=matchAssignment(input,question) ?? review.assignmentId;
+    // A rejected draft cannot choose the subject of its own replacement.
+    const focus=matchAssignment(input,question);
     const facts=[...pool.flatMap(({chunk})=>chunk.facts?.filter(f=>f.origin==="portfolio"&&f.sourceId===chunk.id)??[]),...ownerFacts]
       .filter(f=>f.public && f.assignmentId===focus);
     const improvement=/improv|gain|uplift|better|baseline|accuracy|reduc|lift|amélior|précision|rédu|référence|performance/iu.test(question);
@@ -95,7 +124,7 @@ function reconstruct(input:LlmGenerationInput, review:Verification, lang:Languag
     const professional=facts.find(f=>f.origin==="portfolio");
     const stage=["deployment","adoption","location","date"].includes(gap);
     const passage=stage && rollout ? rollout :
-      gap==="qualification" ? facts.find(f=>f.status==="expected") :
+      gap==="qualification" ? facts.find(f=>f.status==="completed") :
       gap==="improvement"||gap==="measurement" ? scale : professional;
     if(passage){
       story=passage[lang];
@@ -124,16 +153,20 @@ export async function deliver(input:LlmGenerationInput, json:string, score?:Scor
   const requested=languageOf(input.question,languageOf(input.history.at(-1)?.content??""));
   const language=languageOf(draft.answer,requested);
   const review=await verifyAnswer(input,draft.answer,draft.sources,language,score);
-  const visible=review.reason ? reconstruct(input,review,requested)
-    : {answer:draft.answer,citationIds:review.citationIds,profileIds:review.profileIds};
+  const repair=correctionTarget(input);
+  const academic=educationReply(input,requested,repair);
+  const recovery=academic && (review.reason || repair || draft.answer!==academic.answer ||
+    !review.citationIds.includes(academic.citationIds[0])) ? academic : undefined;
+  const visible=recovery ?? (review.reason ? reconstruct(input,review,requested)
+    : {answer:draft.answer,citationIds:review.citationIds,profileIds:review.profileIds});
   const sourced=visible.citationIds.length+visible.profileIds.length>0;
-  const path=!review.reason ? "direct" : (sourced || review.reason==="identity") ? "reconstructed" : "withheld";
+  const path=!review.reason && !recovery ? "direct" : (sourced || review.reason==="identity") ? "reconstructed" : "withheld";
   const excerpts=new Map<string,string[]>();
   for(const {chunk} of [...input.evidence,...input.chronology]){
     if(visible.citationIds.includes(chunk.id)) excerpts.set(chunk.id,[chunk.text]);
   }
-  return {...visible,language:review.reason?requested:language,
-    confidence:review.reason?"low":undefined,
+  return {...visible,language:review.reason||recovery?requested:language,
+    confidence:review.reason||recovery?"low":undefined,
     grounding:{path,excerpts,checks:review.checks,unsupportedReferences:review.unsupportedReferences,
-      decisions:[{group:1,reason:review.reason??(sourced?"sourced":"ordinary"),outcome:path==="direct"?"released":path}]}};
+      decisions:[{group:1,reason:review.reason??(recovery?"education":sourced?"sourced":"ordinary"),outcome:path==="direct"?"released":path}]}};
 }

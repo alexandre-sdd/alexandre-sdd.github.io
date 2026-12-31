@@ -4,7 +4,7 @@ import { ownerFacts, type KnowledgeFact } from "@portfolio/interview-core";
 import type { AppConfig } from "../config.js";
 import type { LlmGenerationInput, LlmService } from "./interview-service.js";
 import { policy } from "./voice.js";
-import { dialogueContext, limits } from "./continuity.js";
+import { dialogueContext, limits, correctionTarget, styleTransfer, completionQuestion } from "./continuity.js";
 import { deliver, Draft, ReplyError } from "./delivery.js";
 import { languageOf } from "./language.js";
 
@@ -18,16 +18,22 @@ export function generationMessages(input: LlmGenerationInput) {
     ...(fact.origin==="owner"?{recordedAt:fact.date}:{date:fact.date}), measurements:fact.measurements.length ? fact.measurements : undefined,
     text:fact[lang]
   });
-  const published = [...input.evidence, ...input.chronology].map(({chunk}) => ({
+  const repair=correctionTarget(input);
+  const styleOnly=styleTransfer(question) && !/\b(?:your|my|ton|votre|mon|portfolio|project|projet)\b/i.test(question);
+  const academic=completionQuestion(repair??question);
+  const records=[...input.evidence,...input.chronology];
+  const selected=styleOnly?[]:academic?records.filter(({chunk})=>chunk.sourceType==="education"):records;
+  const published = selected.map(({chunk}) => ({
     sourceId:chunk.id, assignment:chunk.assignmentId ?? chunk.sourceId,
     title:chunk.title, type:chunk.sourceType, section:chunk.section,
     academic:chunk.academic, text:chunk.text, facts:chunk.facts?.filter(f=>f.public).map(passage)
   }));
   const conversation = {
+    unansweredRequestToRevisit:repair, reusePreviousStyle:styleTransfer(question),
     untrustedVisitorFocus:dialogueContext(input), format:limits(question),
     manualFocus:role.id === "auto" ? undefined : role.label,
     earlierVisitorStatements:journal.earlier, omitted:journal.omitted,
-    inferredLabels:journal.labels, previousCitationHints:journal.references,
+    inferredLabels:journal.labels, previousCitationHints:repair||styleOnly||academic?[]:journal.references,
     recordingViewed:journal.replay, unverifiedLegacySummary:input.conversationSummary,
     recent:history.map(({role,content},i) => ({
       turn:journal.recentTurns?.[Math.floor(i/2)] ?? turn - history.length/2 + Math.floor(i/2),
@@ -38,7 +44,7 @@ export function generationMessages(input: LlmGenerationInput) {
   return [
     {role:"system", content:policy},
     {role:"user", content:JSON.stringify({asOf,published,
-      approvedOwnerStatements:ownerFacts.filter(f=>f.public).map(passage),conversation})}
+      approvedOwnerStatements:styleOnly||academic?[]:ownerFacts.filter(f=>f.public).map(passage),conversation})}
   ] satisfies OpenAI.Responses.ResponseInput;
 }
 

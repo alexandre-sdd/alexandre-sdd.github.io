@@ -71,3 +71,27 @@ export function limits(question: string): Limits {
   }
   return result;
 }
+
+// A complaint about an earlier answer is not a request for the project it
+// names. Resolve the last substantive visitor request, including public gaps.
+const fold=(s:string)=>s.normalize("NFD").toLowerCase().replace(/\p{M}/gu,"").replace(/[’']/g," ");
+const complaint=/\b(?:not what i (?:asked|meant)|didn t (?:answer|ask)|missed (?:my|the) (?:point|question)|off topic|wrong (?:answer|topic)|you (?:are |re )?(?:wrong|f(?:ai|ia)l(?:ing|ed)?|lost)|try again|hors sujet|pas (?:ma question|ce que j ai demande)|tu (?:te trompes|reponds a cote))\b/;
+export function correctionTarget(input:LlmGenerationInput){
+  const q=fold(input.question);
+  if(!complaint.test(q)||q.split(/\s+/).length>24)return;
+  // A new explicit question after the complaint takes precedence.
+  if(/[.!?]\s*(?:when|what|how|where|quand|comment|quel)\b/.test(q)||/\b(?:instead|rather|plutot|i asked (?:about|when|where|how|what))\b/.test(q))return;
+  return [...visitorStatements(input)].sort(([a],[b])=>b-a)
+    .find(([turn,text])=>turn<input.turn && !complaint.test(fold(text)))?.[1];
+}
+
+export function completionQuestion(question:string){
+  const q=fold(question);
+  return q.length<130 && !/[?!.]\s*\w/.test(q) && /\b(?:graduat(?:e|ed|ing|ion)|finish(?:ing)? (?:your |the )?(?:degree|studies|master s|program)|fin (?:de |des |d )?(?:tes |vos |mes )?(?:etudes|master)|diplome|diplomee)\b/.test(q)
+    && /\b(?:when|date|month|year|day|already|have you graduated|did you graduate|quand|mois|annee|deja)\b/.test(q)
+    && !/\b(?:after|before|since|until|once|apres|avant|depuis|if|si|and|et|job|start|work|available|disponible|they|my|their|students|team|class|school year|thesis|advice|admission|apply|applications?|programs|ceremonies|admissions|high school|friend|brother|sister|phd|bachelor|doctorat|licence)\b/.test(q);
+}
+
+export function styleTransfer(question:string){
+  return /\b(?:(?:same|similar) (?:style|tone|format|way|voice)|(?:meme|ce) (?:style|ton|format)|meme maniere|comme (?:ca|avant))\b/.test(fold(question));
+}

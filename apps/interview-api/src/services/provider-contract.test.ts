@@ -98,3 +98,29 @@ for(const mode of ["http","eof","aborted","malformed","incomplete","mismatch","d
     assert.equal(requests.length,2);
   });
 }
+
+test("repair follows the visitor's graduation question through a rejected topic and an unanswered turn",async t=>{
+  const requests:any[]=[];
+  const app=buildApp(config,createOpenAiInterviewService(config,transport("ok",requests)));
+  t.after(()=>app.close());
+  const history=[
+    {role:"user",content:"When are you graduating?"},
+    {role:"assistant",content:"I worked on the CUIMC simulator."}
+  ];
+  const objection="Why are you talking about CUIMC this is not what I asked";
+  const correction={question:objection,history};
+  const retry={question:"you're fialing bruv",history,journal:{
+    earlier:[{turn:2,text:objection,unanswered:true}],recentTurns:[1],omitted:0,references:["experience:1"]}};
+  for(const payload of [{question:history[0].content},correction,retry]){
+    const response=await app.inject({method:"POST",url:"/v1/interview/stream",payload});
+    assert.equal(response.statusCode,200);
+    const final=events(response.body).at(-1).payload;
+    assert.match(final.answer,/finished.*Columbia.*December 2026/);
+    assert.deepEqual(final.citations.map((c:any)=>c.id),["education:0"]);
+    assert.equal(final.unanswered,false);
+    const sent=JSON.parse(requests.at(-1).input[1].content);
+    assert.ok(sent.published.length && sent.published.every((c:any)=>c.type==="education"));
+    assert.deepEqual(sent.conversation.previousCitationHints,[]);
+  }
+  assert.equal(requests.length,3);
+});

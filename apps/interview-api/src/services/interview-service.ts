@@ -200,7 +200,7 @@ export function createInterviewService(config: AppConfig, llm: LlmService) {
     answerQuestion: (params: InterviewRequest) => run(params),
     streamQuestion: (params: InterviewRequest, emit: Emit) => run(params, emit),
     getConfigPayload: () => ({
-      protocol, version:"3.5.2", defaultRoleId:DEFAULT_ROLE_ID, roles:ROLE_PRESETS, seededQuestions:SEEDED_QUESTIONS,
+      protocol, version:"3.5.3", defaultRoleId:DEFAULT_ROLE_ID, roles:ROLE_PRESETS, seededQuestions:SEEDED_QUESTIONS,
       corpus:{generatedAt:corpus.generatedAt, chunkCount:corpus.chunkCount}
     }),
     async searchEvidence(query: string, _roleId?: string, topK = top) {
