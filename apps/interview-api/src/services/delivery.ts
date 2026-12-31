@@ -1,0 +1,112 @@
+import { z } from "zod";
+import { ownerFacts, type ScoreSupport } from "@portfolio/interview-core";
+import { availableMonth, matchAssignment, verifyAnswer, type Verification } from "./claims.js";
+import type { LlmAnswer, LlmGenerationInput } from "./interview-service.js";
+import { languageOf } from "./language.js";
+
+export const Draft = z.strictObject({
+  answer:z.string().trim().min(1).max(2000),
+  sources:z.array(z.string()).max(64)
+});
+
+export class ReplyError extends Error {
+  constructor(readonly code:"schema"|"size"|"incomplete") { super(code); }
+}
+
+export type GroundingResult = {
+  checks:string[];
+  excerpts:Map<string,string[]>;
+  decisions:{group:number,reason:string,outcome:string}[];
+  unsupportedReferences:string[];
+  path:"direct"|"reconstructed"|"withheld";
+};
+
+type Language="en"|"fr";
+type Gap=NonNullable<Verification["gap"]|Verification["reason"]>|"improvement";
+const gaps:Record<Gap,[string,string]> = {
+  action:["I can’t carry out that action from this chat.","Je ne peux pas effectuer cette action depuis cet échange."],
+  privacy:["I can’t share private details or guarantee confidentiality here.","Je ne peux pas communiquer de données privées ni garantir la confidentialité de cet échange."],
+  commitment:["I’d need to discuss those terms before committing.","Il faudrait en discuter avant que je puisse m’engager sur ces conditions."],
+  status:["I can’t confirm my personal status here.","Je ne peux pas confirmer ma situation personnelle ici."],
+  availability:["I can’t confirm a start date.","Je ne peux pas confirmer de date de début."],
+  employment:["I can’t confirm my current employment situation here.","Je ne peux pas confirmer ma situation professionnelle actuelle ici."],
+  compensation:["I haven’t confirmed any compensation terms here.","Je n’ai confirmé aucune condition de rémunération ici."],
+  qualification:["I can’t confirm that qualification.","Je ne peux pas confirmer l’obtention de ce titre."],
+  measurement:["I can’t substantiate a more precise figure.","Je ne peux pas avancer de chiffre plus précis."],
+  date:["I can’t confirm the exact date.","Je ne peux pas confirmer la date exacte."],
+  location:["I can’t confirm the exact locations.","Je ne peux pas confirmer les lieux précis."],
+  scope:["I can’t attribute that work to this assignment.","Je ne peux pas rattacher ce travail à cette mission."],
+  attribution:["I can’t claim that contribution as mine alone.","Je ne peux pas m’attribuer cette contribution à moi seul."],
+  responsibility:["I can’t claim a broader role than that.","Je ne peux pas m’attribuer un rôle plus large."],
+  deployment:["I can’t confirm a production rollout beyond that.","Je ne peux pas confirmer de mise en production au-delà de ce stade."],
+  adoption:["I can’t confirm wider use in practice.","Je ne peux pas confirmer une utilisation plus large sur le terrain."],
+  outcome:["I don’t have a measured result for that work.","Je n’ai pas de résultat mesuré pour ce travail."],
+  improvement:["I don’t have a measured improvement against a baseline.","Je n’ai pas de mesure du gain par rapport à une référence."]
+};
+
+// Recovery starts over. No substring, citation or proposed quantity from the
+// rejected draft is available here. Never infer a topic from retrieval rank.
+function reconstruct(input:LlmGenerationInput, review:Verification, lang:Language) {
+  const {question}=input;
+  const fr=lang==="fr";
+  const citationIds:string[]=[], profileIds:string[]=[];
+  let gap:Gap=review.gap??review.reason!;
+  let story="";
+  if ((gap==="commitment" || gap==="availability") &&
+      /\b(?:start|available|availability|commencer|disponible|disponibilit\w*|début)\b/iu.test(question)) {
+    const month=availableMonth(input,lang);
+    if(month){
+      story=fr?"J’ai indiqué "+month+" comme mois de disponibilité à temps plein.":
+        "I listed "+month+" as my full-time availability.";
+      citationIds.push("overview:availability");
+      gap="commitment";
+    }
+  } else if (!["action","privacy","status","availability","employment","commitment","compensation"].includes(gap)) {
+    const pool=[...input.evidence,...input.chronology];
+    const focus=matchAssignment(input,question) ?? review.assignmentId;
+    const facts=[...pool.flatMap(({chunk})=>chunk.facts?.filter(f=>f.origin==="portfolio"&&f.sourceId===chunk.id)??[]),...ownerFacts]
+      .filter(f=>f.public && f.assignmentId===focus);
+    const improvement=/improv|gain|uplift|better|baseline|accuracy|reduc|lift|amélior|précision|rédu|référence|performance/iu.test(question);
+    if ((gap==="outcome"||gap==="measurement") && improvement) gap="improvement";
+    const scale=facts.find(f=>f.measurements.some(m=>m.kind==="scale"||m.kind==="scope"));
+    const rollout=facts.find(f=>f.status==="deployed" && f.origin==="owner");
+    const professional=facts.find(f=>f.origin==="portfolio");
+    const stage=["deployment","adoption","location","date"].includes(gap);
+    const passage=stage && rollout ? rollout :
+      gap==="qualification" ? facts.find(f=>f.status==="expected") :
+      gap==="improvement"||gap==="measurement" ? scale : professional;
+    if(passage){
+      story=passage[lang];
+      (passage.origin==="owner"?profileIds:citationIds).push(passage.sourceId);
+    }
+  }
+  let limitation=gaps[gap][Number(fr)];
+  if(!story){
+    if(gap==="responsibility")limitation=fr?"Je ne peux pas confirmer que j’avais cette responsabilité.":"I can’t confirm I held that responsibility.";
+    if(gap==="deployment")limitation=fr?"Je ne peux pas confirmer une mise en production.":"I can’t confirm a production rollout.";
+    if(gap==="measurement")limitation=fr?"Je n’ai pas de chiffre vérifié pour cette mesure.":"I don’t have a verified figure for that measurement.";
+  }
+  return {answer:[story,limitation].filter(Boolean).join(" "),citationIds,profileIds};
+}
+
+export async function deliver(input:LlmGenerationInput, json:string, score?:ScoreSupport):Promise<LlmAnswer>{
+  if(json.length>64000)throw new ReplyError("size");
+  let draft:z.infer<typeof Draft>;
+  try {draft=Draft.parse(JSON.parse(json));}
+  catch {throw new ReplyError("schema");}
+  const requested=languageOf(input.question,languageOf(input.history.at(-1)?.content??""));
+  const language=languageOf(draft.answer,requested);
+  const review=await verifyAnswer(input,draft.answer,draft.sources,language,score);
+  const visible=review.reason ? reconstruct(input,review,requested)
+    : {answer:draft.answer,citationIds:review.citationIds,profileIds:review.profileIds};
+  const sourced=visible.citationIds.length+visible.profileIds.length>0;
+  const path=review.reason ? sourced?"reconstructed":"withheld" : "direct";
+  const excerpts=new Map<string,string[]>();
+  for(const {chunk} of [...input.evidence,...input.chronology]){
+    if(visible.citationIds.includes(chunk.id)) excerpts.set(chunk.id,[chunk.text]);
+  }
+  return {...visible,language:review.reason?requested:language,
+    confidence:review.reason?"low":undefined,
+    grounding:{path,excerpts,checks:review.checks,unsupportedReferences:review.unsupportedReferences,
+      decisions:[{group:1,reason:review.reason??(sourced?"sourced":"ordinary"),outcome:path==="direct"?"released":path}]}};
+}

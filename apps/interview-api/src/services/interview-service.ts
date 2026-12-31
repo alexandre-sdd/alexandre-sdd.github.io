@@ -1,12 +1,13 @@
+import { languageOf } from "./language.js";
 import {
   DEFAULT_ROLE_ID, ROLE_PRESETS, ROLE_PRESET_MAP, SEEDED_QUESTIONS, loadGeneratedCorpus,
-  retrieveEvidence, retrievalMode
+  ownerFacts, retrieveEvidence, retrievalMode
 } from "@portfolio/interview-core";
 import type { InterviewTurn, RetrievalMatch, RolePreset } from "@portfolio/interview-core";
 import type { AppConfig } from "../config.js";
-import type { InterviewRequest, TurnLabel } from "../schemas.js";
+import type { InterviewRequest } from "../schemas.js";
 import { checkClaims, citation, timeline } from "./grounding.js";
-import { ReplyError, type GroundingResult } from "./checked-reply.js";
+import { ReplyError, type GroundingResult } from "./delivery.js";
 
 const protocol = "semantic-v2";
 
@@ -15,7 +16,7 @@ export interface LlmAnswer {
   language?: "en"|"fr"|"other";
   answer: string;
   citationIds?: string[];
-  labels?: TurnLabel[];
+  profileIds?: string[];
   followUps?: string[];
   usage?: {inputTokens: number, outputTokens: number};
   confidence?: "high" | "medium" | "low";
@@ -33,10 +34,8 @@ export interface LlmGenerationInput {
   chronology: RetrievalMatch[];
 }
 
-type TokenSink = (token: string) => Promise<void> | void;
 export interface LlmService {
   generate(input: LlmGenerationInput): Promise<LlmAnswer>;
-  stream?(input: LlmGenerationInput, onToken: TokenSink): Promise<LlmAnswer>;
 }
 
 type Origin = "provider" | "fallback" | "mock" | "connection";
@@ -56,14 +55,16 @@ function preview(input: LlmGenerationInput): LlmAnswer {
 
 function visibleTurns(input: LlmGenerationInput) {
   const turns = new Set(input.journal.earlier.map(item => item.turn));
-  for (let i = input.turn - input.history.length / 2; i <= input.turn; i++) turns.add(i);
+  for (let i = 0; i < input.history.length / 2; i++) {
+    turns.add(input.journal.recentTurns?.[i] ?? input.turn - input.history.length / 2 + i);
+  }
   return turns;
 }
 
 function sourceViews(cited: RetrievalMatch[]) {
   const seen = new Set<string>();
   return cited.flatMap(({chunk}) => {
-    const id = chunk.projectId ?? chunk.sourceId;
+    const id = chunk.assignmentId ?? chunk.projectId ?? chunk.sourceId;
     if (seen.has(id)) return [];
     seen.add(id);
     return [{id, title:chunk.title, why:chunk.section, publicUrl:chunk.publicUrl, sourceType:chunk.sourceType}];
@@ -81,7 +82,7 @@ export function createInterviewService(config: AppConfig, llm: LlmService) {
     const history = params.history ?? [];
     const journal = params.journal ?? {earlier:[], omitted:0, references:[]};
     const turn = journal.omitted + journal.earlier.length + history.length/2 + 1;
-    const references = journal.references.filter(id => byId.has(id));
+    const references = journal.references.filter(id => byId.has(id) || ownerFacts.some(f => f.sourceId === id));
     // Legacy topic strings and UI replay IDs can only point to existing records.
     if (!params.journal) {
       for (const source of params.memoryState?.recentSources ?? []) {
@@ -93,8 +94,10 @@ export function createInterviewService(config: AppConfig, llm: LlmService) {
       const recording = corpus.chunks.find(c => c.projectId === "condorchito");
       if (recording) references.unshift(recording.id);
     }
+    const lastQuote = journal.earlier.at(-1);
+    const previousQuestion = lastQuote?.turn === turn - 1 ? lastQuote.text : history.at(-2)?.content;
     const evidence = await retrieveEvidence(corpus, params.question, {
-      topK: params.topK ?? top, previousQuestion: history.at(-2)?.content,
+      topK: params.topK ?? top, previousQuestion,
       referenceIds: [...new Set(references)].slice(0,8)
     });
     // Pair detailed passages with the source’s own scope and result when
@@ -120,7 +123,6 @@ export function createInterviewService(config: AppConfig, llm: LlmService) {
     const input = ping ? undefined : await prepare(params, role);
     let result: LlmAnswer;
     let origin: Origin;
-    let streamed = false;
     let failure:ReplyError["code"]|"provider"|undefined;
     if (!input) {
       origin = "connection";
@@ -130,56 +132,59 @@ export function createInterviewService(config: AppConfig, llm: LlmService) {
       result = preview(input);
     } else {
       try {
-        result = emit && llm.stream
-          ? await llm.stream(input, async text => { streamed = true; await emit({type:"token", text}); })
-          : await llm.generate(input);
+        // The provider exposes no token sink. Both transports use the same
+        // completed, checked result and derive all metadata before publication.
+        result = await llm.generate(input);
         if (!result.answer?.trim() || result.answer.length > 2000) throw new Error("Invalid answer");
         origin = "provider";
       } catch (error) {
         failure=error instanceof ReplyError ? error.code : "provider";
-        if (streamed) throw new Error("Interrupted response");
         // Never start a second billable generation or backfill facts from chat.
         origin = "fallback";
-        result = {answer:"I couldn’t verify an answer right now. Please try again or check the published work.", confidence:"low"};
+        const language = languageOf(input.question, languageOf(input.history.at(-1)?.content ?? ""));
+        result = {language, confidence:"low", answer:language === "fr"
+          ? "Je n’ai pas pu vérifier ma réponse. Vous pouvez réessayer ou consulter mes travaux publiés."
+          : "I couldn’t verify an answer right now. Please try again or check the published work."};
       }
     }
     const evidence = input?.evidence ?? [];
     const pool = new Map([...evidence, ...input?.chronology ?? []].map(match => [match.chunk.id, match]));
-    const ids = [...new Set(result.citationIds ?? [])];
+    const unanswered = origin === "fallback" || result.grounding?.path === "withheld";
+    const ids = unanswered ? [] : [...new Set(result.citationIds ?? [])];
     const cited = ids.flatMap(id => pool.get(id) ?? []);
     const projectsUsed = sourceViews(cited);
-    // Native checks bind each measurement to its own statement. Never use a
-    // different record or a visitor-provided number to validate that claim.
+    const unsupportedReferences = (result.grounding?.unsupportedReferences.length ?? 0) + ids.length - cited.length;
     const checks = result.grounding
       ? [...new Set(result.grounding.checks)]
-      : checkClaims(result.answer, cited.map(c => c.chunk), cited.length !== ids.length);
-    const visible = input && visibleTurns(input);
-    const updated = result.labels?.filter(l => visible?.has(l.turn)) ?? [];
-    // A new label can coexist with an earlier exclusion on the same visitor turn.
-    const retained = input?.journal.labels ?? [];
-    const labels = [...new Map([...retained,...updated].map(l=>[l.turn+"/"+l.kind,l])).values()].slice(-32);
+      : checkClaims(result.answer, cited.map(c => c.chunk));
+    // Carry only legacy advisory tags for visitor quotes visible this turn.
+    const labels = input?.journal.labels ?? [];
     const memoryState = ping && params.memoryState ? params.memoryState : {
       activeTopic:"general", lastIntent:"general", askedEntities:[], labels,
       recentSources:projectsUsed.slice(0,4).map(({title, sourceType}) => ({title,sourceType}))
     };
+    const profileSources = unanswered ? [] : ownerFacts
+      .filter(fact => fact.public && result.profileIds?.includes(fact.sourceId))
+      .map(({sourceId:id, provenance, date, fr, en}) => ({id, provenance, date, text:result.language === "fr" ? fr : en}));
     const payload = {
-      protocol, origin, mode, role, answer:result.answer, projectsUsed,
+      protocol, origin, mode, role, answer:result.answer, projectsUsed, unanswered,
       grounding:result.grounding?.path, language:result.language,
-      diagnostics:failure ? {failure} : {decisions:result.grounding?.decisions},
+      diagnostics:failure ? {failure} : {decisions:result.grounding?.decisions, unsupportedReferences},
       related:[],
+      profileSources,
       citations:cited.map(item => {
         const excerpts=result.grounding?.excerpts.get(item.chunk.id);
         return {...citation(item),...(excerpts?.length ? {excerpt:excerpts.join(" … ")} : {})};
       }),
-      confidence:checks.length || (!ping && !cited.length) ? "low" : result.confidence ?? "medium",
-      checks, memoryState, followUps:result.followUps ?? [], usage:result.usage,
+      confidence:unsupportedReferences || checks.length || (!ping && !cited.length && !profileSources.length) ? "low" : result.confidence ?? "medium",
+      checks, memoryState, followUps:unanswered ? [] : result.followUps ?? [], usage:result.usage,
       retrieval:{
         mode:ping ? "none" : retrievalMode(evidence), topK:input ? params.topK ?? top : 0,
         results:evidence.map(match => ({...citation(match),score:match.score,reasons:match.reasons}))
       }
     };
     if (emit) {
-      if (!streamed) await emit({type:"token",text:payload.answer});
+      await emit({type:"token",text:payload.answer});
       await emit({type:"done",payload});
     }
     return payload;
@@ -190,7 +195,7 @@ export function createInterviewService(config: AppConfig, llm: LlmService) {
     answerQuestion: (params: InterviewRequest) => run(params),
     streamQuestion: (params: InterviewRequest, emit: Emit) => run(params, emit),
     getConfigPayload: () => ({
-      protocol, defaultRoleId:DEFAULT_ROLE_ID, roles:ROLE_PRESETS, seededQuestions:SEEDED_QUESTIONS,
+      protocol, version:"3.5", defaultRoleId:DEFAULT_ROLE_ID, roles:ROLE_PRESETS, seededQuestions:SEEDED_QUESTIONS,
       corpus:{generatedAt:corpus.generatedAt, chunkCount:corpus.chunkCount}
     }),
     async searchEvidence(query: string, _roleId?: string, topK = top) {

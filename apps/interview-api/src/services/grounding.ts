@@ -4,7 +4,7 @@ import type { CorpusChunk, RetrievalMatch, ScoreSupport } from "@portfolio/inter
 // comparisons to the selected source set. Derived differences are allowed
 // only between two readings in the same record, with matching units.
 function normalized(text: string) {
-  return text.toLowerCase().replace(/(\d)[, \u00a0\u202f](?=\d{3}\b)/g,"$1")
+  return text.toLowerCase().replace(/(\d)\s*(?:per\s*cent|pour\s*cent)\b/g,"$1%").replace(/(\d)[, \u00a0\u202f](?=\d{3}\b)/g,"$1")
     .replace(/(\d),(?=\d)/g,"$1.").replace(/(\d)\s+(?=%|km\b|ms\b|kg\b)/g,"$1");
 }
 const quantity = /(?<![\p{L}\d.])(?:\d+(?:\.\d+)?(?:%|km\b|ms\b|kg\b|\/\d+\b|:\d\d\b)|\d{2,}(?:\.\d+)?\b)/gu;
@@ -30,6 +30,9 @@ const delta = /\bfrom (\d+(?:\.\d+)?)(km|ms|kg|%) to (\d+(?:\.\d+)?)\2(?=\W|$)/g
 const reading = /(?<![\p{L}\d_.])(\p{Sc}\s*)?([−-]?\d+(?:\.\d+)?)(%|\p{Sc}|\/\d+|:\d\d)?/gu;
 const boundary = /[.;:!?]|\b(?:and|or|but|of|to|on|in|over|for|from|across|with|at|by|out|were|are|was|is|had|have|has|et|ou|mais|sur|avec|pour|dans|en|ont|sont)\b/u;
 const period = /(?:\b(?:per|par|each|every|a|an|chaque)\s+|\/\s*)(second|seconde|minute|hour|heure|day|jour|week|semaine|month|mois|quarter|trimestre|year|an|année|hr|h|min|sec|s)s?(?!\p{L})/u;
+const frenchFrequencies: Record<string,string> = {
+  quotidien:"daily", mensuel:"monthly", hebdomadaire:"weekly", annuel:"yearly", trimestriel:"quarterly"
+};
 const frequencyWord=/^(?:hourly|daily|weekly|monthly|quarterly|annually|yearly)$/;
 const periods:Record<string,string> = {
   s:"second", sec:"second", min:"minute", hr:"hour", h:"hour", seconde:"second", heure:"hour", jour:"day", semaine:"week", mois:"month",
@@ -38,7 +41,8 @@ const periods:Record<string,string> = {
 };
 
 function measurements(raw:string, french:boolean) {
-  const text=expandScale(normalized(raw.replace(/[*_]/g,"")));
+  const text=expandScale(normalized(raw.replace(/[*_]/g,"")))
+    .replace(/\b(quotidien|mensuel|hebdomadaire|annuel|trimestriel)(?:le|ne|s|les|nes)?\b/g,(_,unit:string)=>frenchFrequencies[unit]);
   const matches=[...text.matchAll(reading)];
   return matches.map(([token,currency,value,symbol],i)=>{
     const start=matches[i].index!;
@@ -47,7 +51,7 @@ function measurements(raw:string, french:boolean) {
     const rate=period.exec(phrase);
     const words=phrase.slice(0,rate?.index).replace(/^(daily|monthly|weekly|yearly), /,"$1 ")
       .split(",",1)[0].match(/\p{L}+(?:-\p{L}+)*/gu)?.slice(0,6)??[];
-    const adverb=words.length>1 && frequencyWord.test(words.at(-1)!)
+    const adverb=!french && words.length>1 && frequencyWord.test(words.at(-1)!)
       ? words.pop() : undefined;
     const time=rate?.[1]??adverb??"";
     // English count nouns usually end the phrase, French ones tend to
@@ -58,21 +62,27 @@ function measurements(raw:string, french:boolean) {
     const unit=currency?.trim()??symbol??after.match(/^\p{Sc}/u)?.[0]??(year||!head?"":head);
     const modifier=words.find(w=>frequencyWord.test(w));
     const frequency=modifier ? periods[modifier] : "";
-    return {value:value.replace("−","-"),unit,time:periods[time]??time,frequency};
+    const before=text.slice(0,start);
+    const lower=text[start+token.length]==="+" ||
+      /(?:more than|over|at least|plus de|au moins)\s+$/.test(before);
+    const upper=/(?:less than|fewer than|under|at most|moins de|au plus)\s+$/.test(before);
+    const qualifiers=words.slice(0,words.indexOf(head)).filter(w=>w.length>2 && !frequencyWord.test(w));
+    return {value:value.replace("−","-"),unit,time:periods[time]??time,frequency,lower,upper,qualifiers};
   });
 }
 
-export async function measurementMismatch(statement:string,claim:string,language:string,score:ScoreSupport):Promise<boolean>{
+export async function measurementMismatch(statement:string,claim:string,language:string,score:ScoreSupport,sourceLanguage="en"):Promise<boolean>{
   if(statement===claim || !/\d/.test(claim))return false;
-  const source=measurements(statement,false);
+  const source=measurements(statement,sourceLanguage==="fr");
   for(const [,a,unit,b] of normalized(statement).matchAll(delta)){
-    if(unit!=="%")source.push({value:String(Number(Math.abs(Number(a)-Number(b)).toFixed(5))),unit,time:"",frequency:""});
+    if(unit!=="%")source.push({value:String(Number(Math.abs(Number(a)-Number(b)).toFixed(5))),unit,time:"",frequency:"",lower:false,upper:false,qualifiers:[]});
   }
   let translations=0;
-  for(const {value,unit,time,frequency} of measurements(claim,language==="fr")){
+  for(const {value,unit,time,frequency,lower,upper,qualifiers} of measurements(claim,language==="fr")){
     const candidates=source.filter(x=>x.value===value && x.time===time && (!frequency || x.frequency===frequency));
-    if(candidates.some(x=>x.unit===unit))continue;
-    if(language!=="fr" || !/^\p{L}/u.test(unit))return true;
+    if(candidates.some(x=>x.unit===unit && !(x.lower&&upper || x.upper&&lower) &&
+        (!x.qualifiers.length || qualifiers.every(w=>x.qualifiers.includes(w)))))continue;
+    if(language!=="fr" || sourceLanguage==="fr" || !/^\p{L}/u.test(unit))return true;
     // Remove the shared numeral so it cannot dominate entailment. Reverse
     // the comparison too: a broader category is not an equivalent unit.
     let translated=false;
@@ -91,7 +101,7 @@ export async function measurementMismatch(statement:string,claim:string,language
   return false;
 }
 
-export function checkClaims(answer: string, cited: CorpusChunk[], invalidReferences = false) {
+export function checkClaims(answer: string, cited: Pick<CorpusChunk,"text"|"title"|"sourceType">[], invalidReferences = false) {
   const issues: string[] = [];
   if (invalidReferences) issues.push("The response referred to a source outside the supplied evidence.");
   const observed = new Set<string>();
@@ -125,7 +135,7 @@ export function citation({chunk}: RetrievalMatch) {
 // only technical evidence. Exclude learning notes and coursework subsections.
 export function timeline(chunks: CorpusChunk[]): RetrievalMatch[] {
   return chunks.filter(chunk => chunk.sourceType === "overview" ||
-    /^(education|experience):\d+$/.test(chunk.id)).map(chunk => ({
+    /^(education|experience):[^:]+$/.test(chunk.id)).map(chunk => ({
       chunk, score: 0, reasons: ["Published profile and chronology"]
     }));
 }

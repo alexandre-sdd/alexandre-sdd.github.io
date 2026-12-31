@@ -6,6 +6,7 @@ export type {
   EvidenceLevel,
   GeneratedCorpus,
   InterviewTurn,
+  KnowledgeFact,
   LearningProfile,
   PortfolioContent,
   RetrievalMatch,
@@ -16,3 +17,4 @@ export type {
   SourceType
 } from "./types.js";
 export { scoreSupport, type ScoreSupport, type SupportScores } from "./entailment.js";
+export { ownerFacts, portfolioFacts } from "./knowledge.js";

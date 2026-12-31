@@ -38,7 +38,7 @@ function readStream(body: string) {
   assert.equal(events[0].type, "meta");
   assert.equal(events.at(-1).type, "done");
   const tokens = events.slice(1, -1);
-  assert.ok(tokens.length && tokens.every(event => event.type === "token"));
+  assert.deepEqual(tokens.map(event => event.type), ["token"]);
   const payload = events.at(-1).payload;
   assert.equal(tokens.map(event => event.text).join(""), payload.answer);
   assert.equal(events[0].mode, payload.mode);
@@ -273,11 +273,8 @@ test("SSE preserves CORS, cache and rate headers and delivers one answer without
   const answer = 'D’après la source…\n\ndata: {"type":"done"}';
   let calls = 0;
   const app = fixture(t, {
-    async generate() { calls++; throw new Error("Unexpected second generation"); },
-    async stream(input, emit) {
+    async generate(input) {
       calls++;
-      await emit(answer.slice(0, 7));
-      await emit(answer.slice(7));
       return { answer, citationIds: [input.evidence[0].chunk.id], usage: { inputTokens: 123, outputTokens: 14 } };
     }
   }, { rateLimitMax: 1 });
@@ -301,7 +298,7 @@ test("SSE preserves CORS, cache and rate headers and delivers one answer without
 test("a provider failure before output returns an explicit low-confidence fallback without retry", async t => {
   let calls = 0;
   const fail = async () => { calls++; throw new Error("SENSITIVE_PROVIDER_DETAIL"); };
-  const app = fixture(t, { generate: fail, stream: fail });
+  const app = fixture(t, { generate: fail });
   for (const url of [respond, stream]) {
     const response = await app.inject({ method: "POST", url, payload: { question } });
     assert.equal(response.statusCode, 200);
@@ -309,6 +306,7 @@ test("a provider failure before output returns an explicit low-confidence fallba
     const data = url === stream ? readStream(response.body) : response.json();
     assert.equal(data.mode, "openai");
     assert.equal(data.origin, "fallback");
+    assert.equal(data.unanswered, true);
     assert.equal(data.confidence, "low");
     assert.deepEqual(data.citations, []);
     assert.ok(data.answer.length > 0);
@@ -326,21 +324,38 @@ test("empty or oversized provider output cannot become a successful turn", async
   }
 });
 
-test("a partial stream terminates with a sanitized error, never a completed alternate answer", async t => {
+test("a rejected private draft cannot leak through the SSE transport", async t => {
   let calls = 0;
   const app = fixture(t, {
-    async generate() { calls++; return { answer: "Alternate answer" }; },
-    async stream(_input, emit) {
-      calls++;
-      await emit("Partial answer");
-      throw new Error("SENSITIVE_PROVIDER_DETAIL");
-    }
+    async generate() { calls++; throw new Error("PRIVATE_DRAFT"); }
   });
-  const result = await app.inject({ method: "POST", url: stream, payload: { question } });
-  const events = result.body.trimEnd().split("\n\n").map(frame => JSON.parse(frame.slice(6)));
-  assert.deepEqual(events.map(event => event.type), ["meta", "token", "error"]);
-  assert.doesNotMatch(result.body, /SENSITIVE_PROVIDER_DETAIL|Alternate answer/);
+  const result = await app.inject({ method: "POST", url: stream, payload: { question:"Pouvez-vous me parler de vos projets ?" } });
+  const data = readStream(result.body);
+  assert.equal(data.origin, "fallback");
+  assert.equal(data.language, "fr");
+  assert.equal(data.unanswered, true);
+  assert.deepEqual(data.memoryState.recentSources, []);
+  assert.doesNotMatch(result.body, /PRIVATE_DRAFT/);
   assert.equal(calls, 1);
+});
+
+test("noncontiguous recent turns and public unanswered quotes preserve chronology", async t => {
+  const calls: LlmGenerationInput[] = [];
+  const app = fixture(t, {async generate(input) { calls.push(input); return {answer:"Understood."}; }});
+  const payload = {
+    question, history:pair,
+    journal:{...journal, recentTurns:[1], earlier:[{turn:2,text:"No longer required.",unanswered:true}]}
+  };
+  for (const recentTurns of [[2], [3], [1,2], []]) {
+    const response = await app.inject({method:"POST",url:respond,payload:{...payload,journal:{...payload.journal,recentTurns}}});
+    assert.equal(response.statusCode,400);
+  }
+  const response = await app.inject({method:"POST",url:respond,payload});
+  assert.equal(response.statusCode,200);
+  assert.equal(calls.length,1);
+  assert.equal(calls[0].turn,3);
+  assert.deepEqual(calls[0].journal.earlier,payload.journal.earlier);
+  assert.deepEqual(calls[0].journal.recentTurns,[1]);
 });
 
 test("comparisons keep distinct published sources and discard duplicates and fabricated references", async t => {
@@ -367,7 +382,8 @@ test("comparisons keep distinct published sources and discard duplicates and fab
   assert.equal(data.projectsUsed.length, 2);
   assert.equal(data.memoryState.recentSources.length, 2);
   assert.doesNotMatch(result.body, /fabricated-id/);
-  assert.ok(data.checks.length > 0);
+  assert.equal(data.diagnostics.unsupportedReferences, 1);
+  assert.deepEqual(data.checks, []);
   assert.equal(data.confidence, "low");
 });
 
@@ -387,7 +403,8 @@ test("citation IDs must have been supplied this turn, even for real portfolio re
   assert.deepEqual(result.citations, []);
   assert.deepEqual(result.projectsUsed, []);
   assert.deepEqual(result.memoryState.recentSources, []);
-  assert.ok(result.checks.length > 0);
+  assert.equal(result.diagnostics.unsupportedReferences, 1);
+  assert.deepEqual(result.checks, []);
   assert.equal(result.confidence, "low");
 });
 
@@ -442,7 +459,7 @@ test("earlier statements, corrections and inferred labels remain separate from s
   assert.equal(result.origin, "provider");
   assert.equal(result.confidence, "low");
   assert.deepEqual(result.citations, []);
-  assert.deepEqual(result.memoryState.labels, [{ turn: 1, kind: "opening" }, { turn: 3, kind: "correction" }]);
+  assert.deepEqual(result.memoryState.labels, [{ turn: 1, kind: "opening" }]);
   assert.doesNotMatch(response.body, /SENTINEL/);
 });
 

@@ -1,15 +1,32 @@
 import { passage, similarities } from "./embeddings.js";
-import type { GeneratedCorpus, RetrievalMatch, RetrievalOptions } from "./types.js";
+import { ownerFacts } from "./knowledge.js";
+import type { CorpusChunk, GeneratedCorpus, RetrievalMatch, RetrievalOptions } from "./types.js";
+
+function scope(chunk: CorpusChunk) {
+  return chunk.assignmentId ?? chunk.sourceId;
+}
+
+// Common function words can outweigh subject terms, particularly in
+// shorter first-person passages. Keep them intact in the dense query.
+const stopwords = new Set((
+  "the and on of to is it in my as at was how did an you your for with do have what " +
+  "this that where which why when who can could would should does has had are were " +
+  "le les la de du des sur en que un une pour et est il au aux avec tu vous je ai avez as " +
+  "dans ou comment quel quels quelle quelles quand qui pourquoi ce ces cette elle sont par"
+).split(" "));
 
 function tokens(text: string): string[] {
   return (text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").match(/[\p{L}\p{N}]+/gu) ?? [])
-    .filter(word => word.length > 1);
+    .filter(word => word.length > 1 && !stopwords.has(word));
 }
 
 function buildLexicalIndex(corpus: GeneratedCorpus) {
   const frequencies = new Map<string, number>();
   const docs = corpus.chunks.map(chunk => {
-    const words = tokens(passage(chunk));
+    // Multilingual E5 embeds the original document once. Lexical search
+    // includes both narratives under that same ID, never as competing hits.
+    const extra = (chunk.facts ?? []).flatMap(f => [f.en, f.fr, ...(f.aliases ?? [])]);
+    const words = tokens([passage(chunk), ...extra].join(" "));
     const counts = new Map<string, number>();
     for (const word of words) counts.set(word, (counts.get(word) ?? 0) + 1);
     for (const word of counts.keys()) frequencies.set(word, (frequencies.get(word) ?? 0) + 1);
@@ -63,8 +80,9 @@ export async function retrieveEvidence(
   const queries = [current];
   const references = new Map<string, string>();
   for (const id of options.referenceIds ?? []) {
-    const record = corpus.chunks.find(c => c.id === id);
-    if (record && !references.has(record.sourceId)) references.set(record.sourceId, record.title);
+    const owner = ownerFacts.find(f => f.sourceId === id);
+    const record = corpus.chunks.find(c => c.id === id || (owner && c.assignmentId === owner.assignmentId));
+    if (record && !references.has(scope(record))) references.set(scope(record), record.title);
     if (references.size === 2) break;
   }
   const context = [...references.values(), options.previousQuestion?.slice(-450)].filter(Boolean).join(". ");
@@ -109,7 +127,7 @@ export async function retrieveEvidence(
   // outside every global shortlist, especially for open-ended follow-ups.
   const carry: RetrievalMatch[] = [];
   for (const source of references.keys()) {
-    const group = matches.map((match, i) => ({match,i, relevance:0})).filter(m => m.match.chunk.sourceId === source);
+    const group = matches.map((match, i) => ({match,i, relevance:0})).filter(m => scope(m.match.chunk) === source);
     const rank = (scores: number[], weight: number) => {
       group.sort((a,b) => scores[b.i] - scores[a.i]).forEach((row,i) => {
         if (scores[row.i] > 0) row.relevance += weight / (i + 1);
@@ -120,13 +138,14 @@ export async function retrieveEvidence(
     carry.push(group.sort((a,b) => b.relevance - a.relevance)[0].match);
   }
   const selected: RetrievalMatch[] = [];
-  const counts = new Map<string, number>();
+  // Keep the caller's document cap while making room for other assignments
+  // on the same page. Cap repeated accounts of one assignment across pages too.
   for (const match of matches.sort((a, b) => b.score - a.score)) {
-    const id = match.chunk.sourceId;
-    const count = counts.get(id) ?? 0;
-    if (match.score <= 0 || count >= maxPerSource) continue;
+    if (match.score <= 0) continue;
+    const sameSource = selected.filter(m => m.chunk.sourceId === match.chunk.sourceId);
+    const sameScope = selected.filter(m => scope(m.chunk) === scope(match.chunk));
+    if (sameSource.length >= maxPerSource || sameScope.length >= maxPerSource) continue;
     selected.push(match);
-    counts.set(id, count + 1);
     if (selected.length >= topK) break;
   }
   // Protect the independent lead result on topic changes. At most two
@@ -134,10 +153,17 @@ export async function retrieveEvidence(
   const contextBest = [...contextScores].sort((a,b) => b[1] - a[1])[0]?.[0];
   if (!carry.length && contextBest) carry.push(contextBest);
   for (const match of carry.slice(0, Math.max(0,topK - 1))) {
-    if (selected.some(m => m.chunk.sourceId === match.chunk.sourceId)) continue;
+    if (selected.some(m => scope(m.chunk) === scope(match.chunk))) continue;
+    const siblings = selected.filter(m => m.chunk.sourceId === match.chunk.sourceId);
+    if (siblings.length >= maxPerSource) {
+      // A reference can displace a duplicate, never the independent leader.
+      const last = siblings.at(-1);
+      if (!last || selected.indexOf(last) <= 0) continue;
+      selected.splice(selected.indexOf(last), 1);
+    }
     if (selected.length >= topK) {
       let index = selected.length - 1;
-      while (index > 0 && references.has(selected[index].chunk.sourceId)) index--;
+      while (index > 0 && references.has(scope(selected[index].chunk))) index--;
       if (index <= 0) continue;
       selected.splice(index,1);
     }

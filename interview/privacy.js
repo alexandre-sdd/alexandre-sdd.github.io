@@ -2,6 +2,9 @@
 // check is additional protection for free text, never permission to act.
 const contact = /[\w.+%-]{1,128}@[\w.-]+\.[a-z]{2,}|(?:^|[^\d])(?:\+?\d[ ()\-.]*){9,14}\d(?!\d)/i;
 const calendarData = /\b(?:\d{4}-\d{2}-\d{2}t\d{2}:\d{2}|begin:(?:vcalendar|vevent)|(?:dtstart|dtend|attendee|organizer|freebusy)[:;]|(?:meet\.google\.com|(?:[\w-]+\.)?zoom\.us|teams\.microsoft\.com)\/)/;
+// Explicit disclosures stay local. Technical discussion of authentication,
+// or a question about eligibility, does not by itself disclose a value.
+const disclosure = /\b(?:password|passcode|api[ _-]?key|access token|mot de passe|cle api|jeton d'acces|date of birth|date de naissance|ssn|social security number|passport (?:number|no)|numero (?:de passeport|de securite sociale)|home address|adresse personnelle)\s*(?:[:=#]|(?:is|est)\s+(?!not |pas ))\s*\S/m;
 const personal = [
   /\b(?:(?:my|our) (?:personal |private |work )?(?:schedule|availability)|(?:mon|notre) emploi du temps)\b/,
   /\b(?:my|your|our|his|her|their|alexandre's) (?:(?:personal|private|work|next|other|google|icloud) )*(?:calendars?|appointments?|meetings?|busy slots?|free times?)\b/,
@@ -14,11 +17,12 @@ const personal = [
 // An undated invitation needs a direct request or a meeting object.
 // Discussion verbs alone can introduce ordinary portfolio questions.
 const invitation = [
+  /\b(?:je (?:peux|pourrais)|puis-je|pourrais-je|je voudrais) (?:vous|te) rencontrer\b/,
   /\b(?:send|share|accept|decline) (?:me )?(?:a |an |the )?(?:calendar |meeting )?(?:invite|invitation)\b/,
-  /(?:^|\b(?:please|(?:can|could|would) (?:you|we)|i'd like to|i want to|let's) )(?:book|schedule|reschedule|set up|arrange|find|move|cancel) (?:me )?(?:(?:a|an|the|my|quick|brief|short|interview) )*(?:meeting|call|chat|appointment|interview|slot|time)\b/,
+  /(?:^|\b(?:please|(?:can|could|would) (?:you|we)|i'd like to|i want to|let's) )(?:book|schedule|reschedule|set up|arrange|find|move|cancel) (?:me )?(?:(?:a|an|the|my|quick|brief|short|video|phone|interview) )*(?:meeting|call|chat|appointment|interview|slot|time)\b/,
   /(?:^|\b(?:pourrais-je|pouvez-vous|peux-tu|je voudrais) )(?:prends?|trouve|reserve|planifie|programme|fixe|annule|decale)(?:r|-moi)? (?:un |le |notre )?(?:rdv|rendez[- ]vous|entretien|creneau|appel|reunion)\b/,
   /\b(?:(?:are you|is (?:he|alexandre)) (?:free|available)|do you have time) for (?:a |an )?(?:call|interview|meeting|chat)\b/,
-  /\b(?:can|could|may|shall|should) (?:we|i) (?:(?:meet|chat|talk|speak)(?:$| (?:in person|for (?:a |an )?(?:call|interview|meeting))\b)|have (?:a |an )?(?:call|interview|meeting)\b)/,
+  /\b(?:can|could|may|shall|should) (?:we|i) (?:(?:meet|chat|talk|speak)(?:$| (?:in person|for (?:a |an )?(?:call|interview|meeting|coffee|lunch))\b)|have (?:a |an )?(?:call|interview|meeting)\b)/,
   /\b(?:i'd like to|i want to|let's|do you want to|would you like to|(?:available|free) to|invite me to) (?:meet|chat|talk|speak|interview (?:you|alexandre))(?:$| (?:with|if|after|before|in person|for a|for an)\b)/,
   /\b(?:invite me|invite you) to meet\b/,
   /\b(?:on (?:peut )?se (?:voit|voir|parle|parler|rencontre|rencontrer)|(?:peut-on|pourrait-on) se (?:voir|parler|rencontrer)|(?:nous|vous) rencontrer)$/,
@@ -50,7 +54,7 @@ const proposal = new RegExp(`\\b${when}[, ]+(?:(?:would|could|will|does|ne|ca|ce
 
 // Bind a scheduling expression to a nearby time. Generic modal verbs and
 // numbers in another clause provide no evidence of an appointment.
-const activity = "(?:meet|chat|talk|speak|dial|call|meeting|appointment|interview|calendar|slot|book(?:ed)?|blocked(?: time)?|schedule|confirm|can do|can make it|je peux|(?:can|could) (?:we|you) do|se voir|se voit|se parler|se parle|se rencontrer|rencontrons-nous|rappeler|entretien|appel|creneau|rendez[- ]vous|rdv|reunion|disponibilite)";
+const activity = "(?:meet|chat|talk|speak|dial|call|meeting|appointment|interview|calendar|slot|book(?:ed)?|blocked(?: time)?|schedule|confirm|can do|can make it|je peux|(?:can|could) (?:we|you) do|se voir|se voit|se parler|se parle|se rencontrer|rencontrons-nous|rappeler|appeler|ring|entretien|appel|creneau|rendez[- ]vous|rdv|reunion|disponibilite)";
 const link = '(?:(?:me|you|us|him|her|it|up|for|on|at|from|this|next|until|after|before|between|de|du|le|a|ce|cet|en|pour|vers|des|apres|avant) ){0,4}';
 const shortSlot = new RegExp(`\\b${activity}[, ]+${link}${shortDay}\\b`);
 const scheduled = new RegExp(`\\b${activity}[, ]+${link}${when}\\b`);
@@ -62,7 +66,7 @@ const discussionSlot = new RegExp(`(?:^(?:(?:about )?(?:it|this|that|things) )?|
 const closingSlot = new RegExp(`(?<!\\bby )\\b(?:${dayPeriod}|${prospective}|${date}|${clock})(?:[, ]+(?:please|instead|utc))?$`);
 const personalTime = new RegExp(`\\b(?:i|i'm|we|we're|je|j'ai|nous)\\b.*\\b(?:at|from|until|a|vers|jusqu'a) ${clock}\\b`);
 const temporal = new RegExp(`\\b${when}\\b`);
-const personalSlot = /(?:^|\b(?:i'm|i am|we're|we are|are you|is he|is she|i'll be|we'll be|je suis|es-tu|etes-vous|tu es|vous etes|je serai|nous sommes) )(?:(?:only|not|also|still|already|pas|seulement|uniquement|aussi|encore|deja) ){0,3}(?:unavailable|available|busy|free|tied up|booked|out of office|ooo|(?:in)?dispos?(?:nibles?)?|libres?|occupees?|occupes?)\b/;
+const personalSlot = /(?:^|\b(?:i'm|i am|we're|we are|are you|is he|is she|i'll be|we'll be|(?:i|we) will be|(?:would|will|could) you be|serais-tu|seriez-vous|seras-tu|serez-vous|je suis|es-tu|etes-vous|tu es|vous etes|je serai|nous sommes) )(?:(?:only|not|also|still|already|pas|seulement|uniquement|aussi|encore|deja) ){0,3}(?:unavailable|available|busy|free|tied up|booked|out of office|ooo|(?:in)?dispos?(?:nibles?)?|libres?|occupees?|occupes?)\b/;
 const meeting = /\b(?:meeting|interview|appointment|call|meet) with\b|\b(?:reunion|appel|rdv|rendez[- ]vous|entretien) avec\b/;
 const datedPeriod = new RegExp(`\\b${dayPeriod}\\b`);
 // Personal plans can give away a private engagement even without a clock time.
@@ -74,7 +78,7 @@ export function privateInput(text) {
   if(typeof text !== 'string')return false;
   const value = text.normalize('NFKD').replace(/\p{M}|\p{Cf}/gu,'').replaceAll('’',"'")
     .toLowerCase().replace(/[^\S\n]+/g,' ').trim();
-  if (contact.test(value) || calendarData.test(value) || personal.some(pattern=>pattern.test(value)))return true;
+  if (disclosure.test(value) || contact.test(value) || calendarData.test(value) || personal.some(pattern=>pattern.test(value)))return true;
   return value.replace(abbreviatedDate,'').replace(abbreviation,'$1').split(/[.!?;\n]+/).some(part=>{
     const clause=part.trim();
     if(invitation.some(pattern=>pattern.test(clause)))return true;

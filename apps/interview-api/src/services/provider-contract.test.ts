@@ -4,84 +4,97 @@ import { buildApp } from "../app.js";
 import { loadConfig } from "../config.js";
 import { createOpenAiInterviewService } from "./openai-service.js";
 
-// Exercise the installed Responses SDK and its event parser against a local
-// transport. No credentials, real requests, or model-generated fixtures.
-test("one SDK call per turn, with the same checked wording in JSON and SSE", async t => {
-  let calls=0;
-  let excerpt="";
-  let id="";
-  const unsafe="I personally delivered the service to 991284 clients.";
-  const fake:typeof fetch=async (_url, init) => {
-    calls++;
-    const req=JSON.parse(String(init?.body));
-    assert.equal(req.store,false);
-    assert.equal(req.text.format.type,"json_schema");
-    assert.equal(req.text.format.strict,true);
-    const {conversation,published}=JSON.parse(req.input[1].content);
-    assert.equal(conversation.manualFocus,undefined);
-    assert.equal(conversation.visitor.turn,2);
-    assert.equal(conversation.earlierVisitorStatements[0].text,"We are comparing two options.");
-    const source=published[0];
-    id=source.sourceId;
-    assert.equal(typeof id,"string");
-    excerpt=source.sentences[0].text;
-    const text=JSON.stringify({
-      language:"en",brief:{activeNumbers:[],activeTurns:[1,2],compact:false,maxWords:null},
-      groups:[
-        {scope:"example",focus:"second one",parts:[
-          {kind:"portfolio",sourceId:id,sentence:1,visitorTurns:[],text:excerpt}]},
-        {scope:"example",focus:"verified",parts:[
-          {kind:"portfolio",sourceId:id,sentence:1,visitorTurns:[],text:unsafe}]}
-      ],
-      labels:[{turn:2,kind:"correction"}],followUps:[]
-    });
-    const output=[{type:"message",id:"msg_fake",role:"assistant",status:"completed",
-      content:[{type:"output_text",text,annotations:[],logprobs:[]}]}];
-    const response={id:"resp_fake",object:"response",status:"completed",output,
-      usage:{input_tokens:40,output_tokens:20,total_tokens:60}};
-    if(!req.stream) return Response.json(response);
-    const events=[
-      {type:"response.created",response:{...response,output:[],status:"in_progress"}},
-      {type:"response.output_item.added",output_index:0,item:{...output[0],content:[]}},
-      {type:"response.content_part.added",output_index:0,content_index:0,part:{...output[0].content[0],text:""}},
-      ...Array.from(text.matchAll(/.{1,13}/gs),([delta])=>({
-        type:"response.output_text.delta",output_index:0,content_index:0,delta
-      })),
-      {type:"response.completed",response}
-    ];
-    return new Response(events.map(event=>"data: "+JSON.stringify(event)+"\n\n").join(""),{
-      headers:{"content-type":"text/event-stream"}
-    });
+const config={...loadConfig(),useMockResponses:false,openaiApiKey:"test-only",openaiModel:"gpt-5.4-mini",
+  openaiBaseUrl:"https://fixture.invalid/v1",rateLimitMax:0,requestLogging:false};
+const payload={question:"Did you measure a gain in sales forecasting?",
+  journal:{earlier:[{turn:1,text:"Compare two options."}],omitted:0,references:[],labels:[{turn:1,kind:"opening"}]}};
+const draft=JSON.stringify({answer:"Private prefix. I improved accuracy by 97%.",sources:["experience:sales-forecast","bad-id"]});
+const wire=(event:unknown)=>new TextEncoder().encode("data: "+JSON.stringify(event)+"\n\n");
+
+function transport(mode:string, requests:any[], pause?:()=>Promise<void>):typeof fetch {
+  return async (_,init)=>{
+    requests.push(JSON.parse(String(init?.body)));
+    if(mode==="http")return new Response("private failure marker",{status:429});
+    const raw=mode==="malformed"?draft.slice(0,-1):draft;
+    const message={type:"message",id:"msg_fake",role:"assistant",status:"completed",
+      content:[{type:"output_text",text:mode==="mismatch"?raw+" ":raw,annotations:[]}]};
+    const response={id:"resp_fake",object:"response",status:"completed",
+      output:mode==="duplicate"?[message,message]:[message],usage:{input_tokens:40,output_tokens:20,total_tokens:60}};
+    const body=new ReadableStream<Uint8Array>({async start(controller){
+      for(const [delta] of raw.matchAll(/.{1,11}/gs))
+        controller.enqueue(wire({type:"response.output_text.delta",output_index:0,content_index:0,delta}));
+      await pause?.();
+      if(mode==="aborted"){controller.error(Error("private failure marker"));return;}
+      if(mode!=="eof")controller.enqueue(wire({type:"response."+ (mode==="incomplete"?"incomplete":"completed"),response}));
+      controller.close();
+    }});
+    return new Response(body,{headers:{"content-type":"text/event-stream"}});
   };
-  const config={...loadConfig(),useMockResponses:false,openaiApiKey:"test-only",openaiBaseUrl:"https://fixture.invalid/v1",rateLimitMax:0,requestLogging:false};
-  const app=buildApp(config,createOpenAiInterviewService(config,fake));
+}
+const events=(s:string)=>s.trim().split("\n\n").map(frame=>JSON.parse(frame.slice(6)));
+
+test("one private SDK stream, strict two-field schema and identical atomic JSON/SSE delivery",async t=>{
+  const requests:any[]=[];
+  const app=buildApp(config,createOpenAiInterviewService(config,transport("ok",requests)));
   t.after(()=>app.close());
-  const payload={question:"Only the second one is relevant now. What can be verified?",
-    journal:{earlier:[{turn:1,text:"We are comparing two options."}],omitted:0,references:[],labels:[{turn:1,kind:"opening"}]}};
-  assert.equal((await app.inject("/v1/config")).json().protocol,"semantic-v2");
   const direct=await app.inject({method:"POST",url:"/v1/interview/respond",payload});
-  assert.equal(calls,1);
-  assert.equal(direct.json().origin,"provider");
   const stream=await app.inject({method:"POST",url:"/v1/interview/stream",payload});
-  assert.equal(calls,2);
-  assert.ok(!stream.body.includes(unsafe));
-  assert.ok(!direct.body.includes(unsafe));
-  const events=stream.body.trim().split("\n\n").map(frame=>JSON.parse(frame.slice(6)));
-  assert.equal(events[0].protocol,"semantic-v2");
-  assert.equal(events[0].role.id,"auto");
-  assert.equal(events.at(-1).type,"done");
-  const result=events.at(-1).payload;
-  assert.deepEqual(result,direct.json());
-  assert.equal(result.grounding,"partial");
-  assert.deepEqual(result.related,[]);
-  assert.deepEqual(result.diagnostics.decisions.map((d:any)=>d.outcome),["released","gap"]);
-  assert.deepEqual(result.followUps,[]);
-  assert.equal(result.citations[0].id,id);
-  assert.equal(result.citations[0].excerpt,excerpt);
-  assert.equal(result.protocol,"semantic-v2");
-  assert.equal(result.answer,events.slice(1,-1).map(e=>e.text).join(""));
-  assert.ok(result.answer.includes(excerpt));
-  assert.match(result.answer,/can’t verify/);
+  assert.equal(requests.length,2);
+  for(const request of requests){
+    assert.equal(request.model,"gpt-5.4-mini");
+    assert.equal(request.store,false);
+    assert.equal(request.stream,true);
+    assert.equal(request.tools,undefined);
+    assert.equal(request.text.format.strict,true);
+    assert.deepEqual(Object.keys(request.text.format.schema.properties),["answer","sources"]);
+    assert.equal(JSON.parse(request.input[1].content).conversation.visitor.turn,2);
+  }
+  const frames=events(stream.body);
+  assert.deepEqual(frames.map(f=>f.type),["meta","token","done"]);
+  assert.deepEqual(frames[2].payload,direct.json());
+  const result=direct.json();
+  assert.equal(result.origin,"provider");
+  assert.equal(result.grounding,"reconstructed");
+  assert.equal(result.answer,frames[1].text);
+  assert.match(result.answer,/300\+ monthly/);
+  assert.doesNotMatch(stream.body+direct.body,/Private prefix|97%|bad-id/);
+  assert.equal(result.diagnostics.unsupportedReferences,1);
+  assert.deepEqual(result.citations.map((c:any)=>c.id),["experience:sales-forecast"]);
+  assert.equal(result.memoryState.recentSources[0].title,result.citations[0].title);
   assert.deepEqual(result.usage,{inputTokens:40,outputTokens:20});
-  assert.deepEqual(result.memoryState.labels,[{turn:1,kind:"opening"},{turn:2,kind:"correction"}]);
 });
+
+test("a parseable prefix remains private until provider completion",async()=>{
+  let finish!:()=>void, pending!:()=>void;
+  const gate=new Promise<void>(resolve=>{finish=resolve;});
+  const seen=new Promise<void>(resolve=>{pending=resolve;});
+  const llm=createOpenAiInterviewService(config,transport("ok",[],()=>{pending();return gate;}));
+  const {createInterviewService}=await import("./interview-service.js");
+  const frames:string[]=[];
+  const run=createInterviewService(config,llm).streamQuestion({question:payload.question},frame=>{frames.push(frame.type);});
+  await seen;
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(frames,["meta"]);
+  finish();
+  await run;
+  assert.deepEqual(frames,["meta","token","done"]);
+});
+
+for(const mode of ["http","eof","aborted","malformed","incomplete","mismatch","duplicate"]){
+  test("no retry, leak, citation or invented memory after "+mode,async t=>{
+    const requests:any[]=[];
+    const app=buildApp(config,createOpenAiInterviewService(config,transport(mode,requests)));
+    t.after(()=>app.close());
+    for(const url of ["/v1/interview/respond","/v1/interview/stream"]){
+      const res=await app.inject({method:"POST",url,payload:{question:"Que pouvez-vous dire de votre parcours ?"}});
+      const result=url.endsWith("stream")?events(res.body).at(-1).payload:res.json();
+      assert.equal(result.origin,"fallback");
+      assert.equal(result.unanswered,true);
+      assert.equal(result.language,"fr");
+      assert.deepEqual(result.citations,[]);
+      assert.deepEqual(result.memoryState.recentSources,[]);
+      assert.doesNotMatch(res.body,/Private prefix|97%|bad-id|private failure marker/);
+    }
+    assert.equal(requests.length,2);
+  });
+}

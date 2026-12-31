@@ -119,7 +119,27 @@ export interface PortfolioContent {
   skills: SkillGroupRecord[];
 }
 
+export interface KnowledgeFact {
+  id: string;
+  assignmentId: string;
+  aliases?: string[];
+  actor: "individual" | "team" | "shared" | "organization";
+  status: string;
+  /** Time represented or version of an undated recollection. Never infer an effective date. */
+  date?: string;
+  origin: "portfolio" | "owner";
+  /** Exact evidence record ID. A bio ID never resolves to a portfolio URL. */
+  sourceId: string;
+  provenance: string;
+  public: true;
+  measurements: {value: string; unit: string; kind: "scale" | "scope" | "outcome"}[];
+  en: string;
+  fr: string;
+}
+
 export interface CorpusChunk {
+  assignmentId?: string;
+  facts?: KnowledgeFact[];
   id: string;
   sourceType: SourceType;
   sourceId: string;

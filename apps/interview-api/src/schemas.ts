@@ -17,14 +17,20 @@ const label = z.strictObject({turn: ordinal, kind: LabelKind});
 // Earlier messages are quotes, never summaries. An inferred label is an index
 // into an existing visitor statement. It cannot introduce a new assertion.
 const journal = z.strictObject({
-  earlier: z.array(z.strictObject({turn: ordinal, text: publicText(2000)})).max(32),
+  earlier: z.array(z.strictObject({turn: ordinal, text: publicText(2000), unanswered: z.literal(true).optional()})).max(32),
   omitted: z.number().int().min(0).max(999_900),
   references: z.array(reference).max(8),
+  // Only present when a public question without a usable reply interrupts
+  // the four most recent completed pairs. Never fabricate assistant text.
+  recentTurns: z.array(ordinal).max(4).optional(),
   replay: z.enum(["column", "cards", "time"]).optional(),
   labels: z.array(label).max(32).optional()
-}).refine(({earlier, omitted}) => earlier.reduce((n, item) => n + item.text.length, 0) <= 12000 &&
-  earlier.every(({turn}, i) => turn > (earlier[i-1]?.turn ?? 0) && turn <= omitted + earlier.length),
-  "Invalid journal order or size");
+}).refine(({earlier, omitted, recentTurns = []}) => {
+  const count = omitted + earlier.length + recentTurns.length;
+  return earlier.reduce((n, item) => n + item.text.length, 0) <= 12000 &&
+    earlier.every(({turn}, i) => turn > (earlier[i-1]?.turn ?? 0) && turn <= count && !recentTurns.includes(turn)) &&
+    recentTurns.every((turn,i) => turn > (recentTurns[i-1] ?? 0) && turn <= count);
+}, "Invalid journal order or size");
 
 // Older browsers send an advisory topic. No client field can provide evidence.
 export const MemoryStateSchema = z.object({
@@ -46,7 +52,8 @@ export const InterviewRequestSchema = z.strictObject({
   memoryState: MemoryStateSchema.optional(),
   journal: journal.optional(),
   topK: z.number().int().min(3).max(15).optional()
-});
+}).refine(({history = [], journal}) => !journal?.recentTurns || journal.recentTurns.length * 2 === history.length,
+  "Every recent turn must have one completed exchange");
 
 export const EvidenceSearchQuerySchema = z.object({
   q: publicText(500).refine(q => q.trim().length >= 3),

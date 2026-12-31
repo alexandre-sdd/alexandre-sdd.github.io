@@ -4,6 +4,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { agentEvidence } from "../../../interview/agent-evidence.js";
+import { ownerFacts, portfolioFacts } from "./knowledge.js";
+import { requireReview } from "./review.js";
 import type {
   CaseStudyRecord,
   CorpusChunk,
@@ -134,8 +136,7 @@ function addOverviewChunks(chunks: CorpusChunk[], content: PortfolioContent): vo
       `${content.name}. Published location: ${content.location}.`,
       regions && `Job search regions: ${regions}.`,
       `${content.headline}. ${content.targetRoleLine}.`,
-      content.about,
-      `Highlights: ${content.heroProofBullets.join(" ")} Impact: ${content.impactHighlights.join(" ")}`
+      content.about
     ].filter(Boolean).join(" "),
     citationLabel: "Portfolio overview",
     publicUrl: "/work/#home",
@@ -300,30 +301,71 @@ function addCaseStudyChunks(chunks: CorpusChunk[], caseStudy: CaseStudyRecord): 
   });
 }
 
+// Highlight and learning indexes point to the original published record.
+// They are covered by the same review digest as the corresponding facts.
+// Keep scoping separate from claims about any particular workstream.
+function workstreams(experience: ExperienceRecord, index: number) {
+  const id = "experience:" + index;
+  const { highlights, learning } = experience;
+  if (!learning) return [{ id, label:"", highlights, learning }];
+  const select = (role: string, skills: number[], decisions: number[], tradeoffs: number[],
+    failures: number[], lessons: number[], next: number[]): LearningProfile => ({
+    ...learning, role, skills: skills.map(i => learning.skills[i]),
+    decisions: decisions.map(i => learning.decisions[i]),
+    tradeoffs: tradeoffs.map(i => learning.tradeoffs[i]),
+    failures: failures.map(i => learning.failures[i]),
+    lessons: lessons.map(i => learning.lessons[i]),
+    nextImprovements: next.map(i => learning.nextImprovements[i])
+  });
+  const primary = portfolioFacts.find(f => f.sourceId === id);
+  switch (primary?.assignmentId) {
+    case "craft": return [
+      { id, label: "CRAFT accounting anomalies", highlights: highlights.slice(0, 2),
+        learning: select("Led CRAFT anomaly detection and review workflow development.", [0,2,3,4,5], [0,1], [0,1], [0], [0,1,2], [0,1]) },
+      { id: "experience:sales-forecast", label: "Monthly sales forecasting", highlights: [highlights[2]],
+        learning: select(highlights[2], [1,2], [2], [], [1], [], []) }
+    ];
+    case "hospital-scoping": return [
+      { id, label: "Engagement scoping", highlights: [learning.decisions[1], highlights[1]],
+        learning: select("Scoped separate hospital operations workstreams.", [0,1,4], [0,1,3], [1], [], [0,2], []) },
+      { id: "experience:hospital-flow", label: "Emergency patient flow", highlights: [
+        "Kept patient-flow forecasting as an internal data-qualification prototype.", learning.failures[0]],
+        learning: select("Scoped emergency activity forecasting.", [0,1,2], [0], [0], [0], [], [1]) },
+      { id: "experience:hospital-scheduling", label: "Physician scheduling", highlights: [
+        "Scoped assisted physician scheduling for approximately 80 physicians across about 15 activity lines.", learning.decisions[2]],
+        learning: select("Scoped assisted physician scheduling.", [0,1,3], [2], [], [1], [1], [0]) },
+      { id: "experience:hospital-respiratory", label: "Respiratory-system planning",
+        highlights: [highlights[3]], learning: undefined }
+    ];
+    default: return [{ id, label:"", highlights, learning }];
+  }
+}
+
 function addExperienceChunks(chunks: CorpusChunk[], experience: ExperienceRecord, index: number): void {
   const sourceId = `${experience.company}:${experience.role}`;
-  const title = `${experience.role} at ${experience.company}`;
+  const publicUrl = `/work/#experience-${index}`;
+  for (const { id, label, highlights, learning } of workstreams(experience, index)) {
+    const title = [`${experience.role} at ${experience.company}`, label].filter(Boolean).join(" – ");
+    addChunk(chunks, {
+      id, sourceType: "experience", sourceId, title, section: "Experience highlights",
+      text: `Published dates: ${experience.dates} in ${experience.location}. ${highlights.join(" ")}`,
+      citationLabel: [experience.role, experience.company, label].filter(Boolean).join(" - "),
+      publicUrl, evidenceStrength: "supporting"
+    });
+    addLearningChunks(chunks, { idPrefix: id, sourceType: "experience", sourceId, title, publicUrl, learning });
+  }
+}
 
-  addChunk(chunks, {
-    id: `experience:${index}`,
-    sourceType: "experience",
-    sourceId,
-    title,
-    section: "Experience highlights",
-    text: `Published dates: ${experience.dates} in ${experience.location}. ${experience.highlights.join(" ")}`,
-    citationLabel: `${experience.role} - ${experience.company}`,
-    publicUrl: `/work/#experience-${index}`,
-    evidenceStrength: "supporting"
-  });
-
-  addLearningChunks(chunks, {
-    idPrefix: `experience:${index}`,
-    sourceType: "experience",
-    sourceId,
-    title,
-    publicUrl: `/work/#experience-${index}`,
-    learning: experience.learning
-  });
+function assignEvidence(chunk: CorpusChunk) {
+  const baseId = chunk.id.split(":learning-")[0];
+  const fact = portfolioFacts.find(f => f.sourceId === baseId);
+  // One assignment may have several URLs. Never merge provenance or attach
+  // a narrative to another supporting document merely because it is related.
+  chunk.assignmentId = fact?.assignmentId ??
+    (chunk.projectId === "chanel-europe-analytics-pipeline" ? "craft" :
+      chunk.projectId === "appointment-scheduling-dynamics" ? "outpatient-simulation" :
+      chunk.projectId ?? (chunk.sourceType === "overview" ? chunk.id : chunk.sourceId));
+  if (fact && fact.sourceId === chunk.id) chunk.facts = [fact];
 }
 
 function addEducationChunks(chunks: CorpusChunk[], education: EducationRecord, index: number): void {
@@ -373,6 +415,7 @@ function addSkillChunks(chunks: CorpusChunk[], skillGroup: SkillGroupRecord, ind
 }
 
 export function buildCorpusFromContent(content: PortfolioContent): GeneratedCorpus {
+  requireReview([...portfolioFacts, ...ownerFacts], content);
   const chunks: CorpusChunk[] = [];
 
   addOverviewChunks(chunks, content);
@@ -384,6 +427,7 @@ export function buildCorpusFromContent(content: PortfolioContent): GeneratedCorp
   content.education.forEach((education, index) => addEducationChunks(chunks, education, index));
   content.skills.forEach((group, index) => addSkillChunks(chunks, group, index));
 
+  chunks.forEach(assignEvidence);
   return {
     generatedAt: contentFingerprint(chunks),
     chunkCount: chunks.length,
@@ -413,6 +457,10 @@ export function loadGeneratedCorpus(corpusPath = generatedCorpusPath): Generated
     return cachedCorpus;
   }
 
-  cachedCorpus = JSON.parse(fs.readFileSync(corpusPath, "utf8")) as GeneratedCorpus;
+  const stored = JSON.parse(fs.readFileSync(corpusPath, "utf8")) as GeneratedCorpus;
+  // Do not trust a stale cached export after a source or translation edit.
+  const current = buildCorpusFromContent(loadPortfolioContent());
+  cachedCorpus = stored.generatedAt === current.generatedAt && contentFingerprint(stored.chunks) === current.generatedAt
+    ? stored : current;
   return cachedCorpus;
 }
