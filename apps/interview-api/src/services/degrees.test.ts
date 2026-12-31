@@ -135,3 +135,18 @@ test("a promise in the draft does not turn an ordinary question into talk about 
     assert.doesNotMatch(answer,/accept your|accepte votre|terms|conditions/);assert.match(answer,/Tiffany|AI-lexandre|CHANEL/);
   }
 });
+
+test("a cut sentence never leaves the pending diploma with the wrong school",async()=>{
+  const master={fr:"J’ai terminé mon master en Business Analytics à Columbia en décembre 2026. ",en:"I completed my master’s in Business Analytics at Columbia in December 2026. "};
+  for(const [question,draft] of [
+    ["Et vos diplômes ?",master.fr+"J’ai aussi terminé mon cursus d’ingénieur à CentraleSupélec en juin 2025. Le diplôme est en cours de délivrance.\n\nAvant cela, j’étais au lycée Charlemagne à Paris."],
+    ["And your degrees?",master.en+"I also finished my engineering program at CentraleSupélec in June 2023. The diploma is being issued."],
+    ["Et vos diplômes ?",master.fr+"J’ai aussi obtenu le Diplôme d’Ingénieur de CentraleSupélec en 2026. Le diplôme est en cours de délivrance."]
+  ] as const){
+    const {answer}=await ask(question,draft);
+    assert.match(answer,/Columbia/,answer);assert.match(answer,/Centrale/,answer);
+    assert.doesNotMatch(answer,/2025|2023/);
+    assert.equal(answer.match(/being issued|en cours de délivrance/g)?.length,1,answer);
+    assert.ok(answer.indexOf("Centrale")<answer.search(/being issued|en cours de délivrance/),answer);
+  }
+});

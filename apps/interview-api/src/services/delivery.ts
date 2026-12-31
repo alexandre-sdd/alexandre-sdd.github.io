@@ -111,6 +111,7 @@ const asksDegrees=(q:string)=>degreeQuestion.test(q)&&
   !/(?<!\p{L})(?:should|would|useful|worth|help|why|pourquoi|utile|vaut|devrais|devrait|conseil\p{L}*|pour moi|for me)(?!\p{L})/iu.test(q);
 // A refusal, or an answer that leaves one of them out. A question about one
 // degree or one place needs only that one.
+const awaited=/\b(?:diploma|degree|diplôme|titre)\b[^.!?]{0,30}(?:being issued|en cours de délivrance)/iu;
 const missesDegrees=(q:string,answer:string)=>{
   const degree=asksDegrees(q);
   if(!degree&&!studyQuestion(q))return false;
@@ -595,6 +596,18 @@ export async function deliver(input:LlmGenerationInput,json:string,score?:ScoreS
       }
       recovery=visible.citationIds.length||visible.profileIds.length||review.reason==="identity"?"record":"gap";
     }
+  }
+  // Cutting a sentence can take one of the degrees with it, and leave the
+  // diploma being issued next to the wrong school.
+  if(recovery&&recovery!=="record"&&recovery!=="alternative"&&missesDegrees(input.question,visible.answer)){
+    recovery="record";
+    visible=degrees(input,requested==="fr"?"fr":"en");
+  }else{
+    // Said on its own, that sentence needs the school before it, and only once.
+    const waits=sentencesOf(visible.answer).filter(s=>awaited.test(s)), named=/Centrale|ing[ée]nieur|engineering/i.test(visible.answer);
+    let kept=visible.answer;
+    for(const s of named?waits.slice(1).filter(s=>s.split(/\s+/).length<9):waits)kept=kept.replace(s,"").replace(/ {2,}/g," ").replace(/ +\n/g,"\n").trim();
+    if(kept)visible={...visible,answer:kept};
   }
   // A request for something to try always ends with something to open.
   if(wantsDemo(input.question,input.history.at(-2)?.content)){
