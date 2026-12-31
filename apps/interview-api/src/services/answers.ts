@@ -41,6 +41,15 @@ export function missingRecent(answer:string,lang:Language):Line|undefined {
   const items=list.map(p=>place(p)+" ("+p.role.split(/,| \(/)[0]+", "+(fr?"de ":"")+month(p.from,lang)+(fr?" à ":" to ")+month(p.to,lang)+")");
   return {kind:"recent",answer:(fr?"J’ai aussi travaillé avec ":"I also worked with ")+items.join(fr?" et ":" and ")+".",citationIds:list.map(p=>p.sourceId),profileIds:[],told:/$^/};
 }
+/** The same count of jobs, with the one that the reply goes on to describe. */
+export function severalRecent(key:string,lang:Language):Line {
+  const fr=lang==="fr", list=recentWork(), p=list.find(x=>x.key===key);
+  if(!p||list.length<2)return recentLine(lang);
+  const n=(fr?["deux","trois","quatre"]:["two","three","four"])[list.length-2]??String(list.length);
+  const dates=(fr?"de ":"from ")+month(p.from,lang)+(fr?" à ":" to ")+month(p.to,lang);
+  return {kind:"recent",answer:fr?`Mes ${n} expériences les plus récentes se chevauchent. L’une d’elles était chez ${place(p)}, ${dates}.`:
+    `My ${n} most recent roles overlapped. One of them was at ${place(p)}, ${dates}.`,citationIds:list.map(x=>x.sourceId),profileIds:[],told:/$^/};
+}
 export function recentLine(lang:Language):Line {
   const fr=lang==="fr", list=recentWork();
   const items=list.map(p=>place(p)+" ("+p.role.split(/,| \(/)[0]+", "+(fr?"de ":"")+month(p.from,lang)+(fr?" à ":" to ")+month(p.to,lang)+")");

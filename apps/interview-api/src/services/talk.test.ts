@@ -156,3 +156,35 @@ test("the number of recent jobs is a fact, any other number is not",async()=>{
   assert.match((await tell("three")).answer,/three overlapping/);
   assert.doesNotMatch((await tell("seven")).answer,/seven/);
 });
+
+// A count of recent jobs is true. Putting them all at one employer is not.
+const recent=(question:string,answer:string)=>deliver({...plain(question),evidence:loadGeneratedCorpus().chunks.filter(c=>c.sourceType==="experience").map(chunk=>({chunk,score:1,reasons:[]}))},
+  JSON.stringify({answer,sources:[],claims:[],alternative:null}));
+const rest="\n\nChez Junior CentraleSupelec (JCS) – Nantes University Hospital, de février à août 2026, j’ai travaillé sur le planning et la prévision des flux de patients. J’ai cadré les besoins avec les équipes du terrain, distingué la prévision d’activité aux urgences de la planification des médecins, et gardé le volet flux de patients au stade de prototype interne.\n\nChez Columbia Business School & CUIMC, de mars à juillet 2026, j’ai construit un simulateur pour comparer des règles de prise de rendez-vous en consultation externe. J’y distinguais une annulation avant la visite d’une absence le jour même.";
+const work=" J’y ai vérifié 68 changements de prix sur environ 2,9 millions de relevés de ventes quotidiennes, en rapprochant les totaux, les dates et les jointures, puis en testant différentes fenêtres et bases de comparaison.";
+test("the recent jobs are never all placed at one employer",async()=>{
+  const fr="Quelle est votre expérience la plus récente ?", en="What is your most recent work?";
+  const {answer}=await recent(fr,"Mes trois expériences les plus récentes ont été chez Tiffany & Co. de juin à août 2026."+work+rest);
+  assert.equal(answer,"Mes trois expériences les plus récentes se chevauchent. L’une d’elles était chez Tiffany & Co., de juin 2026 à août 2026."+work+rest);
+  for(const s of ["Mes 3 expériences les plus récentes ont été chez Tiffany & Co. de juin à août 2026.","Mes trois derniers postes étaient chez Tiffany & Co.","Chez Tiffany & Co., j’ai occupé mes trois derniers postes.","Toutes mes expériences récentes ont eu lieu chez Tiffany & Co."]){
+    const a=(await recent(fr,s+work+rest)).answer;
+    assert.match(a,/se chevauchent\. L’une d’elles était chez Tiffany/,s+" => "+a);assert.ok(!a.includes(s),s);assert.match(a,/68/,s);
+  }
+  const more=" I checked 68 price changes there.\n\nAt Nantes University Hospital, I translated interviews into requirements.\n\nAt Columbia, I built a simulator to compare scheduling policies.";
+  for(const s of ["My three most recent roles were at Tiffany & Co. from June to August 2026.","My 3 most recent jobs were all at Tiffany & Co.","All my recent roles have been at Tiffany & Co.","At Tiffany, I held my three most recent roles."]){
+    const a=(await recent(en,s+more)).answer;
+    assert.match(a,/overlapped\. One of them was at Tiffany/,s+" => "+a);assert.ok(!a.includes(s),s);assert.match(a,/68/,s);
+  }
+  assert.match((await recent(en,"My three most recent roles were at Columbia. I built a simulator there to compare scheduling policies.")).answer,/One of them was at Columbia[^]*simulator there/);
+});
+test("a true account of the recent jobs stays as written",async()=>{
+  for(const [q,s] of [
+    ["What is your most recent work?","My most recent work was three overlapping roles. At Tiffany & Co., I checked 68 price changes. At Nantes University Hospital, I translated interviews into requirements. At Columbia, I built a simulator to compare scheduling policies."],
+    ["What is your most recent work?","My most recent work was three overlapping roles: at Tiffany & Co., I checked 68 price changes. At Nantes University Hospital, I translated interviews into requirements. At Columbia, I built a simulator to compare scheduling policies."],
+    ["What is your most recent work?","My three most recent roles were at Tiffany & Co., Nantes University Hospital and Columbia."],
+    ["What is your most recent work?","One of my three most recent roles was at Tiffany & Co. The others were at Nantes University Hospital and Columbia."],
+    ["Quelle est votre expérience la plus récente ?","Mes trois expériences les plus récentes se chevauchent. Chez Tiffany & Co., j’ai vérifié 68 changements de prix. Au CHU de Nantes, j’ai cadré les besoins. À Columbia, j’ai construit un simulateur pour comparer des règles de prise de rendez-vous."],
+    ["Quelle est votre expérience la plus récente ?","Mes 3 dernières expériences étaient chez Tiffany & Co., au CHU de Nantes et à Columbia."],
+    ["Quelle est votre expérience la plus récente ?","Parmi mes trois postes les plus récents, l’un était chez Tiffany & Co. Les autres étaient au CHU de Nantes et à Columbia."]
+  ])assert.equal((await recent(q,s)).answer,s);
+});

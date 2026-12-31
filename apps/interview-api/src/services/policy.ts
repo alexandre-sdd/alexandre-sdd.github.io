@@ -5,7 +5,7 @@ import { languageOf } from "./language.js";
 import { content, credential, employment, normalize, purpose, stem, type Failure } from "./claims.js";
 import { suppliedRecords, visitorTurns } from "./contract.js";
 import { invented } from "./degrees.js";
-import { datesLine, factOf, namedPositions, recentLine } from "./answers.js";
+import { datesLine, factOf, namedPositions, recentLine, severalRecent } from "./answers.js";
 import { openable } from "../../../../interview/demos.js";
 import type { LlmGenerationInput } from "./interview-service.js";
 
@@ -161,6 +161,9 @@ const insight=/\b(?:(?:i|we) (?:\w+ly |then |first |also )?(?:noticed|spotted|re
 const credited=ownerFacts.filter(f=>f.public&&/\b(?:challenged|pointed out|changed what|raised)\b/.test(f.en)&&/\b(?:VP|head|manager|director)\b/.test(f.en));
 const person=/\b(?:vp|vice president\w*|head|chef|manager|director|directrice|directeur|she|elle|someone|quelqu un|thanks to|grace a)\b/;
 const months=/\b(jan|janv|feb|fev|mar|apr|avr|may|mai|jun|juin|jul|juil|aug|aou|sep|sept|oct|nov|dec)[a-z]* ((?:19|20)\d\d)\b/g;
+const monthWord="janv|jan|fev|feb|mars|march|avril|april|mai|may|juin|june|jun|juil|july|jul|aout|august|aug|sept|oct|nov|dec";
+/** Other names a reply gives to the same workplace. */
+const sites:Record<string,string>={nantes:"nantes|centralesupelec|chu|hopital|hospital",columbia:"columbia|cuimc"};
 const english:Record<string,string>={janv:"jan",fev:"feb",avr:"apr",mai:"may",juin:"jun",juil:"jul",aou:"aug",sept:"sep"};
 
 const starts:Record<string,number>={};
@@ -233,7 +236,7 @@ export function seriousRisks(input:LlmGenerationInput,answer:string,before="",sp
 
     if(named.length===1&&direct.size&&told&&![...direct].some(id=>byEmployer.has(id))&&
        docs.some(d=>direct.has(d.assignment)&&employers.some(e=>e!==named[0]&&inWords(d.text,e))))return risk("scope");
-    const order=sequence(t,named)??chronology(t,named)??calendar(t);
+    const order=crowded(raw)??sequence(t,named)??chronology(t,named)??calendar(t);
     if(order){track(t);return order;}
 
     // A bare "yes" asserts whatever the question asked.
@@ -402,6 +405,21 @@ export function seriousRisks(input:LlmGenerationInput,answer:string,before="",sp
       if(f.size)topic=f;
       lastEmployer=employers.filter(e=>inWords(t,e)).at(-1)??lastEmployer;
       return undefined;
+    }
+  }
+
+  // "My three latest roles were at Tiffany": each recent job had its own employer.
+  function crowded(raw:string):Risk|undefined {
+    const t=normalize(raw), at=career().positions.filter(p=>new RegExp("\\b(?:"+(sites[p.key]??p.key)+")\\b").test(t));
+    if(at.length!==1||!/\b(?:recent\w*|latest|last|derniere?s?)\b/.test(t)||/\b(?:one of|among|including|l une? de|une? de|parmi|dont)\b/.test(t))return;
+    const site="(?:"+(sites[at[0].key]??at[0].key)+")", where="(?:at|with|for|chez|avec|pour|a|au)(?: (?:the|le|la|l|junior|co))* "+site;
+    const noun="(?:roles?|jobs?|positions?|internships?|experiences?|postes?|emplois?|stages?|missions?)";
+    const count="(?:[2-9]|two|three|four|five|all|deux|trois|quatre|cinq|tous|toutes)(?: (?:of|my|the|mes|les|[2-9]|two|three|four|deux|trois|quatre|most|more|plus|recent\\w*|latest|last|dernier\\w*|overlapping|parallel|professional|professionnel\\w*)){0,6} "+noun;
+    const link="(?: (?:\\d+|[a-z]*(?:"+monthWord+")[a-z]*|that|which|were|was|are|have|has|been|all|both|i|ve|had|held|did|took|place|most|plus|les|recent\\w*|recemment|recently|overlapp\\w*|parallel|parallele|en|in|from|to|de|du|se|sont|etaient|ont|ete|eu|lieu|toutes|tous|qui|que|j|ai|occupe\\w*|fait\\w*|deroule\\w*|passe\\w*|chevauch\\w*|co|mes|my)){0,14} ";
+    for(const part of raw.split(/[:;—]|,(?=\s+(?:at|with|chez|à|au|avec)\s)/iu)){
+      const c=normalize(part);
+      if(new RegExp("\\b"+count+link+where+"\\b").test(c)||new RegExp("\\b"+where+link+"(?:mes |my )?"+count+"\\b").test(c))
+        return {reason:"scope",contradicted:true,instead:{...severalRecent(at[0].key,language),always:true}};
     }
   }
 

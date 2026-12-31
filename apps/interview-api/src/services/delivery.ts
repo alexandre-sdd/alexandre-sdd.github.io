@@ -447,7 +447,7 @@ const answerable=(question:string)=>!protectedRequest(question)&&!asksDegrees(qu
 // sentence is cut, they would point at another one.
 const elsewhere=/\b(?:there(?! (?:is|are|was|were|has|have|will|would|s)\b|[’']s)|là-bas)\b|(?<!\p{L})[Jj][’']y(?!\p{L})|^(?:the|le) (?:diploma|diplôme|degree)\b/iu;
 const place=/(?<!\p{L})(?:tiffany|chanel|sigma|nantes|columbia|cuimc|forvia|centrale\p{L}*|charlemagne|saint-louis)(?!\p{L})/giu;
-const placesIn=(s:string)=>new Set((s.match(place)??[]).map(x=>x.toLowerCase())).size;
+const placesIn=(s:string)=>new Set((s.match(place)??[]).map(x=>x.toLowerCase().replace("cuimc","columbia"))).size;
 const leans=/^(?:before that|after that|avant cela|après cela|that|this|these|those|it|they|which|so|as a result|because of|cela|ça|c’est|c'est|ce|cette|ces|ils?|elles?|donc|du coup|grâce à)\b|^(?:that|it)[’']s\b|^(?:what i do have|ce que j’ai)\b/iu;
 // A wrong order of jobs is usually told twice.
 const ordering=/\b(?:first|then|order|before|after|d’abord|d'abord|puis|ordre|avant|après)\b/iu;
