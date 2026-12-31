@@ -61,19 +61,13 @@ export function careerSheet(c=career(), given=new Set<string>()) {
     schools:c.schools.map(s=>({sourceId:s.sourceId,school:s.school,degree:s.degree,dates:s.dates,
       status:s.completed?"completed":/^Dipl/.test(s.degree)?"all requirements completed, diploma being issued":"dates only"})),
     projects:c.flagship.map(f=>({sourceId:f.sourceId,stage:f.status,text:once(f.sourceId,f.en)})),
-    thisChat:{sourceId:"project:ai-lexandre:summary",text:"I built this chat, both the web page and the API."},
+    thisChat:{sourceId:"project:ai-lexandre:summary",builtBy:c.name,text:"Alexandre built AI-lexandre, the chat the visitor is using, both the web page and the API."},
     wants:{sourceId:"bio:career",text:once("bio:career",fact("bio:career")?.en)},
     managingPeople:{sourceId:"bio:management",text:once("bio:management",fact("bio:management")?.en),closest:["bio:mentoring","bio:club"]},
     availableFullTime:{sourceId:"overview:availability",from:c.availability},
     contact:"Résumé and email link are on this page. Email is best.",
     workAuthorization:c.workAuthorizationPublished?undefined:"Not published. Say it is best settled by email, then answer the rest of the question."
   };
-}
-
-/** The part of the sheet that opens a conversation. */
-export function openingSheet(c=career()) {
-  const {person,mostRecentWork,wants,availableFullTime,contact}=careerSheet(c);
-  return {person,mostRecentWork,wants,availableFullTime,contact};
 }
 
 /** Published records behind the sheet, so that a reply can cite them. */

@@ -18,6 +18,6 @@ export type {
 } from "./types.js";
 export { scoreSupport, type ScoreSupport, type SupportScores } from "./entailment.js";
 export { leadWork, ownerFacts, portfolioFacts } from "./knowledge.js";
-export { experienceRequest, speakerRequest, openRequest, broadOpener, namedAssignments, aboutSpeaker, studyQuestion, selectContext } from "./context.js";
-export { recentWork, career, careerRecords, careerSheet, openingSheet, monthOf, readCareer } from "./career.js";
+export { experienceRequest, speakerRequest, openRequest, namedAssignments, aboutSpeaker, studyQuestion, selectContext } from "./context.js";
+export { recentWork, career, careerRecords, careerSheet, monthOf, readCareer } from "./career.js";
 export type { Career, Position } from "./career.js";

@@ -46,24 +46,10 @@ export function namedAssignments(query: string) {
   return result;
 }
 
-/** "What can you tell me?" and "tell me about yourself" open a conversation.
- * They want a short answer, where a career overview wants all of it. */
-export function broadOpener(question: string) {
-  const q = normalize(question).replace(/\b(alexandre|alex) s\b/g,"alexandre")
-    .replace(/^(?:(?:hey|hi|hello|ok|okay|so|well|and|then|please|bonjour|salut|bonsoir|alors|et|bon) )+/,"")
-    .replace(/(?: (?:please|then|now|first|exactly|here|today|a bit|a little|briefly|quickly|in a few (?:lines|words)|s il (?:te|vous) plait|stp|svp|alors|un peu|rapidement|en (?:quelques|deux) mots|d abord))+$/,"");
-  const who = "(?:yourself|you|him|alexandre|alex|toi|vous|lui)";
-  return new RegExp("^(?:(?:(?:so )?what (?:can|could|would|do) you (?:tell|say|share)(?: (?:me|us))?|(?:can|could) you tell (?:me|us)(?: (?:something|more|a bit|a little))?|tell (?:me|us)(?: (?:something|more|everything|a bit|a little|a few things))?|what should (?:i|we) know|i (?:want|would like|d like) to know (?:more )?)(?: about "+who+")?)$").test(q)
-      && !/^(?:(?:can|could) you tell|tell) (?:me|us)(?: (?:something|more|everything))?$/.test(q) ||
-    /^(?:(?:can|could|would) you )?(?:describe|introduce|present) yourself$|^who is alexandre$|^(?:what|where) (?:can|should|could) (?:i|we) (?:ask(?: you)?|start)$|^what (?:can|do) you (?:know|talk) about$/.test(q) ||
-    /^(?:(?:qu est ce que |que |quoi )?(?:tu peux|vous pouvez|peux tu|pouvez vous|pourriez vous|pourrais tu) (?:me|nous) (?:dire|raconter|apprendre)(?: quoi)?(?: (?:sur|de|a propos d[e]?) (?:toi|vous|lui|alexandre))?|(?:parle(?:z)?|raconte(?:z)?|dis|dites)(?: (?:moi|nous|m))?(?: (?:en plus|quelque chose|tout))? (?:de|sur) (?:toi|vous|lui|alexandre)|(?:(?:peux tu|pouvez vous|tu peux|vous pouvez) (?:te|vous) )?presente[rz]?(?: (?:toi|vous))?|qui est alexandre|que (?:dois je|faut il) savoir(?: sur (?:toi|vous|alexandre))?|par (?:ou|quoi) commencer)$/.test(q);
-}
-
 /** Open invitations have no named subject, so ranking alone cannot decide
  * which work answers them. Mentions of the visitor's own project stay out. */
 export function openRequest(question: string): "fit" | "profile" | "project" | undefined {
   const q = normalize(question).replace(/\b(alexandre|alex) s\b/g,"alexandre");
-  if (broadOpener(question)) return "profile";
   const speaker = /\b(you|your|yours|yourself|alexandre|alex|tu|te|t|toi|ton|ta|tes|vous|votre|vos)\b/;
   if (!speaker.test(q)) return;
   if (/\b(good|great|strong|right|better|best) (fit|match|candidate|hire)\b|\b(role fit|fit for|hire you|consider you|pick you|choose you|(?:should|would) (?:we|i|anyone) (?:talk to|speak (?:to|with)|meet|interview|call|contact) you|vous recruter|te recruter|vous embaucher|t embaucher|(bon|bonne) candidate?|corresponds? (a|au) (ce |notre )?poste)\b/.test(q) ||
