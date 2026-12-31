@@ -164,10 +164,7 @@ const soloFr=/\b([Jj][’']ai |[Ii]l a )((?:(?:conçu|construit|créé|développ
 const plainForm:Record<string,string>={deployed:"deploy",shipped:"ship",launched:"launch"};
 /** Deployment was shared. Say so in place. */
 export const shareDeployment=(answer:string)=>answer.replace(solo,(_,lead,verb)=>lead+"helped "+plainForm[verb])
-  .replace(soloFr,(_,who,lead,verb)=>who+lead+"aidé à "+(verb==="lancé"?"lancer":"déployer"))
-  // Engineers checked the code. Who helped with the deployment is not recorded.
-  .replace(/(\bdeploy(?:ed)?(?: \w+){0,4}? (?:alongside|(?:along |together )?with(?: (?:the )?help (?:from|of))?)) (?:the |some )?(?:other |senior )*engineers(?: on the team| on my team)?/g,"$1 others")
-  .replace(/(déployer(?: [\p{L}’']+){0,4}? avec(?: l[’']aide)?) (?:d[’']autres |des |les autres |de )ingénieurs(?: de l[’']équipe)?/gu,"$1 d’autres personnes");
+  .replace(soloFr,(_,who,lead,verb)=>who+lead+"aidé à "+(verb==="lancé"?"lancer":"déployer"));
 
 /** "Are you really Alexandre?" needs the plain answer about who is typing. */
 export const asksWho=(question:string)=>/\b(?:are you|is this|is that|am i|es tu|etes vous|suis je|est ce|c est|you re|parle a|talking to|speaking (?:to|with))\b.{0,40}\b(?:real|human|humain|bot|robot|ai|ia|person|personne|alexandre|chatgpt)\b|\btyping\b/.test(normalize(question));

@@ -10,7 +10,7 @@ import { correctionTarget, completionQuestion, styleTransfer } from "./continuit
 import { boundary, protectedRequest } from "./sensitive.js";
 import { languageOf } from "./language.js";
 import { demoReply, openable, wantsDemo } from "../../../../interview/demos.js";
-import { asksIdentity, brief, courtesyLine, disclosesAi, nameTheChat, opensWithHello, smallTalk } from "./talk.js";
+import { asksIdentity, brief, courtesyLine, disclosesAi, nameTheChat, smallTalk } from "./talk.js";
 
 export class ReplyError extends Error {
   constructor(readonly code:"schema"|"size"|"incomplete") { super(code); }
@@ -544,7 +544,7 @@ export async function deliver(input:LlmGenerationInput,json:string,score?:ScoreS
   if(kind){
     const lang=requested==="fr"?"fr" as const:"en" as const;
     const kept=brief(written.answer,sentencesOf);
-    const sound=!!kept&&!(kind==="greeting"&&input.turn===1&&!opensWithHello(kept))&&languageOf(kept,lang)===lang&&!(await inspect(input,{answer:kept,sources:[],claims:[]},lang,score)).reason;
+    const sound=!!kept&&languageOf(kept,lang)===lang&&!(await inspect(input,{answer:kept,sources:[],claims:[]},lang,score)).reason;
     return {answer:sound?kept:courtesyLine(input,kind,lang),citationIds:[],profileIds:[],language:lang,
       grounding:{path:"direct",excerpts:new Map(),checks:[],unsupportedReferences:[],decisions:[{group:1,reason:"ordinary",outcome:"released"}]}};
   }

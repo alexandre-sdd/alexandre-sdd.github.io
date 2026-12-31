@@ -107,12 +107,12 @@ test("an opener is given the lead work, an overview is given all of it",async()=
   for(const q of ["What can you tell me ?","Tell me about yourself","Who is Alexandre?","Que peux-tu me dire ?","Parlez-moi de vous"]){
     const {prompt}=await ask(q,"Sure.");
     assert.ok(broadOpener(q),q);
-    assert.match(prompt,/three or four short sentences/,q);assert.match(prompt,/mostRecentWork/,q);
+    assert.match(prompt,/three to five sentences/,q);assert.match(prompt,/mostRecentWork/,q);
     assert.doesNotMatch(prompt,/jobsInDateOrder|bio:ratatouille/,q);
   }
   for(const q of ["Walk me through your experience","What do you do?","Give me an overview of your career","Parlez-moi de votre parcours","What's the project you're most proud of?","Would you be good for an FDE position?"]){
     const {prompt}=await ask(q,"Sure.");
-    assert.equal(broadOpener(q),false,q);assert.match(prompt,/jobsInDateOrder/,q);assert.doesNotMatch(prompt,/three or four short sentences/,q);
+    assert.equal(broadOpener(q),false,q);assert.match(prompt,/jobsInDateOrder/,q);assert.doesNotMatch(prompt,/three to five sentences/,q);
   }
 });
 
@@ -133,12 +133,4 @@ test("no public response carries a reviewer's label",async()=>{
   assert.doesNotMatch(prompt,/V\d\.\d|owner (?:feedback|confirmation)|provenance/);
   for(const f of [...ownerFacts,...portfolioFacts].filter(f=>f.public))for(const text of [f.en,f.fr])assert.doesNotMatch(text,label);
   for(const c of loadGeneratedCorpus().chunks)assert.doesNotMatch([c.title,c.section,c.text,c.citationLabel].join(" "),label);
-});
-
-test("a first hello opens with a hello",async()=>{
-  for(const [q,draft,start] of [["hey","I’m AI-lexandre, the AI that speaks for Alexandre. What would you like to know?",/^(?:Hey|Hi)\b/],["salut","Je suis AI-lexandre, l’IA qui parle pour Alexandre.",/^Bonjour/]] as const){
-    const i={question:q,role:{id:"auto"},history:[],turn:1,asOf:"2026-12-31",journal:{earlier:[],references:[],omitted:0},evidence:[],chronology:[]} as unknown as LlmGenerationInput;
-    const r=await deliver(i,JSON.stringify({answer:draft,sources:[],claims:[],alternative:null}));
-    assert.match(r.answer,start);assert.match(r.answer,/AI-lexandre/);
-  }
 });
