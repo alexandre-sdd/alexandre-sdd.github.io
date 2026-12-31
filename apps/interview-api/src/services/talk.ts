@@ -87,7 +87,7 @@ export function nameTheChat(input:LlmGenerationInput,answer:string) {
 const work="(?:work|jobs?|roles?|experiences?|positions?|internships?|postes?|emplois?|travail|stages?|missions?)";
 const asksRecent=(question:string)=>{
   const q=normalize(question);
-  return !/\b(?:tiffany|chanel|sigma|columbia|centrale\w*|nantes|cuimc|forvia|my|our|mon|ma|mes|notre|nos)\b/.test(q)&&new RegExp("\\b(?:most recent|latest|current|recent|derniere?s?|recentes?) (?:\\w+ )?"+work+"$|\\b"+work+" (?:(?:la|le|les) plus )?(?:recente?s?|actuelle?s?|dernierement)$").test(q);
+  return !/\b(?:tiffany|chanel|sigma|columbia|centrale\w*|nantes|cuimc|forvia|my|our|mon|ma|mes|notre|nos)\b/.test(q)&&new RegExp("\\b(?:most recent|latest|current|recent|derniere?s?|recentes?) (?:\\w+ )?"+work+"$|\\b"+work+" (?:(?:la|le|les) plus )?(?:recente?s?|actuelle?s?|dernierement)$|\\b(?:working on|been up to|doing) (?:lately|recently|these days)$").test(q);
 };
 /** How the reply should be sized for this message. */
 export function guidance(input:LlmGenerationInput,lang:"en"|"fr"):string|undefined {

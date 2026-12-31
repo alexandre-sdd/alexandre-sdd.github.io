@@ -150,3 +150,23 @@ test("a cut sentence never leaves the pending diploma with the wrong school",asy
     assert.ok(answer.indexOf("Centrale")<answer.search(/being issued|en cours de délivrance/),answer);
   }
 });
+
+test("the engineering degree is corrected in any wording of the question",async()=>{
+  for(const question of ["Et côté formation ?","Tu as fait quoi comme études ?","Et vos diplômes ?","Quel est votre parcours ?"]){
+    const {answer}=await ask(question,"J’ai un MS in Business Analytics à Columbia University, terminé en décembre 2026. J’ai aussi le Diplome d'Ingenieur (MEng) en Mathematics and Data Science de CentraleSupélec, avec toutes les exigences complétées et le diplôme en cours d’émission. Avant ça, j’ai suivi la classe préparatoire au Lycée Charlemagne.");
+    assert.match(answer,/Columbia/,question);assert.match(answer,/Centrale/,question+answer);
+    assert.equal(answer.match(/en cours/g)?.length,1,answer);
+  }
+});
+
+test("a sentence that points at a cut job does not move to another one",async()=>{
+  for(const [question,draft,gone] of [
+    ["Parlez-moi de vos recherches.","Au CHU de Nantes, j’ai cadré les besoins avec les équipes de terrain. À Columbia, j’ai été research assistant et j’ai réduit les coûts de 97 %. J’y ai construit un simulateur pour comparer des règles de prise de rendez-vous.",/J’y ai construit un simulateur/],
+    ["What did you do in your jobs?","At Nantes University Hospital, I translated interviews into requirements. At Columbia, I was a Research Assistant and cut costs by 97%. I built a simulator there to compare scheduling policies.",/simulator there/]
+  ] as const){
+    const {answer}=await ask(question,draft);
+    assert.doesNotMatch(answer,/97/);assert.doesNotMatch(answer,gone,answer);
+  }
+  const kept=await ask("What did you do in your jobs?","At Nantes University Hospital, I translated interviews into requirements. At Columbia, I was a Research Assistant. I built a simulator there to compare scheduling policies.");
+  assert.match(kept.answer,/simulator there/);
+});

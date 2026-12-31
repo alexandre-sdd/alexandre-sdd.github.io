@@ -443,6 +443,11 @@ const aside=(question:string,reason:string,text:string)=>!protectedRequest(quest
 // Even then, a question about the work gets an answer from the records.
 const answerable=(question:string)=>!protectedRequest(question)&&!asksDegrees(question)&&!asksWho(question)&&
   (!!openRequest(question)||question.trim().split(/\s+/).length>=3);
+// "There" and "J'y" point at the job or school named just before. Once that
+// sentence is cut, they would point at another one.
+const elsewhere=/\b(?:there(?! (?:is|are|was|were|has|have|will|would|s)\b|[’']s)|là-bas)\b|(?<!\p{L})[Jj][’']y(?!\p{L})|^(?:the|le) (?:diploma|diplôme|degree)\b/iu;
+const place=/(?<!\p{L})(?:tiffany|chanel|sigma|nantes|columbia|cuimc|forvia|centrale\p{L}*|charlemagne|saint-louis)(?!\p{L})/giu;
+const placesIn=(s:string)=>new Set((s.match(place)??[]).map(x=>x.toLowerCase())).size;
 const leans=/^(?:before that|after that|avant cela|après cela|that|this|these|those|it|they|which|so|as a result|because of|cela|ça|c’est|c'est|ce|cette|ces|ils?|elles?|donc|du coup|grâce à)\b|^(?:that|it)[’']s\b|^(?:what i do have|ce que j’ai)\b/iu;
 // A wrong order of jobs is usually told twice.
 const ordering=/\b(?:first|then|order|before|after|d’abord|d'abord|puis|ordre|avant|après)\b/iu;
@@ -453,16 +458,24 @@ async function trim(input:LlmGenerationInput,draft:Candidate,review:Verification
   const sentences=parts.filter((_,i)=>i%2===0);
   if(sentences.length<2||sentences.length>30)return;
   const opening=sentences.findIndex(s=>s.split(/\s+/).length>=4);
-  let kept="", dropped=false, count=0, misordered=false, lead:Visible|undefined, only=true;
+  let kept="", dropped=false, count=0, misordered=false, lost=false, lead:Visible|undefined, only=true;
   const schools=studyQuestion(input.question)?studies(input,lang):undefined;
   for(let i=0;i<parts.length;i+=2){
     const text=parts[i];
     if(dropped&&leans.test(text)||misordered&&ordering.test(text))continue;
+    if(placesIn(text))lost=false;
+    else if(lost&&elsewhere.test(text))continue;
     const claims=draft.claims.filter(c=>text.includes(c.quote));
     const checked=await inspect(input,{answer:text,claims,sources:draft.sources},lang,score,parts.slice(0,i).join(""));
     const extra=!!checked.reason&&boundaries.has(checked.reason)&&aside(input.question,checked.reason,text);
     if(checked.reason&&boundaries.has(checked.reason)&&!extra)return;
+    // The engineering degree is corrected, never lost with its sentence.
+    if(checked.reason&&/(?<!Junior )Centrale/i.test(text)&&/dipl[oô]m|degree|ing[ée]nieur|engineering/i.test(text)&&!/dipl[oô]m|being issued/i.test(kept)){
+      const fact=ownerFacts.find(f=>f.sourceId==="bio:diploma")!;
+      checked.instead={answer:fact[spokenIn(input,lang)],citationIds:[],profileIds:[fact.sourceId],always:true};
+    }
     dropped=!!checked.reason;
+    if(dropped&&placesIn(text))lost=!checked.instead?.always||placesIn(checked.instead.answer)!==1;
     if(dropped&&!extra)only=false;
     if(checked.reason==="scope"&&checked.contradicted&&!checked.instead?.always)misordered=true;
     // The opening carries the answer.
@@ -530,6 +543,8 @@ function release(candidate:Candidate,review:Verification):Visible{
   return {answer:candidate.answer,citationIds:review.citationIds,profileIds:review.profileIds};
 }
 
+// The résumé spells it without accents, and drafts copy that.
+const spelled=(s:string)=>s.replace(/\bDiplome d['’]Ing[eé]nieur(?: \(MEng\))?/gi,"Diplôme d’Ingénieur");
 export async function deliver(input:LlmGenerationInput,json:string,score?:ScoreSupport):Promise<LlmAnswer>{
   if(json.length>64000)throw new ReplyError("size");
   const parsed=Draft.safeParse(parseJson(json));
@@ -537,7 +552,7 @@ export async function deliver(input:LlmGenerationInput,json:string,score?:ScoreS
   const {alternative:spare,...raw}=parsed.data;
   const tongue=languageOf(raw.answer,languageOf(input.question))==="fr"?"fr" as const:"en" as const;
   const alternative=spare&&{...spare,answer:pendingDegree(nameTheChat(input,spare.answer),tongue,sentencesOf)};
-  const spoken=pendingDegree(shareDeployment(honestYes(input.question,nameTheChat(input,dropInstructions(dropUnasked(input.question,raw.answer,sentencesOf))),tongue)),tongue,sentencesOf);
+  const spoken=pendingDegree(shareDeployment(honestYes(input.question,nameTheChat(input,dropInstructions(dropUnasked(input.question,spelled(raw.answer),sentencesOf))),tongue)),tongue,sentencesOf);
   const written=spoken===raw.answer?raw:{...raw,answer:spoken,claims:raw.claims.filter(c=>spoken.includes(c.quote))};
   const requested=languageOf(input.question,languageOf(input.history.at(-1)?.content??""));
   const language=languageOf(written.answer,requested);
@@ -606,7 +621,7 @@ export async function deliver(input:LlmGenerationInput,json:string,score?:ScoreS
     // Said on its own, that sentence needs the school before it, and only once.
     const waits=sentencesOf(visible.answer).filter(s=>awaited.test(s)), named=/Centrale|ing[ée]nieur|engineering/i.test(visible.answer);
     let kept=visible.answer;
-    for(const s of named?waits.slice(1).filter(s=>s.split(/\s+/).length<9):waits)kept=kept.replace(s,"").replace(/ {2,}/g," ").replace(/ +\n/g,"\n").trim();
+    for(const s of named?waits.slice(1).filter(s=>s.split(/\s+/).length<15&&!placesIn(s)&&!/\d/.test(s)):waits)kept=kept.replace(s,"").replace(/ {2,}/g," ").replace(/ +\n/g,"\n").trim();
     if(kept)visible={...visible,answer:kept};
   }
   // A request for something to try always ends with something to open.
