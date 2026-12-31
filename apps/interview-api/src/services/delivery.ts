@@ -9,6 +9,7 @@ import { sentencesOf, seriousRisks, sourcesOf, type Risk } from "./policy.js";
 import { correctionTarget, completionQuestion, styleTransfer } from "./continuity.js";
 import { boundary, protectedRequest } from "./sensitive.js";
 import { languageOf } from "./language.js";
+import { demoReply, openable, wantsDemo } from "../../../../interview/demos.js";
 import { asksIdentity, brief, courtesyLine, disclosesAi, nameTheChat, smallTalk } from "./talk.js";
 
 export class ReplyError extends Error {
@@ -594,6 +595,17 @@ export async function deliver(input:LlmGenerationInput,json:string,score?:ScoreS
       }
       recovery=visible.citationIds.length||visible.profileIds.length||review.reason==="identity"?"record":"gap";
     }
+  }
+  // A request for something to try always ends with something to open.
+  if(wantsDemo(input.question,input.history.at(-2)?.content)){
+    const lang=requested==="fr"?"fr" as const:"en" as const;
+    if(!openable.some(d=>visible.answer.includes(d.title))){
+      const more=demoReply(input.question,input.history,lang==="fr").content;
+      visible=visible.answer.length+more.length<1990&&recovery!=="gap"?{...visible,answer:visible.answer+"\n\n"+more}:{answer:more,citationIds:[],profileIds:[]};
+      recovery="record";
+    }
+    const named=openable.filter(d=>visible.answer.includes(d.title)).map(d=>d.source);
+    visible={...visible,citationIds:[...new Set([...visible.citationIds.filter(id=>!openable.some(d=>d.source===id)),...named])]};
   }
   // Whoever asks what they are talking to is always told.
   if(asksIdentity(input.question)&&!disclosesAi(visible.answer)){

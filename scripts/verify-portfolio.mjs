@@ -191,6 +191,25 @@ try {
   await page.close();
  });
 
+ await check('asking to try a project moves through the three that open',async()=>{
+  const page=await browser.newPage();let calls=0;
+  page.on('request',r=>{if(r.url().includes('/v1/interview/'))calls+=1;});
+  await page.goto(`${site}/interview/?api=${api}`);await ready(page);
+  const ask=async question=>{await page.locator('#question-input').fill(question);await page.locator('#submit-button').click();
+    await page.locator('.exchange').filter({hasText:question}).last().waitFor();return page.locator('.exchange').last();};
+  const tomorrow={name:'Try Tomorrow You',exact:true},zeit={name:'Open the live Zeit demo',exact:true},replay={name:/Condorchito/};
+  const shows=async(reply,...counts)=>assert.deepEqual([await reply.getByRole('link',tomorrow).count(),await reply.getByRole('button',replay).count(),await reply.getByRole('link',zeit).count()],counts);
+  await shows(await ask('Can i try one of your projects?'),1,0,0);
+  await shows(await ask('another demo?'),0,1,0);
+  const last=await ask('The demo of another project ?');await shows(last,0,0,1);
+  assert.equal(await last.getByRole('link',zeit).getAttribute('href'),'https://zeit-project-production.up.railway.app/');
+  await screenshot(page,'demo-requests');
+  await shows(await ask('another one?'),1,1,1);
+  await shows(await ask('Une autre démo ?'),1,1,1);
+  assert.equal(calls,0);
+  await page.close();
+ });
+
  await check('stream failure offers a manual retry without a second paid request',async()=>{
   const page=await browser.newPage();
   const calls=[];
