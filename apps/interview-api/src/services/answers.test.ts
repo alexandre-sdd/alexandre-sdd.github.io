@@ -1,19 +1,19 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { career, careerSheet, loadPortfolioContent, ownerFacts, portfolioFacts } from "@portfolio/interview-core";
+import { career, careerSheet, recentWork, loadPortfolioContent, ownerFacts, portfolioFacts } from "@portfolio/interview-core";
 import { directLines } from "./answers.js";
 import { deliver } from "./delivery.js";
 import { createInterviewService, type LlmGenerationInput } from "./interview-service.js";
 import { generationMessages } from "./openai-service.js";
 
 const base={useMockResponses:false,retrievalTopK:10} as never;
-async function ask(question:string,draft:string) {
+async function ask(question:string,draft:string,history:unknown[]=[]) {
   let input!:LlmGenerationInput;
   const service=createInterviewService(base,{generate:i=>{
     input=i;
     return deliver(i,JSON.stringify({answer:draft,sources:[],claims:[],alternative:null}));
   }});
-  const reply=await service.answerQuestion({question,topK:10,history:[]} as never);
+  const reply=await service.answerQuestion({question,topK:10,history} as never);
   return {...reply,input};
 }
 
@@ -262,4 +262,79 @@ test("a duration that follows from the published dates is kept, any other is not
   ])assert.equal((await ask(question,draft)).answer,draft,question);
   for(const [question,draft] of [["How long were you in Madrid?","I was at SIGMA in Madrid for seven months."],["How long was CHANEL?","I spent 14 months at CHANEL."]])
     assert.ok(!(await ask(question,draft)).answer.includes(draft),draft);
+});
+
+const newest=[/Tiffany/,/Columbia[^.]*CUIMC|CUIMC/,/Nantes/];
+const stale=["I build decision tools from messy data. Most recently I was at CHANEL in Paris and SIGMA in Madrid. I also built AI-lexandre.",
+  "Je construis des outils d’aide à la décision. Dernièrement, j’étais chez CHANEL puis chez SIGMA. J’ai aussi construit AI-lexandre."];
+const overviews=[["What do you do for a living?",0],["What's your latest work?",0],["Walk me through your experience",0],["Give me an overview of your career",0],
+  ["Tu fais quoi dans la vie ?",1],["Parlez-moi de votre parcours",1],["Quelle est votre expérience la plus récente ?",1]] as const;
+
+test("the latest work comes from the published dates, newest first",async()=>{
+  const at=(s:string)=>Date.parse("1 "+s), all=career().positions, list=recentWork();
+  assert.ok(list.length>0&&list.length<all.length);
+  for(const p of all)assert.equal(list.includes(p),!all.some(x=>at(x.from)>at(p.to)),p.employer);
+  assert.deepEqual(list.map(p=>at(p.to)),list.map(p=>at(p.to)).sort((a,b)=>b-a));
+  assert.deepEqual(careerSheet().mostRecentWork.map(p=>p.sourceId),list.map(p=>p.sourceId));
+});
+
+test("an overview never calls older jobs the most recent",async()=>{
+  for(const [question,i] of overviews){
+    const {answer}=await ask(question,stale[i]);
+    for(const name of newest)assert.match(answer,name,question);
+    assert.doesNotMatch(answer,/(?:Most recently I was at|Dernièrement, j’étais chez) CHANEL/,question);
+    assert.match(answer,i?/Research Assistant.*mars 2026 à juillet 2026/:/Research Assistant.*March 2026 to July 2026/,question);
+  }
+});
+
+test("an overview rebuilt from the records includes the newest work",async()=>{
+  for(const [question,i] of overviews){
+    const {answer}=await ask(question,i?"J’ai dirigé 30 ingénieurs chez Google.":"I managed 30 engineers at Google.");
+    for(const name of newest)assert.match(answer,name,question);
+    assert.doesNotMatch(answer,/Google/,question);
+  }
+});
+
+test("a correct overview passes untouched",async()=>{
+  for(const [question,draft] of [
+    ["Walk me through your experience","Most recently I was at Tiffany & Co. in New York, from June 2026 to August 2026. In parallel I did research at Columbia and CUIMC and consulted for Nantes University Hospital. Earlier I was at SIGMA and CHANEL."],
+    ["What have you been up to lately?","Recently I was at Tiffany, after consulting for Nantes University Hospital."],
+    ["Parlez-moi de votre parcours","Dernièrement, j’étais chez Tiffany à New York. Avant, j’étais chez SIGMA et chez CHANEL."]
+  ])assert.equal((await ask(question,draft)).answer,draft,question);
+});
+
+test("a project, fit or casual question gains no career overview",async()=>{
+  for(const [question,draft] of [
+    ["What did you do at SIGMA?","At SIGMA I built 5 dashboards for negotiation teams."],
+    ["Do you like coffee?","I can’t speak to that one, but I’m happy to talk about the work."],
+    ["Why should we hire you?","I sit with the people who will use the tool before I build it."]
+  ]){
+    const {answer}=await ask(question,draft);
+    assert.doesNotMatch(answer,/Most recently I worked with/,question);
+    if(question!=="Do you like coffee?")assert.equal(answer,draft,question);
+  }
+});
+
+test("every wording of the degree question gets the degrees, first or after another topic",async()=>{
+  const before=[{role:"user",content:"What did you do at SIGMA?"},{role:"assistant",content:"At SIGMA I built 5 dashboards for negotiation teams."}];
+  const both=[["What diplomas do you have?","Which qualifications do you hold?","What did you graduate with?","Degrees?","What's your academic background?","Where did you study?"],
+    ["Et côté diplômes ?","Quelles études as-tu faites ?","Quelle est votre formation ?","Vous avez étudié où ?","Vous êtes diplômé de quelle école ?"]];
+  const drafts=[["I can’t confirm that qualification.","I have an MS in Business Analytics from Columbia, completed in December 2026.","I hold a PhD in physics."],
+    ["Je ne peux pas confirmer mes diplômes.","J’ai un MS in Business Analytics de Columbia, terminé en décembre 2026.","J’ai un doctorat en physique."]];
+  for(const i of [0,1])for(const question of both[i])for(const draft of drafts[i])for(const history of [[],before]){
+    const {answer}=await ask(question,draft,history);
+    assert.match(answer,/Columbia/,question);assert.match(answer,/Centrale/,question);
+    assert.doesNotMatch(answer,/PhD|doctorat|can’t confirm|ne peux pas confirmer|graduated from Centrale|diplômé de Centrale/,question);
+  }
+  for(const q of ["Do you have a master's?","Vous avez un master ?","Did you graduate?"])
+    assert.match((await ask(q,"I can’t confirm that.")).answer,/Columbia.*(?:December|décembre) 2026/,q);
+  assert.match((await ask("As-tu un diplôme d'ingénieur ?",drafts[1][1])).answer,/Centrale/);
+});
+
+test("two wrong sentences are both put right, and a school answer keeps the jobs after it",async()=>{
+  const two=await ask("What are you up to these days?","I’m still finishing my MS at Columbia. I built this chat too. Most recently I was at CHANEL and at Tiffany.");
+  for(const name of [...newest,/I built this chat too/])assert.match(two.answer,name);
+  const jobs="In order, my employers were CHANEL Europe, SIGMA Group, Nantes University Hospital, Columbia Business School & CUIMC, and Tiffany & Co. At CHANEL I worked on CRAFToDEX and helped deploy it to production.";
+  const mixed=await ask("Which engineering school was it, and which employers since, in order?","I don’t have a named engineering school to give you. "+jobs);
+  assert.match(mixed.answer,/CentraleSupélec/);assert.ok(mixed.answer.includes(jobs),mixed.answer);
 });

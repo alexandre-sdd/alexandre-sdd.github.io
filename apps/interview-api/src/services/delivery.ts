@@ -1,6 +1,6 @@
 import { assistantIdentity } from "../../../../interview/identity.js";
 import { Draft, repairBindings, suppliedRecords, type Candidate } from "./contract.js";
-import { denies, deniesBuilding, dropUnasked, honestYes, nameTheChat, shareDeployment, directLines, matchingFact, authorizationAsked, month, type Line } from "./answers.js";
+import { denies, deniesBuilding, dropUnasked, honestYes, nameTheChat, shareDeployment, directLines, matchingFact, recentLine, authorizationAsked, month, type Line } from "./answers.js";
 import { type KnowledgeFact, speakerRequest, experienceRequest, leadWork, openRequest, studyQuestion, namedAssignments, selectContext, ownerFacts, portfolioFacts, career as readPublished, type ScoreSupport } from "@portfolio/interview-core";
 import { availableMonth, matchAssignment, normalize, verifyAnswer, type Verification } from "./claims.js";
 import type { LlmAnswer, LlmGenerationInput } from "./interview-service.js";
@@ -101,10 +101,24 @@ function currentSubject(input:LlmGenerationInput){
 
 // Both degrees by name. Only the master's has a published completion. The
 // engineering degree has published dates, so give those and nothing more.
-const degreeQuestion=/\b(?:degrees?|dipl[oô]mes?|qualifications?)(?!\p{L})/iu;
+const graduatedWith=/\b(?:what|which) .*\bgraduated? (?:with|in)\b/iu;
+const degreeQuestion=/(?<!\p{L})(?:degrees?|diplomas?|dipl[oô]mes?|qualifications?|master[’']s|(?:an?|une?|your|ton|votre) (?:masters?|bachelors?)|(?:es|êtes) dipl[oô]m[ée]e?|(?:what|which) .*\bgraduated? (?:with|in))(?!\p{L})/iu;
 const asksDegrees=(q:string)=>degreeQuestion.test(q)&&
-  (studyQuestion(q)||/(?<!\p{L})(?:you|your|tu|ton|tes|vous|vos|votre)(?!\p{L})/iu.test(q))&&
+  (studyQuestion(q)||q.trim().split(/\s+/).length<=5||/(?<!\p{L})(?:you|your|tu|ton|tes|vous|vos|votre)(?!\p{L})/iu.test(q))&&
   !/(?<!\p{L})(?:should|would|useful|worth|help|why|pourquoi|utile|vaut|devrais|devrait|conseil\p{L}*|pour moi|for me)(?!\p{L})/iu.test(q);
+// A refusal, or an answer that leaves one of them out. A question about one
+// degree or one place needs only that one.
+const missesDegrees=(q:string,answer:string)=>{
+  const degree=asksDegrees(q);
+  if(!degree&&!studyQuestion(q))return false;
+  const ms=/Columbia/i.test(answer), eng=/Centrale|Dipl[oô]me d/i.test(answer);
+  if(/(?<!\p{L})(?:ing[ée]nieure?|engineering|centrale\p{L}*|france)(?!\p{L})/iu.test(q))return !eng;
+  if(/(?<!\p{L})(?:master|MS|MSc|columbia|new york)/iu.test(q))return !ms;
+  // "What's your degree?" asks for one, and the completed one answers it.
+  if(ms&&/(?<!\p{L})(?:degree|dipl[oô]me)(?!\p{L})/iu.test(q))return false;
+  if(ms||eng)return !(ms&&eng);
+  return degree||/(?:can|don)[’']t|cannot|ne peux pas|n[’']ai pas/i.test(answer);
+};
 function degrees(input:LlmGenerationInput,lang:Language):Visible {
   const fr=lang==="fr", {schools}=readPublished();
   const ms=schools.find(s=>s.completed)!, eng=schools.find(s=>/^Dipl/.test(s.degree))!;
@@ -252,10 +266,12 @@ function reconstruct(input:LlmGenerationInput, review:Verification, lang:Languag
       if(school)chosen.unshift(school);
     }
     const career=open!=="fit"?undefined:owners.find(f=>f.public&&f.sourceId==="bio:career"&&!told.includes(f[lang]));
+    // An overview starts from the latest work.
+    const recent=open==="profile"?recentLine(lang):undefined;
     if(chosen.length){
       const opening=open==="experience" && !topical ? [fr?"L’exemple le plus proche que je peux vous donner :":"The closest example I can give you:"] : [];
-      return {answer:[...opening,...(career?[career[lang]]:[]),...chosen.map(f=>f[lang])].join("\n\n"),
-        citationIds:chosen.filter(f=>f.origin==="portfolio").map(f=>f.sourceId),
+      return {answer:[...opening,...(career?[career[lang]]:[]),...(recent?[recent.answer]:[]),...chosen.map(f=>f[lang])].join("\n\n"),
+        citationIds:[...chosen.filter(f=>f.origin==="portfolio").map(f=>f.sourceId),...(recent?.citationIds??[])],
         profileIds:[...(career?[career]:[]),...chosen.filter(f=>f.origin==="owner")].map(f=>f.sourceId)};
     }
   }
@@ -413,7 +429,7 @@ const ordering=/\b(?:first|then|order|before|after|d’abord|d'abord|puis|ordre|
 const caveat=/(?:n[’']t|\b(?:not|cannot|no|never|pas|aucune?|seulement|jamais))\b/iu;
 async function trim(input:LlmGenerationInput,draft:Candidate,review:Verification,lang:Language,score?:ScoreSupport){
   if(!review.reason||boundaries.has(review.reason))return;
-  const parts=draft.answer.split(/(?<=[.!?…])(\s+)(?=[^\s\p{Ll}])/u);
+  const parts=draft.answer.split(/(?<=[.!?…])(?<!& Co\.(?=\s+\())(\s+)(?=[^\s\p{Ll}])/u);
   const sentences=parts.filter((_,i)=>i%2===0);
   if(sentences.length<2||sentences.length>30)return;
   const opening=sentences.findIndex(s=>s.split(/\s+/).length>=4);
@@ -448,7 +464,11 @@ async function trim(input:LlmGenerationInput,draft:Candidate,review:Verification
     if(dropped&&!checked.foreign&&!checked.contradicted&&caveat.test(text)&&["measurement","attribution"].includes(checked.reason!))return;
     // The answer to "which school" goes where its denial stood.
     if(dropped&&i/2===opening&&schools&&!misordered&&!checked.instead?.always)kept=schools.answer;
-    if(dropped&&checked.instead?.always&&!lead){lead=checked.instead;kept+=(kept?" ":"")+lead.answer;dropped=false;continue;}
+    if(dropped&&checked.instead?.always&&!kept.includes(checked.instead.answer)){
+      const next=checked.instead;
+      lead=lead?{...lead,citationIds:[...lead.citationIds,...next.citationIds],profileIds:[...lead.profileIds,...next.profileIds]}:next;
+      kept+=(kept?" ":"")+next.answer;dropped=false;continue;
+    }
     if(dropped)continue;
     kept+=(kept?(i&&parts[i-1].includes("\n")?"\n\n":" "):"")+text;
     count++;
@@ -501,7 +521,7 @@ export async function deliver(input:LlmGenerationInput,json:string,score?:ScoreS
   const draft=fixed&&fixed.answer.length<=2000?{...written,answer:fixed.answer,claims:written.claims.filter(c=>fixed.answer.includes(c.quote))}:written;
   const review=await inspect(input,draft,language,score);
   const repair=correctionTarget(input);
-  const academic=educationReply(input,requested,repair);
+  const academic=graduatedWith.test(input.question)?undefined:educationReply(input,requested,repair);
   let final=review;
   let visible=release(draft,review);
   let recovery:GroundingResult["recovery"];
@@ -510,7 +530,10 @@ export async function deliver(input:LlmGenerationInput,json:string,score?:ScoreS
     visible={answer:draft.answer,citationIds:[...new Set([...fixed.citationIds,...visible.citationIds])],profileIds:[...new Set([...fixed.profileIds,...visible.profileIds])]};
   }
   let alternativeRejected=false;
-  if(academic && (review.reason || repair || draft.answer!==academic.answer ||
+  if(!review.reason&&missesDegrees(input.question,visible.answer)){
+    recovery="record";
+    visible=degrees(input,requested==="fr"?"fr":"en");
+  }else if(academic && (review.reason || repair || draft.answer!==academic.answer ||
      !review.citationIds.includes(academic.citationIds[0]))){
     visible=academic;
     recovery="record";
@@ -533,7 +556,9 @@ export async function deliver(input:LlmGenerationInput,json:string,score?:ScoreS
       alternativeRejected=!!alternative;
       visible=reconstruct(input,{...review,reason:review.reason??"unsupported"},requested);
       const reviewed=Object.values(gaps).some(g=>g.includes(visible.answer));
-      const risk=reviewed?undefined:boundary(input.question,visible.answer);
+      // The completed master's is published. Saying so discloses nothing.
+      const risk=reviewed?undefined:boundary(input.question,portfolioFacts.filter(f=>f.public&&f.status==="completed")
+        .reduce((text,f)=>text.replaceAll(f.fr," ").replaceAll(f.en," "),visible.answer));
       if(repeated(input,visible.answer) || risk){
         visible=closing(input,requested,!risk);
         if(boundary(input.question,visible.answer))visible=closing(input,requested,false);

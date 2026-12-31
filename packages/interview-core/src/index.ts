@@ -19,5 +19,5 @@ export type {
 export { scoreSupport, type ScoreSupport, type SupportScores } from "./entailment.js";
 export { leadWork, ownerFacts, portfolioFacts } from "./knowledge.js";
 export { experienceRequest, speakerRequest, openRequest, namedAssignments, aboutSpeaker, studyQuestion, selectContext } from "./context.js";
-export { career, careerRecords, careerSheet, monthOf, readCareer } from "./career.js";
+export { recentWork, career, careerRecords, careerSheet, monthOf, readCareer } from "./career.js";
 export type { Career, Position } from "./career.js";

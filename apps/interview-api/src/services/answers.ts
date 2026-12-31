@@ -1,4 +1,4 @@
-import { career, monthOf, ownerFacts, portfolioFacts, type KnowledgeFact, type Position } from "@portfolio/interview-core";
+import { career, monthOf, recentWork, ownerFacts, portfolioFacts, type KnowledgeFact, type Position } from "@portfolio/interview-core";
 import { normalize } from "./claims.js";
 import { visitorTurns } from "./contract.js";
 import type { LlmGenerationInput } from "./interview-service.js";
@@ -32,6 +32,14 @@ export function dated(list:Position[],lang:Language) {
 }
 export const datesLine=(list:Position[],lang:Language):Line=>({kind:"dates",answer:dated(list,lang),citationIds:list.map(p=>p.sourceId),profileIds:[],
   told:new RegExp(list.map(p=>"(?=[^]*\\b"+p.from.slice(0,3)+"\\w*\\.? "+p.from.slice(-4)+")").join(""),"i")});
+
+/** The latest work, from the published dates and titles. */
+export function recentLine(lang:Language):Line {
+  const fr=lang==="fr", list=recentWork();
+  const items=list.map(p=>place(p)+" ("+p.role.split(/,| \(/)[0]+", "+(fr?"de ":"")+month(p.from,lang)+(fr?" à ":" to ")+month(p.to,lang)+")");
+  return {kind:"recent",answer:(fr?"Mes expériences les plus récentes : ":"Most recently I worked with ")+items.slice(0,-1).join(", ")+(fr?" et ":" and ")+items.at(-1)+".",
+    citationIds:list.map(p=>p.sourceId),profileIds:[],told:new RegExp(list.map(p=>"(?=[^]*\\b"+p.key+")").join(""),"i")};
+}
 
 const who=/\b(?:you|your|yourself|alexandre|alex|he|his|tu|t|ton|ta|toi|vous|votre|il)\b/;
 const chat=/\b(?:ai lexandre|(?:this|the|ce|cet|cette) (?:chat|site|page|website|bot|assistant|interview|entretien|tool|project|projet))\b/;
@@ -111,6 +119,10 @@ export function directLines(input:LlmGenerationInput,lang:Language):Line[] {
       "Je transforme de gros volumes de données commerciales, financières et opérationnelles en outils d’aide à la décision, entre data science, ingénierie IA et optimisation. Par exemple : ":
       career().about+" For example: ")+said(f,lang,[0]),f),citationIds:["overview:profile",f.sourceId]});
   }
+
+  if(personal&&!advice&&!named.length&&!/\b(?:projects?|projets?|degrees?|diplom\w*)\b/.test(q)&&(lines.some(l=>l.kind==="job")||
+     /\b(?:latest|(?:most )?recent(?:ly)?|lately|these days|currently|right now|dernier|derniere|recent\w*|recemment|dernierement|actuellement|en ce moment)\b/.test(q)&&/\b(?:jobs?|roles?|work\w*|experiences?|positions?|internship|doing|done|do|postes?|stages?|emploi|travail\w*|fait|fais|faites)\b/.test(q)))
+    lines.push(recentLine(lang));
 
   // "Did it rise or fall?" asks for a direction. Only what the study can
   // support is on record, so say that and not "I have no figure".

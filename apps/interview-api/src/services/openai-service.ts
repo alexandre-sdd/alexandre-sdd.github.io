@@ -50,7 +50,7 @@ export function generationMessages(input: LlmGenerationInput) {
   const given=new Set([...statements,...published.flatMap(p=>p.facts??[])].map(f=>f.sourceId));
   return [
     {role:"system", content:policy},
-    {role:"user", content:JSON.stringify({asOf,careerSheet:input.career?.length?{...careerSheet(undefined,given),...(authorizationAsked(question)?{}:{workAuthorization:undefined})}:undefined,published,startingPoints:openRequest(repair??question)?leadWork:undefined,
+    {role:"user", content:JSON.stringify({asOf,careerSheet:input.career?.length?{...careerSheet(undefined,given),...(authorizationAsked(question)?{}:{workAuthorization:undefined})}:undefined,published,startingPoints:[undefined,"profile"].includes(openRequest(repair??question))?undefined:leadWork,
       approvedOwnerStatements:statements,conversation,
       reminder:styleOnly?undefined:"Answer visitor.question directly and warmly. About Alexandre, add no reason, feeling, reaction, finding or effect that the records do not state. Write in "+(lang==="fr"?"French":"English")+", unless the visitor asks for a reply in another language."})}
   ] satisfies OpenAI.Responses.ResponseInput;

@@ -91,7 +91,7 @@ export function experienceRequest(question: string) {
 /** Where and what the speaker studied. */
 export function studyQuestion(question: string) {
   const q = normalize(question);
-  return /\b((start|begin) with your studies|your (stud(y|ies)|education|degrees?|schooling|school|university)|(which|what) (engineering |business )?(school|university|college|degrees?)|(where|what) did (you|alexandre) study|(tes|vos) (etudes|diplomes?)|(quelle|dans quelle) (ecole|universite)|formation (scolaire|academique)|ou (as tu|avez vous) etudie)\b/.test(q) &&
+  return /\b((start|begin) with your studies|your (stud(y|ies)|education|degrees?|schooling|school|university)|(which|what) (engineering |business )?(school|university|college|degrees?)|(where|what) did (you|alexandre) study|(tes|vos) (etudes|diplomes?)|(your|alexandre) (academic|educational) background|quelles etudes (as tu|avez vous)|(tu as|vous avez) etudie (ou|quoi)|(ta|votre) formation$|(quelle|dans quelle) (ecole|universite)|formation (scolaire|academique)|ou (as tu|avez vous) etudie)\b/.test(q) &&
     !/\b(why|pourquoi|my (school|studies)|mon ecole)\b/.test(q);
 }
 

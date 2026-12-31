@@ -39,6 +39,13 @@ export function readCareer(content:PortfolioContent):Career {
   };
 }
 
+/** Work with nothing newer after it, by the published dates. Latest first. */
+export function recentWork(c=career()) {
+  const at=(s:string)=>monthOf(s)??0;
+  return c.positions.filter(p=>!c.positions.some(x=>at(x.from)>at(p.to)))
+    .sort((a,b)=>at(b.to)-at(a.to)||at(b.from)-at(a.from));
+}
+
 let cached:Career|undefined;
 export const career=()=>cached??=readCareer(loadPortfolioContent());
 
@@ -49,6 +56,7 @@ export function careerSheet(c=career(), given=new Set<string>()) {
   const fact=(id:string)=>ownerFacts.find(f=>f.public&&f.sourceId===id);
   return {
     person:c.name+". "+c.headline+". "+c.about,
+    mostRecentWork:recentWork(c).map(p=>({sourceId:p.sourceId,employer:p.employer,role:p.role,dates:p.from+" to "+p.to})),
     jobsInDateOrder:c.positions.map((p,i)=>({order:i+1,sourceId:p.sourceId,employer:p.employer,role:p.role,dates:p.from+" to "+p.to,place:p.city})),
     schools:c.schools.map(s=>({sourceId:s.sourceId,school:s.school,degree:s.degree,dates:s.dates,
       status:s.completed?"completed":"dates only, do not state that the degree was awarded"})),

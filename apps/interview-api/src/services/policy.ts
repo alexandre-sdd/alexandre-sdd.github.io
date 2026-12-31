@@ -4,7 +4,7 @@ import { incorrectEquality } from "./grounding.js";
 import { languageOf } from "./language.js";
 import { content, credential, employment, normalize, purpose, stem, type Failure } from "./claims.js";
 import { suppliedRecords, visitorTurns } from "./contract.js";
-import { datesLine, factOf, namedPositions } from "./answers.js";
+import { datesLine, factOf, namedPositions, recentLine } from "./answers.js";
 import type { LlmGenerationInput } from "./interview-service.js";
 
 // The owner's rule: a sentence passes unless it carries a serious risk. Those
@@ -294,9 +294,11 @@ export function seriousRisks(input:LlmGenerationInput,answer:string,before="",sp
     if(proposal)return track(t);
 
     if(told&&!denied&&/(?<!\bvice )\b(?:president|presidente)\b/.test(t))return risk("attribution");
+    // A published job title may be used for the job it belongs to.
+    const titles=career().positions.filter(p=>inWords(t,p.key)).map(p=>normalize(p.role)).join(" ");
     if(!denied&&(manages.test(t)||title.test(t))){
       const phrase=(t.match(title)??t.match(manages))![0];
-      if(!nearby.concat(docs.filter(d=>d.assignment==="student-club"&&/\bclub\b/.test(t))).some(d=>cover(phrase,[d])===1&&(manages.test(d.text)||title.test(d.text))))return risk("attribution");
+      if(!(title.test(t)&&inWords(titles,phrase.split(" ").at(-1)!))&&!nearby.concat(docs.filter(d=>d.assignment==="student-club"&&/\bclub\b/.test(t))).some(d=>cover(phrase,[d])===1&&(manages.test(d.text)||title.test(d.text))))return risk("attribution");
     }
     if(authority.test(t)&&!denied&&!nearby.some(d=>core.test(d.id)&&authority.test(d.text)))return risk("attribution");
     if(alone.test(t)&&(own||/\bnobody|no one|personne\b/.test(t))&&!/\b(?:not|wasn t|weren t|pas|never|jamais)\b.{0,24}\b(?:alone|seule?|solo|by myself|on my own)\b/.test(t))return risk("attribution");
@@ -341,7 +343,7 @@ export function seriousRisks(input:LlmGenerationInput,answer:string,before="",sp
       if(/^(?:pointed|raised|flagged|questioned|signale|souleve|remarque)$/.test(verb)&&/\bvp\b/.test(t)&&/\bvp challenged\b/.test(reviewed))continue;
       if(!neutral.test(verb)&&!inWords(reviewed,verb))return risk("unsupported");
     }
-    for(const [act,evidence] of acts)if(act.test(t)&&(own||told||direct.size||named.length)&&!evidence.test(view)&&!(denied&&!told))return risk("unsupported");
+    for(const [act,evidence] of acts)if(act.test(t)&&(own||told||direct.size||named.length)&&!evidence.test(view)&&!(denied&&!told)&&!(/\bconsulted for\b/.test(t)&&/\bconsultant\b/.test(titles)))return risk("unsupported");
     // Saying what was made or worked on names a piece of work. It has to be
     // one of the known ones, in any wording.
     if(told&&makes.test(t)&&!denied&&(!/^(?:used|utilise)/.test(t.match(makes)![0])||named.length)){
@@ -423,6 +425,11 @@ export function seriousRisks(input:LlmGenerationInput,answer:string,before="",sp
     const latest=t.match(/\b(?:most recent|latest|last|dernier|derniere|plus recent\w*) (?:\w+ ){0,4}(?:job|role|internship|position|stage|poste|emploi|employer)\b(.*)/)?.[1];
     const late=latest?names.find(e=>inWords(latest,e)):undefined;
     if(late&&names.length===1&&starts[late]<starts[list.at(-1)!])return fix(late,list.at(-1));
+    // "Most recently I was at A and B", when a job began after one of them ended.
+    const lately=asked.length?undefined:t.match(/(?<!\b(?:more|plus) )\b(?:recently|lately|these days|recemment|dernierement|ces derniers temps)\b(.*)/)?.[1];
+    const told=lately?career().positions.filter(p=>inWords(lately,p.key)):[];
+    if(told.some(p=>career().positions.some(x=>!told.includes(x)&&monthOf(x.from)!>monthOf(p.to)!)))
+      return {reason:"scope",contradicted:true,instead:{...recentLine(language),always:true}};
   }
 
   // A month beside an employer has to be one of its published dates.
@@ -491,7 +498,7 @@ function cover(t:string,docs:Doc[]) {
   return wanted.filter(w=>docs.some(d=>d.stems.has(w)||w.length>=5&&[...d.stems].some(x=>x.startsWith(w.slice(0,5))))).length/wanted.length;
 }
 export function sentencesOf(text:string) {
-  return text.split(/(?<=[.!?…])\s+(?=[^\s\p{Ll}])/u).filter(s=>s.trim());
+  return text.split(/(?<=[.!?…])(?<!& Co\.(?=\s+\())\s+(?=[^\s\p{Ll}])/u).filter(s=>s.trim());
 }
 /** Records that a published sentence visibly draws on, for its citations. */
 export function sourcesOf(input:LlmGenerationInput,answer:string) {
