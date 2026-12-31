@@ -139,3 +139,16 @@ export function timeline(chunks: CorpusChunk[]): RetrievalMatch[] {
       chunk, score: 0, reasons: ["Published profile and chronology"]
     }));
 }
+
+// Validate explicit binary equalities only. A partial match in a chain,
+// percentage or parenthesized expression would change the calculation.
+export function incorrectEquality(answer:string) {
+  const pattern=/(?<![\d.,+−*/×÷=()-])\b(\d+(?:[.,]\d+)?)\s*([+−*/×÷-])\s*(\d+(?:[.,]\d+)?)\s*=\s*(-?\d+(?:[.,]\d+)?)\b(?![.,]\d|\s*[%+−*/×÷=-])/gu;
+  for(const match of answer.matchAll(pattern)){
+    if(/[\d+−*/×÷=-]\s*$/.test(answer.slice(0,match.index)))continue;
+    const [a,b,c]=[match[1],match[3],match[4]].map(n=>Number(n.replace(",",".")));
+    const expected=match[2]==="+"?a+b:/[-−]/.test(match[2])?a-b:/[×*]/.test(match[2])?a*b:a/b;
+    if(!Number.isFinite(expected)||Math.abs(expected-c)>1e-8*Math.max(1,Math.abs(expected)))return true;
+  }
+  return false;
+}

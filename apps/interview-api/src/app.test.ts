@@ -392,7 +392,7 @@ test("citation IDs must have been supplied this turn, even for real portfolio re
   let excluded: string | undefined;
   const app = fixture(t, {
     async generate(input) {
-      const current = new Set([...input.evidence, ...input.chronology].map(({ chunk }) => chunk.id));
+      const current = new Set([...input.evidence, ...input.chronology, ...input.career ?? []].map(({ chunk }) => chunk.id));
       excluded = corpus.chunks.find(c => !current.has(c.id))?.id;
       return { answer: "An unsupported attribution", citationIds: excluded ? [excluded] : [] };
     }

@@ -1,14 +1,17 @@
+import { retrievalHints, correctionTarget, requestText, completionQuestion, styleTransfer } from "./continuity.js";
 import { languageOf } from "./language.js";
 import {
   DEFAULT_ROLE_ID, ROLE_PRESETS, ROLE_PRESET_MAP, SEEDED_QUESTIONS, loadGeneratedCorpus,
-  ownerFacts, retrieveEvidence, retrievalMode
+  ownerFacts, aboutSpeaker, careerRecords, openRequest, selectContext, retrieveEvidence, retrievalMode
 } from "@portfolio/interview-core";
-import type { InterviewTurn, RetrievalMatch, RolePreset } from "@portfolio/interview-core";
+import type { KnowledgeFact, InterviewTurn, RetrievalMatch, RolePreset } from "@portfolio/interview-core";
 import type { AppConfig } from "../config.js";
 import type { InterviewRequest } from "../schemas.js";
 import { checkClaims, citation, timeline } from "./grounding.js";
 import { identifyAssistant } from "../../../../interview/identity.js";
 import { ReplyError, type GroundingResult } from "./delivery.js";
+import { visitorTurns, suppliedRecords } from "./contract.js";
+import { privateInput } from "../../../../interview/privacy.js";
 
 const protocol = "semantic-v2";
 
@@ -33,6 +36,10 @@ export interface LlmGenerationInput {
   asOf: string;
   evidence: RetrievalMatch[];
   chronology: RetrievalMatch[];
+  owner?: KnowledgeFact[];
+  /** Records behind the career sheet. Absent when the sheet is withheld. */
+  career?: RetrievalMatch[];
+  searchMode?: string;
 }
 
 export interface LlmService {
@@ -95,25 +102,54 @@ export function createInterviewService(config: AppConfig, llm: LlmService) {
       const recording = corpus.chunks.find(c => c.projectId === "condorchito");
       if (recording) references.unshift(recording.id);
     }
-    const lastQuote = journal.earlier.at(-1);
-    const previousQuestion = lastQuote?.turn === turn - 1 ? lastQuote.text : history.at(-2)?.content;
-    const evidence = await retrieveEvidence(corpus, params.question, {
-      topK: params.topK ?? top, previousQuestion,
-      referenceIds: [...new Set(references)].slice(0,8)
+    const input:LlmGenerationInput={
+      question:params.question, role, history, turn, asOf:new Date().toISOString().slice(0,10),
+      conversationSummary:params.journal ? undefined : params.conversationSummary,
+      journal:{...journal,references:[...new Set(references)].slice(0,8)},
+      evidence:[],chronology:[]
+    };
+    const visible=visibleTurns(input);
+    input.journal.labels=journal.labels?.filter(l=>visible.has(l.turn) && l.turn<turn);
+    const hints=retrievalHints(input);
+    const repair=correctionTarget(input);
+    const query=repair??input.question;
+    const academic=completionQuestion(query);
+    const styleOnly=styleTransfer(query) && !/\b(?:your|my|ton|votre|mon|portfolio|project|projet)\b/i.test(query);
+    if(repair||academic||styleOnly)hints.referenceIds=[];
+    input.journal.references=hints.referenceIds;
+    const evidence = await retrieveEvidence(corpus,requestText(input),{
+      topK:params.topK??top,...hints
     });
     // Pair detailed passages with the source’s own scope and result when
     // available. This also keeps academic status attached to a project.
     const subjects = new Set(evidence.map(m => m.chunk.sourceId));
     const summaries = corpus.chunks.filter(c => subjects.has(c.sourceId) && c.id.endsWith(":summary"))
       .map(chunk => ({chunk,score:0,reasons:["Source summary"]}));
-    const input: LlmGenerationInput = {
-      question:params.question, role, history, turn, asOf:new Date().toISOString().slice(0,10),
-      conversationSummary:params.journal ? undefined : params.conversationSummary,
-      journal:{...journal, references:[...new Set(references)].slice(0,8)},
-      evidence, chronology:[...profile,...summaries].filter(m => !evidence.some(e => e.chunk.id === m.chunk.id))
-    };
-    const visible = visibleTurns(input);
-    input.journal.labels = journal.labels?.filter(l => visible.has(l.turn) && l.turn < turn);
+    // Offline previews show a retrieved excerpt, with no generative prompt.
+    if(config.useMockResponses)return {...input,evidence};
+    const open=openRequest(query);
+    const said=[...visitorTurns(input)].filter(([n])=>n<turn).sort(([a],[b])=>a-b).map(([,text])=>text);
+    const personal=!styleOnly && !privateInput(query) && aboutSpeaker(query,said);
+    const reviewed=open || personal ? corpus.chunks.filter(c=>c.id.startsWith("skills:") || c.id.endsWith(":highlights") || c.facts?.some(f=>f.public && f.origin==="portfolio"))
+      .map(chunk=>({chunk,score:0,reasons:["Reviewed work"]})) : [];
+    const candidates=new Map([...profile,...summaries,...reviewed].map(m=>[m.chunk.id,m]));
+    const pool=[...evidence,...[...candidates.values()].filter(m=>!evidence.some(e=>e.chunk.id===m.chunk.id))];
+    const selected=selectContext(pool,query,{...hints,history});
+    if(personal && !selected.named){
+      const seen=new Set(selected.evidence.map(m=>m.chunk.id));
+      selected.evidence.push(...pool.filter(({chunk})=>!seen.has(chunk.id) &&
+        (chunk.facts?.some(f=>f.public && f.origin==="portfolio") || chunk.id.startsWith("skills:"))));
+      // The published page can lag behind the work. The owner's later account
+      // of an assignment always travels with the earlier stage.
+      selected.owner.push(...ownerFacts.filter(f=>f.public && !selected.owner.includes(f)));
+    }
+    const chosen=styleOnly?[]:academic?pool.filter(({chunk})=>
+      chunk.sourceType==="education" && chunk.facts?.some(f=>f.status==="completed")):selected.evidence;
+    input.searchMode=retrievalMode(evidence);
+    input.evidence=chosen.filter(m=>m.score>0);
+    input.chronology=chosen.filter(m=>m.score===0);
+    input.owner=styleOnly||academic?[]:selected.owner;
+    if(!styleOnly && !privateInput(query))input.career=careerRecords().map(chunk=>({chunk,score:0,reasons:["Career sheet"]}));
     return input;
   }
 
@@ -153,7 +189,7 @@ export function createInterviewService(config: AppConfig, llm: LlmService) {
       }
     }
     const evidence = input?.evidence ?? [];
-    const pool = new Map([...evidence, ...input?.chronology ?? []].map(match => [match.chunk.id, match]));
+    const pool = new Map((input ? suppliedRecords(input) : []).map(match => [match.chunk.id, match]));
     const unanswered = origin === "fallback" || result.grounding?.path === "withheld";
     const ids = unanswered ? [] : [...new Set(result.citationIds ?? [])];
     const cited = ids.flatMap(id => pool.get(id) ?? []);
@@ -174,7 +210,8 @@ export function createInterviewService(config: AppConfig, llm: LlmService) {
     const payload = {
       protocol, origin, mode, role, answer:result.answer, projectsUsed, unanswered,
       grounding:result.grounding?.path, language:result.language,
-      diagnostics:failure ? {failure} : {decisions:result.grounding?.decisions, unsupportedReferences},
+      diagnostics:failure ? {failure} : {decisions:result.grounding?.decisions, unsupportedReferences,
+        recovery:result.grounding?.recovery,alternativeRejected:result.grounding?.alternativeRejected},
       related:[],
       profileSources,
       citations:cited.map(item => {
@@ -184,7 +221,7 @@ export function createInterviewService(config: AppConfig, llm: LlmService) {
       confidence:unsupportedReferences || checks.length || (!ping && !self && !cited.length && !profileSources.length) ? "low" : result.confidence ?? "medium",
       checks, memoryState, followUps:unanswered ? [] : result.followUps ?? [], usage:result.usage,
       retrieval:{
-        mode:!input ? "none" : retrievalMode(evidence), topK:input ? params.topK ?? top : 0,
+        mode:!input ? "none" : input.searchMode??retrievalMode(evidence), topK:input ? params.topK ?? top : 0,
         results:evidence.map(match => ({...citation(match),score:match.score,reasons:match.reasons}))
       }
     };
@@ -200,7 +237,7 @@ export function createInterviewService(config: AppConfig, llm: LlmService) {
     answerQuestion: (params: InterviewRequest) => run(params),
     streamQuestion: (params: InterviewRequest, emit: Emit) => run(params, emit),
     getConfigPayload: () => ({
-      protocol, version:"3.5.3", defaultRoleId:DEFAULT_ROLE_ID, roles:ROLE_PRESETS, seededQuestions:SEEDED_QUESTIONS,
+      protocol, version:"3.6", defaultRoleId:DEFAULT_ROLE_ID, roles:ROLE_PRESETS, seededQuestions:SEEDED_QUESTIONS,
       corpus:{generatedAt:corpus.generatedAt, chunkCount:corpus.chunkCount}
     }),
     async searchEvidence(query: string, _roleId?: string, topK = top) {

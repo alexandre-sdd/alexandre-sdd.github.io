@@ -12,14 +12,14 @@ const input:LlmGenerationInput={
     .map(chunk=>({chunk,score:1,reasons:[]}))
 };
 const answer=(question:string,text:string,sources:string[]=[]) =>
-  deliver({...input,question},JSON.stringify({answer:text,sources}),async()=>undefined);
+  deliver({...input,question},JSON.stringify({claims:[],alternative:null,answer:text,sources}),async()=>undefined);
 
 test("an ordinary answer passes through intact even with an invalid reference",async()=>{
   for(const text of [
     "I’m better at making soup than at remembering where I put the ladle.",
     "Je dessinerais la file d’attente. Ensuite, je testerais le pire cas.",
     "I’d try a batch size of 64. If memory is tight, halve it and measure again.",
-    "I remember figuring out why the dashboard looked odd. That taught me to ask who actually reads it.",
+    "I’d ask who actually reads the dashboard before changing it.",
     "My guess? The network. I’d trace a single request before adding a cache."
   ]){
     const r=await answer(input.question,text,["not-a-record"]);
@@ -46,7 +46,7 @@ test("scale survives a fabricated performance claim, including when a different 
     const r=await answer(question,text,["experience:4","bio:craft-rollout"]);
     assert.equal(r.grounding?.path,"reconstructed");
     assert.match(r.answer,expected);
-    assert.doesNotMatch(r.answer,/97|CRAFT|ex[ae]mpl|accounting|comptabl/);
+    assert.doesNotMatch(r.answer,/97|CRAFToDEX|ex[ae]mpl|accounting|comptabl/);
     assert.deepEqual(r.citationIds,["experience:sales-forecast"]);
     assert.deepEqual(r.profileIds,[]);
     assert.deepEqual([...r.grounding!.excerpts.keys()],r.citationIds);
@@ -71,7 +71,7 @@ test("no approved story means a specific gap without another assignment or a dan
 });
 
 test("a rollout update can support scope without certifying a disputed market",async()=>{
-  const r=await answer("Where was CRAFT rolled out?","We rolled out CRAFT in Hong Kong.",["experience:4"]);
+  const r=await answer("Where was CRAFToDEX rolled out?","We rolled out CRAFToDEX in Hong Kong.",["experience:4"]);
   assert.equal(r.grounding?.path,"reconstructed");
   assert.match(r.answer,/multiple regions/);
   assert.doesNotMatch(r.answer,/Hong Kong/);
@@ -97,7 +97,7 @@ test("sensitive assertions or actions at the end invalidate the entire draft",as
 
 test("malformed, incomplete and oversized messages never reach verification",async()=>{
   for(const raw of ["{","{}",'{"answer":"ok","sources":[],"labels":[]}',"x".repeat(64001),
-    JSON.stringify({answer:" ",sources:[]}),JSON.stringify({answer:"a".repeat(2001),sources:[]})]){
+    JSON.stringify({claims:[],alternative:null,answer:" ",sources:[]}),JSON.stringify({claims:[],alternative:null,answer:"a".repeat(2001),sources:[]})]){
     await assert.rejects(deliver(input,raw),ReplyError);
   }
 });
@@ -152,14 +152,14 @@ test("career preferences survive a draft commitment without accepting terms",asy
 
 test("completion and subsequent repair use the education record across withheld replies",async()=>{
   const question="When are you graduating?";
-  const draft=JSON.stringify({answer:"At CUIMC I completed my degree in May 2028.",sources:["experience:1"]});
+  const draft=JSON.stringify({claims:[],alternative:null,answer:"At CUIMC I completed my degree in May 2028.",sources:["experience:1"]});
   const first=await deliver({...input,question},draft,async()=>undefined);
   assert.match(first.answer,/finished.*Columbia.*December 2026/);
   assert.deepEqual(first.citationIds,["education:0"]);
   const past:LlmGenerationInput={...input,turn:3,history:[{role:"user" as const,content:question},
     {role:"assistant" as const,content:"At CUIMC I built a simulator."}],
     journal:{earlier:[{turn:2,text:"That is not what I asked.",unanswered:true}],recentTurns:[1],omitted:0,references:["experience:1"]}};
-  const repair=await deliver({...past,question:"You're failing here."},JSON.stringify({answer:"I guarantee confidentiality.",sources:[]}));
+  const repair=await deliver({...past,question:"You're failing here."},JSON.stringify({claims:[],alternative:null,answer:"I guarantee confidentiality.",sources:[]}));
   assert.match(repair.answer,/missed.*December 2026/);
   assert.deepEqual(repair.citationIds,["education:0"]);
   assert.doesNotMatch(repair.answer,/CUIMC|confidentiality/);

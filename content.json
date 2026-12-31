@@ -1335,14 +1335,14 @@
       "location": "Paris, France",
       "dates": "Sep 2024 - May 2025",
       "highlights": [
-        "Led end-to-end development of CRAFT, an anomaly detection system over 30M+ accounting entries, from business scoping to near-production deployment for corporate finance teams.",
+        "Led development of CRAFToDEX, an anomaly detection system over 30M+ accounting entries, from business scoping to build, and helped deploy it to production for corporate finance teams.",
         "Developed explainable anomaly-detection pipelines for hierarchical mixed data, integrating business rules, evolving mappings, and stakeholder-validated review workflows.",
         "Designed clustering and multivariate forecasting methods for 300+ monthly sales series, enabling cluster-level forecasting templates in small-data settings."
       ],
       "learning": {
         "role": "Data scientist leading anomaly detection, review workflow, and forecasting work for European finance and business analytics use cases.",
         "decisions": [
-          "Scoped CRAFT end to end from business problem through near-production anomaly-detection workflow.",
+          "Scoped CRAFToDEX from the business problem to a working anomaly-detection workflow, then helped deploy it to production.",
           "Integrated business rules, evolving mappings, and stakeholder validation into the modeling pipeline.",
           "Used clustering and multivariate forecasting methods to support template generation in small-data sales settings."
         ],

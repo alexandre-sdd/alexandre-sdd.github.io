@@ -8,7 +8,7 @@ const config={...loadConfig(),useMockResponses:false,openaiApiKey:"test-only",op
   openaiBaseUrl:"https://fixture.invalid/v1",rateLimitMax:0,requestLogging:false};
 const payload={question:"Did you measure a gain in sales forecasting?",
   journal:{earlier:[{turn:1,text:"Compare two options."}],omitted:0,references:[],labels:[{turn:1,kind:"opening"}]}};
-const draft=JSON.stringify({answer:"Private prefix. I improved accuracy by 97%.",sources:["experience:sales-forecast","bad-id"]});
+const draft=JSON.stringify({claims:[],alternative:null,answer:"Private prefix. I improved accuracy by 97%.",sources:["experience:sales-forecast","bad-id"]});
 const wire=(event:unknown)=>new TextEncoder().encode("data: "+JSON.stringify(event)+"\n\n");
 
 function transport(mode:string, requests:any[], pause?:()=>Promise<void>):typeof fetch {
@@ -33,7 +33,7 @@ function transport(mode:string, requests:any[], pause?:()=>Promise<void>):typeof
 }
 const events=(s:string)=>s.trim().split("\n\n").map(frame=>JSON.parse(frame.slice(6)));
 
-test("one private SDK stream, strict two-field schema and identical atomic JSON/SSE delivery",async t=>{
+test("one private SDK stream, strict candidate schema and identical atomic JSON/SSE delivery",async t=>{
   const requests:any[]=[];
   const app=buildApp(config,createOpenAiInterviewService(config,transport("ok",requests)));
   t.after(()=>app.close());
@@ -46,7 +46,7 @@ test("one private SDK stream, strict two-field schema and identical atomic JSON/
     assert.equal(request.stream,true);
     assert.equal(request.tools,undefined);
     assert.equal(request.text.format.strict,true);
-    assert.deepEqual(Object.keys(request.text.format.schema.properties),["answer","sources"]);
+    assert.deepEqual(Object.keys(request.text.format.schema.properties),["answer","sources","claims","alternative"]);
     assert.equal(JSON.parse(request.input[1].content).conversation.visitor.turn,2);
   }
   const frames=events(stream.body);

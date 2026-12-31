@@ -304,7 +304,8 @@ function addCaseStudyChunks(chunks: CorpusChunk[], caseStudy: CaseStudyRecord): 
 // Highlight and learning indexes point to the original published record.
 // They are covered by the same review digest as the corresponding facts.
 // Keep scoping separate from claims about any particular workstream.
-function workstreams(experience: ExperienceRecord, index: number) {
+function workstreams(experience: ExperienceRecord, index: number):
+    { id: string; projectId?: string; label: string; highlights: string[]; learning?: LearningProfile }[] {
   const id = "experience:" + index;
   const { highlights, learning } = experience;
   if (!learning) return [{ id, label:"", highlights, learning }];
@@ -320,8 +321,9 @@ function workstreams(experience: ExperienceRecord, index: number) {
   const primary = portfolioFacts.find(f => f.sourceId === id);
   switch (primary?.assignmentId) {
     case "craft": return [
-      { id, label: "CRAFT accounting anomalies", highlights: highlights.slice(0, 2),
-        learning: select("Led CRAFT anomaly detection and review workflow development.", [0,2,3,4,5], [0,1], [0,1], [0], [0,1,2], [0,1]) },
+      // The published case study of the same work, whose report a reply can offer.
+      { id, projectId: "chanel-europe-analytics-pipeline", label: "CRAFToDEX accounting anomalies", highlights: highlights.slice(0, 2),
+        learning: select("Led CRAFToDEX anomaly detection and review workflow development.", [0,2,3,4,5], [0,1], [0,1], [0], [0,1,2], [0,1]) },
       { id: "experience:sales-forecast", label: "Monthly sales forecasting", highlights: [highlights[2]],
         learning: select(highlights[2], [1,2], [2], [], [1], [], []) }
     ];
@@ -344,15 +346,15 @@ function workstreams(experience: ExperienceRecord, index: number) {
 function addExperienceChunks(chunks: CorpusChunk[], experience: ExperienceRecord, index: number): void {
   const sourceId = `${experience.company}:${experience.role}`;
   const publicUrl = `/work/#experience-${index}`;
-  for (const { id, label, highlights, learning } of workstreams(experience, index)) {
+  for (const { id, projectId, label, highlights, learning } of workstreams(experience, index)) {
     const title = [`${experience.role} at ${experience.company}`, label].filter(Boolean).join(" – ");
     addChunk(chunks, {
-      id, sourceType: "experience", sourceId, title, section: "Experience highlights",
+      id, projectId, sourceType: "experience", sourceId, title, section: "Experience highlights",
       text: `Published dates: ${experience.dates} in ${experience.location}. ${highlights.join(" ")}`,
       citationLabel: [experience.role, experience.company, label].filter(Boolean).join(" - "),
       publicUrl, evidenceStrength: "supporting"
     });
-    addLearningChunks(chunks, { idPrefix: id, sourceType: "experience", sourceId, title, publicUrl, learning });
+    addLearningChunks(chunks, { idPrefix: id, projectId, sourceType: "experience", sourceId, title, publicUrl, learning });
   }
 }
 

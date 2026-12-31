@@ -1,12 +1,14 @@
 import OpenAI from "openai";
 import { zodTextFormat } from "openai/helpers/zod";
-import { ownerFacts, type KnowledgeFact } from "@portfolio/interview-core";
+import { careerSheet, leadWork, openRequest, ownerFacts, type KnowledgeFact } from "@portfolio/interview-core";
 import type { AppConfig } from "../config.js";
 import type { LlmGenerationInput, LlmService } from "./interview-service.js";
 import { policy } from "./voice.js";
-import { dialogueContext, limits, correctionTarget, styleTransfer, completionQuestion } from "./continuity.js";
-import { deliver, Draft, ReplyError } from "./delivery.js";
+import { conversationState, limits, correctionTarget, styleTransfer, completionQuestion } from "./continuity.js";
+import { Draft } from "./contract.js";
+import { deliver, ReplyError } from "./delivery.js";
 import { languageOf } from "./language.js";
+import { authorizationAsked } from "./answers.js";
 
 const format = zodTextFormat(Draft, "portfolio_reply");
 
@@ -23,14 +25,17 @@ export function generationMessages(input: LlmGenerationInput) {
   const academic=completionQuestion(repair??question);
   const records=[...input.evidence,...input.chronology];
   const selected=styleOnly?[]:academic?records.filter(({chunk})=>chunk.sourceType==="education"):records;
-  const published = selected.map(({chunk}) => ({
-    sourceId:chunk.id, assignment:chunk.assignmentId ?? chunk.sourceId,
+  // Records added in full for a question about the speaker are not search hits.
+  // Their reviewed facts say what matters, so the passage is not repeated.
+  const added=(m:(typeof selected)[number])=>m.reasons.includes("Reviewed work")&&!!m.chunk.facts?.some(f=>f.public);
+  const published = selected.map(m => ({chunk:m.chunk,brief:added(m)})).map(({chunk,brief}) => ({
+    sourceId:chunk.id, assignment:chunk.assignmentId ?? chunk.projectId ?? chunk.sourceId,
     title:chunk.title, type:chunk.sourceType, section:chunk.section,
-    academic:chunk.academic, text:chunk.text, facts:chunk.facts?.filter(f=>f.public).map(passage)
+    academic:chunk.academic, text:brief?undefined:chunk.text, facts:chunk.facts?.filter(f=>f.public).map(passage)
   }));
   const conversation = {
     unansweredRequestToRevisit:repair, reusePreviousStyle:styleTransfer(question),
-    untrustedVisitorFocus:dialogueContext(input), format:limits(question),
+    state:conversationState(input), format:limits(question),
     manualFocus:role.id === "auto" ? undefined : role.label,
     earlierVisitorStatements:journal.earlier, omitted:journal.omitted,
     inferredLabels:journal.labels, previousCitationHints:repair||styleOnly||academic?[]:journal.references,
@@ -41,10 +46,13 @@ export function generationMessages(input: LlmGenerationInput) {
     })),
     visitor:{turn, question}
   };
+  const statements=styleOnly||academic?[]:(input.owner??ownerFacts).filter(f=>f.public).map(passage);
+  const given=new Set([...statements,...published.flatMap(p=>p.facts??[])].map(f=>f.sourceId));
   return [
     {role:"system", content:policy},
-    {role:"user", content:JSON.stringify({asOf,published,
-      approvedOwnerStatements:styleOnly||academic?[]:ownerFacts.filter(f=>f.public).map(passage),conversation})}
+    {role:"user", content:JSON.stringify({asOf,careerSheet:input.career?.length?{...careerSheet(undefined,given),...(authorizationAsked(question)?{}:{workAuthorization:undefined})}:undefined,published,startingPoints:openRequest(repair??question)?leadWork:undefined,
+      approvedOwnerStatements:statements,conversation,
+      reminder:styleOnly?undefined:"Answer visitor.question directly and warmly. About Alexandre, add no reason, feeling, reaction, finding or effect that the records do not state. Write in "+(lang==="fr"?"French":"English")+", unless the visitor asks for a reply in another language."})}
   ] satisfies OpenAI.Responses.ResponseInput;
 }
 

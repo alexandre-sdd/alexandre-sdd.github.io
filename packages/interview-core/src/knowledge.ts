@@ -10,11 +10,12 @@ const aliases: Record<string, string[]> = {
   "hospital-scheduling": ["physician scheduling", "physician schedules", "planning des médecins", "plannings médicaux"],
   "hospital-respiratory": ["respiratory", "respiratoire"],
   "commercial-reporting": ["SIGMA", "resellers", "revendeurs", "reporting commercial"],
-  craft: ["CRAFT", "anomaly detection", "accounting", "détection d’anomalies", "comptabilité", "écritures comptables"],
+  craft: ["CRAFToDEX", "CRAFT", "anomaly detection", "accounting", "détection d’anomalies", "comptabilité", "écritures comptables"],
   "sales-forecast": ["sales forecast", "sales forecasts", "forecasting sales", "forecast sales", "forecasting templates", "prévisions des ventes", "prévoir les ventes", "sales forecasting", "sales series", "monthly sales", "prévision des ventes", "prévisions de ventes", "ventes mensuelles", "séries de ventes"],
   "forvia-camera-radar-fusion-prototype": ["Forvia", "multi-sensor localization", "localisation multicapteur"],
   "emerging-market-fx-forecasting": ["exchange rates", "exchange-rate project", "currency forecasting", "taux de change"],
   "nba-scheduling": ["NBA", "basketball scheduling", "calendrier de basket"],
+  "ai-lexandre": ["AI-lexandre", "interview assistant", "assistant d’entretien"],
   "tomorrow-you": ["Tomorrow's You", "Tomorrow You", "future selves", "futurs possibles"],
   "student-club": ["entrepreneurship club", "startup fair", "club d’entrepreneuriat", "forum des startups"]
 };
@@ -56,9 +57,9 @@ export const portfolioFacts: KnowledgeFact[] = [
     "At SIGMA I reconciled data from 6 countries and about 60 resellers. I built 5 dashboards so negotiation teams could compare the same indicators across markets.",
     "Chez SIGMA, j’ai rapproché les données de 6 pays et d’environ 60 revendeurs. J’ai construit 5 tableaux de bord pour que les équipes de négociation puissent comparer les mêmes indicateurs d’un marché à l’autre.",
     [{value:"6",unit:"countries",kind:"scope"},{value:"~60",unit:"resellers",kind:"scope"},{value:"5",unit:"dashboards",kind:"scope"}], "May 2025 - Aug 2025"),
-  published("experience:4", "craft", "individual", "near-production",
-    "At CHANEL I led development of CRAFT, an anomaly detection system covering 30M+ accounting entries. I worked with finance teams on how to review the flags. My portfolio describes the near-production stage.",
-    "Chez CHANEL, j’ai piloté le développement de CRAFT, un système de détection d’anomalies portant sur plus de 30 millions d’écritures comptables. J’ai travaillé avec les équipes financières sur la revue des alertes. Mon portfolio décrit le stade proche de la mise en production.",
+  published("experience:4", "craft", "individual", "deployed",
+    "At CHANEL I led development of CRAFToDEX, an anomaly detection system covering 30M+ accounting entries. I worked with finance teams on how to review the flags, and I helped deploy it to production.",
+    "Chez CHANEL, j’ai piloté le développement de CRAFToDEX, un système de détection d’anomalies portant sur plus de 30 millions d’écritures comptables. J’ai travaillé avec les équipes financières sur la revue des alertes, et j’ai aidé à le déployer en production.",
     [{value:"30M+",unit:"accounting entries",kind:"scale"}], "Sep 2024 - May 2025"),
   published("experience:sales-forecast", "sales-forecast", "individual", "designed",
     "At CHANEL I designed clustering and multivariate forecasting methods for 300+ monthly sales series. Grouping the series let me design forecasting templates even with limited data.",
@@ -77,6 +78,9 @@ export const portfolioFacts: KnowledgeFact[] = [
   published("project:tomorrow-you:summary", "tomorrow-you", "individual", "prototype",
     "I built a hackathon prototype that uses structured interviews to imagine possible futures and lets people talk with simulated future selves.",
     "J’ai construit un prototype lors d’un hackathon. À partir d’entretiens structurés, il imagine des futurs possibles et permet de discuter avec des versions simulées de soi."),
+  published("project:ai-lexandre:summary", "ai-lexandre", "individual", "live",
+    "I built AI-lexandre, the interview you’re using now. It finds relevant passages in my portfolio, answers follow-up questions and links to the work behind its answers. I built the web page and the API, with retrieval over my own projects and streamed answers with citations.",
+    "J’ai construit AI-lexandre, l’entretien que vous utilisez en ce moment. Il retrouve les passages utiles de mon portfolio, répond aux questions de suivi et renvoie vers les travaux cités. J’ai développé la page web et l’API, avec une recherche dans mes propres projets et des réponses diffusées avec leurs sources."),
   // Owner confirmed completion in December 2026. No ceremony date or day supplied.
   published("education:0", "ms-business-analytics", "individual", "completed",
     "I finished my MS in Business Analytics at Columbia in December 2026.",
@@ -166,18 +170,18 @@ export const ownerFacts: KnowledgeFact[] = [
   recollection("bio:hospital-handoff", "hospital-scoping", "team", "handoff in progress", "4.6",
     "At Nantes University Hospital we scoped the work, mapped out the requirements and built an initial prototype. At the time of my update the handoff was still in progress.",
     "Au CHU de Nantes, on a cadré la mission, précisé les besoins et construit un premier prototype. Au moment où j’en ai parlé, la passation était encore en cours."),
-  recollection("bio:craft-build", "craft", "individual", "recollection", "9.5",
-    "I built CRAFT myself at CHANEL. I worked with other engineers on the team, including senior engineers, to check the code and validate the model.",
-    "Chez CHANEL, j’ai construit CRAFT moi-même. J’ai travaillé avec d’autres ingénieurs de l’équipe, dont des ingénieurs seniors, pour vérifier le code et valider le modèle."),
+  recollection("bio:craft-build", "craft", "individual", "deployed", "9.5, owner messages 2026-12-31",
+    "At CHANEL I designed and built CRAFToDEX, an anomaly detection system for accounting entries that serves the CRAFT system. I helped deploy it to production, with help from others on that last part. I worked with other engineers on the team, including senior engineers, to check the code and validate the model.",
+    "Chez CHANEL, j’ai conçu et construit CRAFToDEX, un système de détection d’anomalies dans les écritures comptables au service du système CRAFT. J’ai aidé à le déployer en production, avec l’aide d’autres personnes pour cette dernière partie. J’ai travaillé avec d’autres ingénieurs de l’équipe, dont des ingénieurs seniors, pour vérifier le code et valider le modèle."),
   recollection("bio:craft-discussions", "craft", "individual", "recollection", "10.3, 10.5",
-    "At CHANEL I led discussions with the business teams to clarify the rules for CRAFT. My manager joined me and stepped in to bring the conversation back on track when needed.",
-    "Chez CHANEL, j’ai mené les échanges avec les équipes métier pour clarifier les règles de CRAFT. Mon manager était avec moi et intervenait pour recentrer la discussion si besoin."),
+    "At CHANEL I led discussions with the business teams to clarify the rules for CRAFToDEX. My manager joined me and stepped in to bring the conversation back on track when needed.",
+    "Chez CHANEL, j’ai mené les échanges avec les équipes métier pour clarifier les règles de CRAFToDEX. Mon manager était avec moi et intervenait pour recentrer la discussion si besoin."),
   recollection("bio:craft-review", "craft", "individual", "recollection", "1.7, 9.7",
-    "At CHANEL the finance team first reviewed a proposed design for CRAFT. I developed a custom algorithm to score anomalies and designed a workshop where we looked at high scores alongside volume. I wanted to know which flagged entries actually mattered to the people reviewing them.",
-    "Chez CHANEL, l’équipe finance a d’abord examiné une proposition de conception pour CRAFT. J’ai développé un algorithme de notation des anomalies et conçu un atelier où on examinait les scores élevés en tenant compte du volume. Je voulais comprendre quelles alertes comptaient vraiment pour les personnes qui les traitaient."),
+    "At CHANEL the finance team first reviewed a proposed design for CRAFToDEX. I developed a custom algorithm to score anomalies and designed a workshop where we looked at high scores alongside volume. I wanted to know which flagged entries actually mattered to the people reviewing them.",
+    "Chez CHANEL, l’équipe finance a d’abord examiné une proposition de conception pour CRAFToDEX. J’ai développé un algorithme de notation des anomalies et conçu un atelier où on examinait les scores élevés en tenant compte du volume. Je voulais comprendre quelles alertes comptaient vraiment pour les personnes qui les traitaient."),
   recollection("bio:craft-rollout", "craft", "team", "deployed", "1.7, 9.6 (shared account only, precise rollout date and regions unresolved)",
-    "My public portfolio describes CRAFT at the near-production stage. My later personal update is that we rolled out the system across multiple regions at CHANEL. At the time of that update finance teams used CRAFT monthly and the system was being monitored.",
-    "Mon portfolio décrit CRAFT peu avant sa mise en production. D’après mon expérience ultérieure chez CHANEL, nous avons déployé le système dans plusieurs régions. Au moment de ce retour, les équipes financières l’utilisaient chaque mois et le système faisait l’objet d’un suivi."),
+    "At CHANEL we rolled out CRAFToDEX across multiple regions. At the time of my last update finance teams used CRAFToDEX monthly and the system was being monitored.",
+    "Chez CHANEL, nous avons déployé CRAFToDEX dans plusieurs régions. Au moment de mon dernier point, les équipes financières l’utilisaient chaque mois et le système faisait l’objet d’un suivi."),
   recollection("bio:mentoring", "chanel-mentoring", "individual", "recollection", "9.3",
     "I stayed on full time for a short period after my internship at CHANEL and mentored other interns there.",
     "Après mon stage chez CHANEL, je suis resté à temps plein pendant une courte période et j’ai accompagné d’autres stagiaires."),
@@ -195,3 +199,11 @@ export const ownerFacts: KnowledgeFact[] = [
     "I grew up eating ratatouille.",
     "J’ai grandi en mangeant de la ratatouille."),
 ];
+
+// Work the owner would lead with, by what the visitor is looking for. A
+// starting point for an open question, never a limit on what can be discussed.
+export const leadWork = {
+  ai: ["project:ai-lexandre:summary", "project:tomorrow-you:summary", "bio:craft-build"],
+  data: ["bio:craft-build", "experience:3", "experience:0"],
+  deployed: ["experience:2", "bio:craft-build", "experience:3"]
+};

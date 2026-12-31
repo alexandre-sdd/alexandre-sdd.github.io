@@ -1,3 +1,5 @@
+import { identifyAssistant } from "../../../../interview/identity.js";
+import { languageOf } from "./language.js";
 import type { LlmGenerationInput } from "./interview-service.js";
 
 function visitorStatements(input:LlmGenerationInput) {
@@ -76,7 +78,31 @@ export function limits(question: string): Limits {
 // names. Resolve the last substantive visitor request, including public gaps.
 const fold=(s:string)=>s.normalize("NFD").toLowerCase().replace(/\p{M}/gu,"").replace(/[’']/g," ");
 const complaint=/\b(?:not what i (?:asked|meant)|didn t (?:answer|ask)|missed (?:my|the) (?:point|question)|off topic|wrong (?:answer|topic)|you (?:are |re )?(?:wrong|f(?:ai|ia)l(?:ing|ed)?|lost)|try again|hors sujet|pas (?:ma question|ce que j ai demande)|tu (?:te trompes|reponds a cote))\b/;
+// A nudge or a definition after a reply that never came asks for that reply.
+// Only a public gap immediately before it counts. An answered turn followed by
+// "do it" is an ordinary instruction and stays with the model.
+const nudge=/^(?:please |ok |okay |yes |well |so |then |oui |bon |alors |et )*(?:do it|do so|do that|go ahead|go on|go for it|yes|yes please|please|please do|sure|ok|okay|and|so|well|answer|answer (?:it|me|that|the question|my question)|just answer(?: it| me)?|retry|again|tell me|tell me anyway|vas y|allez y|fais le|faites le|oui|d accord|reponds|repondez|reponds moi|repondez moi|essaie encore|reessaie|reessayez|encore)(?: please| then| now| anyway| stp| svp| s il te plait| s il vous plait)*$/;
+const definition=/^\s*[\p{L}\d .\/&-]{1,40}(?:\s*(?:=|:)\s*|\s+(?:means|stands for|is short for|signifie|veut dire)\s+)[\p{L}\d '’&\/-]{2,80}[.!]?\s*$/iu;
+const plain=(s:string)=>fold(s).replace(/[^\p{L}\d]+/gu," ").trim();
+export function retryTarget(input:LlmGenerationInput){
+  const again=(s:string)=>nudge.test(plain(s)) || definition.test(s);
+  if(!again(input.question))return;
+  const gaps=new Map(input.journal.earlier.filter(e=>e.unanswered).map(e=>[e.turn,e.text]));
+  for(let turn=input.turn-1;gaps.has(turn);turn--){
+    const text=gaps.get(turn)!;
+    if(!again(text) && !complaint.test(fold(text)))return text;
+  }
+}
+// Search with the visitor's expansion of a term as well as the question.
+export function requestText(input:LlmGenerationInput){
+  const target=correctionTarget(input);
+  if(!target || !retryTarget(input))return target??input.question;
+  const defined=[...visitorStatements(input)].filter(([,text])=>definition.test(text)).map(([,text])=>text);
+  return [target,...defined.slice(-2)].join(" ");
+}
 export function correctionTarget(input:LlmGenerationInput){
+  const retry=retryTarget(input);
+  if(retry)return retry;
   const q=fold(input.question);
   if(!complaint.test(q)||q.split(/\s+/).length>24)return;
   // A new explicit question after the complaint takes precedence.
@@ -94,4 +120,114 @@ export function completionQuestion(question:string){
 
 export function styleTransfer(question:string){
   return /\b(?:(?:same|similar) (?:style|tone|format|way|voice)|(?:meme|ce) (?:style|ton|format)|meme maniere|comme (?:ca|avant))\b/.test(fold(question));
+}
+
+const switchTopic = /\b(?:new (?:topic|subject|question)|different (?:topic|subject)|change of subject|switch(?:ing)? (?:topics?|gears|to)|unrelated|autre (?:sujet|question)|changeons de sujet|passons a|rien a voir)\b/;
+const returnTo = /\b(?:back to|return(?:ing)? to|revisit|earlier question|revenons (?:a|au|aux|sur)|retour (?:a|au|aux|sur)|reprenons)\b/;
+const revision = /\b(?:correction|actually|instead|no longer|scratch that|replace|i meant|already (?:chosen|selected|decided)|rather than|not .* but|en fait|finalement|plutot|desormais|au lieu|deja (?:choisi|selectionne|decide)\w*|je (?:corrige|remplace|change)|ne .{0,32}plus)\b/;
+const comparison = /\b(?:compare|comparing|versus|vs|either|or|comparer|comparez|comparons|entre|ou)\b/;
+const followUp = /\b(?:it|that|this|those|these|there|they|them|its|then|same|earlier|first|second|one|next|personally|yourself|cela|ca|celui|celle|ces|ensuite|premier|deuxieme|precedent|meme|personnellement)\b|^(?:and|et|more|explain|elaborate|continue|why|pourquoi|precisez|developpe)\b/;
+const generic = new Set("about with your from what when where which that this back return earlier question tell have would could should were revenons retour dans pour avec vous votre comment quel quelle quelles quels sur cette".split(" "));
+function keywords(text:string) {
+  return new Set((text.match(/[a-z0-9]{4,}/g) ?? []).filter(word=>!generic.has(word)));
+}
+
+// References in the legacy wire format have no originating turn. A return
+// therefore uses the matching visitor wording, never the intervening IDs.
+function thread(input:LlmGenerationInput) {
+  const turns = [...visitorStatements(input)].sort(([a],[b])=>a-b)
+    .map(([turn,text])=>({turn,text,q:fold(text)}));
+  const active: typeof turns = [];
+  const archived: (typeof turns)[] = [];
+  let returned: string|undefined;
+  for (const row of turns) {
+    if (returnTo.test(row.q)) {
+      const words = keywords(row.q);
+      const scores = [...archived,active].map(group=>({
+        group, score:group.reduce((n,r)=>n+[...keywords(r.q)].filter(w=>words.has(w)).length,0)
+      })).sort((a,b)=>b.score-a.score);
+      const match = scores[0];
+      if (!match.score || match.score===(scores[1]?.score??0)) {
+        // An ambiguous return should not silently revive a recent project.
+        archived.push(active.splice(0));
+      } else {
+        if (row.turn===input.turn) returned=match.group.slice().reverse().find(r=>[...keywords(r.q)].some(w=>words.has(w)))?.text;
+        if (match.group!==active) {
+          archived.splice(archived.indexOf(match.group),1);
+          archived.push(active.splice(0));
+          active.push(...match.group);
+        }
+      }
+    } else if (switchTopic.test(row.q) || identifyAssistant(row.text)) {
+      archived.push(active.splice(0));
+    }
+    active.push(row);
+  }
+  return {turns,active,returned};
+}
+
+export function retrievalHints(input:LlmGenerationInput):{previousQuestion?:string,referenceIds:string[]} {
+  const {active,returned} = thread(input);
+  const current = active.at(-1)!;
+  const previous = active.at(-2);
+  const q = current.q;
+  const empty = {referenceIds:[]};
+  if (switchTopic.test(q) || identifyAssistant(input.question)) return empty;
+  const target = correctionTarget(input);
+  if (target) return {previousQuestion:target,referenceIds:[]};
+  if (returnTo.test(q)) return returned ? {previousQuestion:returned,referenceIds:[]} : empty;
+  // The service prepends the public recording ID on an explicit replay.
+  if (input.journal.replay) return {referenceIds:input.journal.references.slice(0,1)};
+  if (previous && identifyAssistant(previous.text)) return empty;
+  const words = keywords(q);
+  const related = previous && [...keywords(previous.q)].some(w=>words.has(w));
+  const brief = q.trim().split(/\s+/).length<=5;
+  if (!related && !revision.test(q) && !followUp.test(q) &&
+      !(brief && /^(?:how|who|when|what did you|comment|qui|quand|quel)/.test(q))) return empty;
+  return {previousQuestion:previous?.text, referenceIds:input.journal.references.slice(0,8)};
+}
+
+// The derived view consists of visitor turn pointers. Never import assistant
+// wording, inferred summary text, or untrusted source IDs into scenario facts.
+export function conversationState(input:LlmGenerationInput) {
+  const {turns,active} = thread(input);
+  let language: "en"|"fr" = "en";
+  let register: "formal"|"informal"|undefined;
+  for (const {text,q} of turns) {
+    language = languageOf(text,language);
+    if (/\b(?:vouvoy\w*|vouvoiement|formal french)\b/.test(q)) register="formal";
+    else if (/\b(?:tutoy\w*|tutoie\w*|informal french)\b/.test(q)) register="informal";
+    else if (language==="fr" && /\b(?:vous|vos|votre)\b/.test(q)) register="formal";
+    else if (language==="fr" && /\b(?:tu|tes|ton|ta|toi)\b/.test(q)) register="informal";
+  }
+  const corrections:number[] = [], challenges:number[] = [], constraints:number[] = [];
+  const quantities:{turn:number,value:string,object:string,supersededBy?:number}[] = [];
+  const gaps = new Set(input.journal.earlier.filter(e=>e.unanswered).map(e=>e.turn));
+  const unresolved:number[] = [];
+  let objective = active[0].turn;
+  for (const {turn,q,text} of active) {
+    if (gaps.has(turn)) unresolved.push(turn);
+    if (complaint.test(q)) challenges.push(turn);
+    if (revision.test(q)) corrections.push(turn);
+    if (/\b(?:our goal|objective|i want to|we want to|we need to|help me|objectif|je veux|nous voulons|aidez moi|aide moi)\b/.test(q)) objective=turn;
+    const values = text.matchAll(/\b(\d+(?:[.,]\d+)?|one|two|three|four|five|six|seven|eight|nine|ten|deux|trois|quatre|cinq|sept|huit|neuf|dix)\s+([\p{L}-]{2,})/giu);
+    for (const [,value,object] of values) {
+      if (/^(?:sentences?|phrases?|words?|mots?|bullets?|puces?)$/i.test(object)) continue;
+      if (revision.test(q) && !comparison.test(q)) {
+        for (const prior of quantities) {
+          if (prior.turn!==turn && !prior.supersededBy && fold(prior.object)===fold(object)) prior.supersededBy=turn;
+        }
+      }
+      quantities.push({turn,value,object});
+      if (quantities.length>12) quantities.shift();
+    }
+    if (quantities.at(-1)?.turn===turn || revision.test(q) ||
+        /\d|\b(?:must|only|without|cannot|no|assume|suppose|exclude|need|sans|seulement|uniquement|doit|faut|aucun|pas|supposons|exclure)\b/.test(q)) constraints.push(turn);
+  }
+  return {
+    request:input.turn, objective, language, register: language==="fr" ? register : undefined,
+    constraints:constraints.slice(-8), quantities, corrections:corrections.slice(-5),
+    challenges:challenges.slice(-3), unresolved:unresolved.slice(-4),
+    referents:active.slice(-4,-1).map(row=>row.turn)
+  };
 }

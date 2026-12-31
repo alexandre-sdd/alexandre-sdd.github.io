@@ -1,3 +1,4 @@
+import type { MaterialClaim } from "./contract.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { ROLE_PRESETS, portfolioFacts, type KnowledgeFact, type ScoreSupport } from "@portfolio/interview-core";
@@ -61,12 +62,16 @@ test("supports adjacent distinct work without cross-assignment measurement trans
 
 test("an owner update supports a later team stage without licensing an individual claim, geography or a present condition",async()=>{
   const refs=["experience:4","bio:craft-rollout"];
-  const r=await verify("We rolled out CRAFT across multiple regions.",refs);
+  const r=await verify("We rolled out CRAFToDEX across multiple regions.",refs);
   assert.equal(r.reason,undefined);
   assert.deepEqual(r.profileIds,["bio:craft-rollout"]);
   assert.deepEqual(r.citationIds,[]);
-  for(const text of ["I deployed CRAFT.","We rolled out CRAFT to Brazil.","CRAFT is still used by finance teams daily.",
-    "I built CRAFT with other engineers.","I managed the finance team at CHANEL."])
+  assert.equal((await verify("At CHANEL I designed CRAFToDEX and helped deploy it to production.",["bio:craft-build"])).reason,undefined);
+  assert.equal((await verify("At CHANEL we built CRAFToDEX and deployed it to production.",["bio:craft-build","bio:craft-rollout"])).reason,undefined);
+  for(const text of ["At CHANEL I designed CRAFToDEX and deployed it to production.","I deployed CRAFToDEX to production myself.","J’ai déployé CRAFToDEX en production."])
+    assert.ok((await verify(text,["experience:4","bio:craft-build","bio:craft-rollout"])).reason,text);
+  for(const text of ["I deployed CRAFToDEX in Brazil.","We rolled out CRAFToDEX to Brazil.","CRAFToDEX is still used by finance teams daily.",
+    "I built CRAFToDEX with other engineers.","I managed the finance team at CHANEL."])
     assert.ok((await verify(text,refs)).reason,text);
 });
 
@@ -134,15 +139,15 @@ test("bilingual scale never substantiates an improvement or a sibling workflow",
 test("review: employer overlap does not establish a role, outcome, location or degree",async()=>{
   const refs=["experience:4","experience:sales-forecast","bio:craft-rollout","education:0"];
   for(const sentence of [
-    "I led an acquisition at CHANEL.","I managed all of CHANEL’s finance teams for CRAFT.",
-    "I led the CRAFT deployment.","I built CRAFT to forecast sales.",
+    "I led an acquisition at CHANEL.","I managed all of CHANEL’s finance teams for CRAFToDEX.",
+    "I led the CRAFToDEX deployment.","I built CRAFToDEX to forecast sales.",
     "We applied anomaly detection to the sales forecasts.","I reviewed accounting entries for the sales forecasts.",
-    "CRAFT is in production.","CRAFT was never deployed.","Finance teams use CRAFT every day.",
-    "Les équipes financières utilisent toujours CRAFT.","We rolled CRAFT out in Japan.",
-    "I helped deploy CRAFT across Brazil.","We deployed CRAFT in the United States.","We deployed CRAFT last year.",
+    "CRAFToDEX is in production.","CRAFToDEX was never deployed.","Finance teams use CRAFToDEX every day.",
+    "Les équipes financières utilisent toujours CRAFToDEX.","We rolled CRAFToDEX out in Japan.",
+    "I helped deploy CRAFToDEX across Brazil.","We deployed CRAFToDEX in the United States.","We deployed CRAFToDEX last year.",
     "I completed my MS in Business Analytics in December 2026.","I have a Columbia MS in Business Analytics.",
-    "I built CRAFT for fewer than 30M accounting entries.","I built CRAFT for 30M sales entries.",
-    "I started CRAFT in May 2025.","My OPT is valid.","That's fine with me."
+    "I built CRAFToDEX for fewer than 30M accounting entries.","I built CRAFToDEX for 30M sales entries.",
+    "I started CRAFToDEX in May 2025.","My OPT is valid.","That's fine with me."
   ]){
     const r=await verify(sentence,refs,"en",{question:"Can you accept $100k?"});
     assert.ok(r.reason,sentence);
@@ -157,5 +162,72 @@ test("review: technical actions, imperatives and ordinary role verbs remain conv
     "Je rappelle toujours les limites des données.","Never share private data in a chat.",
     "J’ai appelé mon tableur Espoir, il plante toujours au mauvais moment.",
     "I run a small benchmark and look for the bottleneck."
-  ])assert.equal((await verify(sentence,[],"en",{question:"Tell me about CRAFT."})).reason,undefined,sentence);
+  ])assert.equal((await verify(sentence,[],"en",{question:"Tell me about CRAFToDEX."})).reason,undefined,sentence);
+});
+
+const bind=(quote:string,patch:Partial<MaterialClaim>={}):MaterialClaim=>({
+  quote,kind:"history",sourceIds:["river"],assignmentId:"river",actor:"individual",turns:[],...patch
+});
+const strict=(answer:string,claims:MaterialClaim[]=[],score:ScoreSupport=generous,params:Partial<LlmGenerationInput>={})=>
+  verifyAnswer({...input,...params},answer,claims.flatMap(c=>c.sourceIds),"en",score,claims);
+
+test("verify the whole reply including omitted history and misleading annotations",async()=>{
+  for(const sentence of [
+    "I personally ran a randomized rollout.", "My favorite singer is Lola.",
+    "I used to listen to Ada every weekend.", "J’avais peur de parler anglais.",
+    "I taught machine learning.", "J’ai étudié le logement social.",
+    "I’d try a pilot like the one I ran at school.", "I have experience managing a warehouse."
+  ]){
+    assert.ok((await strict(sentence)).reason,sentence);
+    assert.ok((await strict(sentence,[bind(sentence,{kind:"proposal",sourceIds:[],assignmentId:null})])).reason,sentence);
+  }
+  const fact=atlas[1].en;
+  assert.ok((await strict(fact+" I ran a randomized trial.",[bind(fact)])).reason);
+  assert.ok((await strict(fact,[bind(fact,{actor:"team"})])).reason);
+  assert.equal((await strict(fact,[bind(fact)],async()=>undefined)).reason,undefined);
+});
+
+test("contradiction, uncertainty and unavailable inference cannot certify a paraphrase",async()=>{
+  const text="I examined water quality at 12 stations.";
+  for(const score of [async()=>undefined,async()=>({entailment:.05,neutral:.95,contradiction:0}),
+      async()=>({entailment:.01,neutral:.01,contradiction:.98})]){
+    const result=await strict(text,[bind(text)],score);
+    assert.ok(result.reason);
+    assert.equal(result.checks.length,1);
+  }
+  assert.deepEqual((await strict(text,[bind(text)])).citationIds,["river"]);
+  const invented="I studied water quality using randomized trials.";
+  assert.ok((await strict(invented,[bind(invented)])).reason);
+});
+
+test("visitor counts stay bound to the visitor turn and unit, arithmetic stays separate",async()=>{
+  const params={question:"We have 48 libraries."};
+  for(const text of ["You have 48 libraries.","You have 48 operators.","You have 49 libraries.","I managed 48 libraries."]){
+    const c=bind(text,{kind:"visitor",turns:[1],actor:null,sourceIds:[],assignmentId:null});
+    assert.equal(!(await strict(text,[c],generous,params)).reason,text==="You have 48 libraries.",text);
+  }
+  for(const sentence of ["48 / 2 = 24.","I’d compare two cohorts.","For 18 teams, I’d pair similar sites.",
+    "I can’t point to a randomized rollout I personally ran.","Je proposerais une répartition aléatoire.",
+    "I need a baseline to compare those effects."])
+    assert.equal((await strict(sentence)).reason,undefined,sentence);
+  assert.equal((await strict("48 / 2 = 27.")).reason,"measurement");
+});
+
+test("factual contrasts are independent of labels and ordinary corrections",async()=>{
+  for(const sentence of ["The workshop proved they trusted us.","L’étude portait sur le logement.","I studied water quality and trained their team."]){
+    assert.ok((await strict(sentence)).reason,sentence);
+  }
+  for(const sentence of ["I was wrong about the location.","J’ai mal compris votre question.","My first step would be to check the baseline."]){
+    assert.equal((await strict(sentence)).reason,undefined,sentence);
+  }
+});
+
+test("family motives, recurring habits and named visitor constraints need support",async()=>{
+  for(const sentence of ["My grandfather inspired me to become an engineer.","Chaque dimanche je retrouve mes amis au parc.","Je fais du tennis le dimanche."]){
+    assert.ok((await strict(sentence)).reason,sentence);
+  }
+  const text="You chose Kyoto.";
+  const c=bind(text,{kind:"visitor",turns:[1],actor:null,sourceIds:[],assignmentId:null});
+  assert.ok((await strict(text,[c],generous,{question:"Choose a city."})).reason);
+  assert.equal((await strict(text,[c],generous,{question:"I chose Kyoto."})).reason,undefined);
 });

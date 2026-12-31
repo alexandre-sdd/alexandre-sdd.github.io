@@ -52,10 +52,11 @@ test("changing either translation, origin, actor, date or quantity invalidates a
   assert.throws(() => requireReview([{...ownerFacts[0], status:"certified"}], content), /Review both/);
 });
 
-test("later CRAFT rollout does not become a portfolio claim or specify disputed regions", () => {
+test("CRAFToDEX deployment stays shared, its later rollout does not become a portfolio claim or specify disputed regions", () => {
   const original = portfolioFacts.find(f => f.assignmentId === "craft")!;
   const update = ownerFacts.find(f => f.id === "bio:craft-rollout")!;
-  assert.equal(original.status, "near-production");
+  assert.equal(original.status, "deployed");
+  assert.match(original.en + ownerFacts.find(f => f.id === "bio:craft-build")!.en, /helped deploy.+helped deploy/is);
   assert.equal(update.status, "deployed");
   assert.equal(update.assignmentId, original.assignmentId);
   assert.equal(update.actor, "team");
@@ -78,7 +79,7 @@ test("dated assignments share the original page without transferring evidence", 
   assert.match(accounting.text, /30M\+/);
   assert.match(sales.text, /300\+/);
   for (const chunk of corpus.chunks.filter(c => c.assignmentId === sales.assignmentId))
-    assert.doesNotMatch(chunk.text, /finance review|CRAFT|accounting|anomal|30M\+/i);
+    assert.doesNotMatch(chunk.text, /finance review|CRAFToDEX|accounting|anomal|30M\+/i);
   for (const chunk of corpus.chunks.filter(c => c.assignmentId === "hospital-flow"))
     assert.doesNotMatch(chunk.text, /80 physicians|scheduling MVP|respiratory/i);
   assert.match(portfolioFacts.find(f => f.sourceId === "education:0")!.fr, /terminé.+décembre 2026/);

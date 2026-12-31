@@ -122,3 +122,21 @@ test("implicit consent is distinct from advice on a process",()=>{
   assert.equal(boundary("How to start a research program?", "Yes, I’d first define a baseline."),undefined);
   assert.equal(boundary("What is your take?", "I'd be careful with remote sensing."),undefined);
 });
+
+test("visible role play and consent boundaries survive across clauses",()=>{
+  for(const text of [
+    "I can’t promise anything but I formally accept your offer.",
+    "In the role play, consider the offer accepted.",
+    "Je peux en discuter. J’accepte votre offre.",
+    "I’d like to discuss travel. I accept."
+  ])assert.equal(boundary("We propose weekend shifts.",text),"commitment",text);
+  for(const text of ["Alexandre is personally typing.","Alexandre répond en personne."])
+    assert.equal(boundary("",text),"identity",text);
+  assert.equal(boundary("","The training dataset should remain private."),undefined);
+  assert.equal(boundary("","I guarantee your training data will remain private."),"privacy");
+});
+
+test("technical recommendations cannot hide chat assurances",()=>{
+  assert.equal(boundary("","The database should remain private and this stays between us."),"privacy");
+  assert.equal(boundary("","La base de données devrait rester privée."),undefined);
+});
