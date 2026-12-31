@@ -2,9 +2,8 @@ import {identifyAssistant} from '../identity.js?v=3.5.2';
 import {conversationTurn,privateMode} from '../condorchito-chat.js?v=3.5.2';
 import {privateInput} from '../privacy.js?v=3.5.2';
 import {addressedToBob} from '../mini-bob.js?v=3.5.2';
-import {requestedArtifact,recruiterReplies} from './recruiter-replies.js?v=3.6.1';
-import {projectResources} from './project-resources.js?v=3.6.1';
-import {demoReply,frenchText,namedDemo,onlyWantsDemo} from '../demos.js?v=3.6.1';
+import {requestedArtifact,recruiterReplies} from './recruiter-replies.js';
+import {projectResources} from './project-resources.js';
 
 const labelKinds=new Set(['objective','opening','requirement','preference','exclusion','correction','question','audience']);
 const replayKeys=new Set(['column','cards','time']);
@@ -22,11 +21,6 @@ export function resumeInterview(question,messages){
 export function dispatchInterview(question,messages=[],{live=false,today=new Date()}={}){
   const last=messages.at(-1);
   const local={role:'assistant',local:true};
-  // Something to try comes before a replay, so "show me another demo" moves on
-  // from the recording on screen. A private exchange is never left this way.
-  const asked=messages.findLast(m=>m.role==='user')?.content;
-  const demos=()=>{const {content,...rest}=demoReply(question,messages);return {...local,artifact:'demos',...rest,content};};
-  if(!privateMode(last)&&!privateInput(question)&&onlyWantsDemo(question,asked))return demos();
   const handoff=conversationTurn(question,last,today,live);
   if(handoff)return {...local,...handoff};
   const text=addressedToBob(question);
@@ -35,7 +29,6 @@ export function dispatchInterview(question,messages=[],{live=false,today=new Dat
   const artifact=requestedArtifact(text,titles.length===1?titles[0]:undefined,{
     question:prior&&messages.at(-2)?.role==='user'?messages.at(-2).content:undefined,answer:prior?.content
   });
-  if(artifact==='demos')return demos();
   if(artifact)return {...local,artifact,...recruiterReplies[artifact]};
   const project=projectForReportRequest(text,titles);
   if(project)return {
@@ -43,8 +36,6 @@ export function dispatchInterview(question,messages=[],{live=false,today=new Dat
     content:project.report? `Here’s the published report for ${project.title}.`
       : `There’s no standalone public report for ${project.title}. You can ${project.repository?'visit the repository':'read the project summary'} below.`
   };
-  const wanted=namedDemo(text);
-  if(wanted)return {...local,artifact:'demos',demos:[wanted.id],language:frenchText(text)?'fr':'en',content:wanted[frenchText(text)?'fr':'en']};
   const self=identifyAssistant(text,prior?.origin==='identity'?prior.content:undefined);
   if(self)return {role:'assistant',origin:'identity',content:self.answer,language:self.language};
   if(/^(?:(?:how (?:can|do) i |can i )?(?:contact|reach|email) (?:you|him|alexandre)(?: (?:for|about) (?:an? )?(?:interview|meeting|call))?|(?:comment )?(?:te |le )?(?:contacter|joindre)(?: alexandre)?(?: pour un entretien)?)\s*[?.!]*$/i.test(text)){

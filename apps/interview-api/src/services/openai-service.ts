@@ -8,7 +8,6 @@ import { conversationState, limits, correctionTarget, styleTransfer, completionQ
 import { Draft } from "./contract.js";
 import { deliver, ReplyError } from "./delivery.js";
 import { languageOf } from "./language.js";
-import { mentionsTrying, offered, openable, wantsDemo } from "../../../../interview/demos.js";
 import { authorizationAsked } from "./answers.js";
 import { guidance, mayIntroduce, smallTalk, withoutIntroduction } from "./talk.js";
 
@@ -60,18 +59,13 @@ export function generationMessages(input: LlmGenerationInput) {
     })),
     visitor:{turn, question}
   };
-  // The only things a visitor can open. Without the list the model offers
-  // internal work that nobody outside can try.
-  const trying=!styleOnly&&(wantsDemo(repair??question,history.at(-2)?.content)||mentionsTrying(repair??question));
-  const shown=trying?offered(history):new Set<string>();
   const statements=styleOnly||academic?[]:(input.owner??ownerFacts).filter(f=>f.public&&(!opener||leads.has(f.sourceId))).map(passage);
   const given=new Set([...statements,...published.flatMap(p=>p.facts??[])].map(f=>f.sourceId));
   return [
     {role:"system", content:policy},
     {role:"user", content:JSON.stringify({asOf,careerSheet:!input.career?.length?undefined:opener?openingSheet():{...careerSheet(undefined,given),...(authorizationAsked(question)?{}:{workAuthorization:undefined})},published,startingPoints:[undefined,"profile"].includes(openRequest(repair??question))?undefined:leadWork,
-      approvedOwnerStatements:statements,
-      canBeOpened:trying?openable.map(d=>({title:d.title,sourceId:d.source,what:d[lang],alreadyOffered:shown.has(d.id)||undefined})):undefined,conversation,
-      reminder:styleOnly?undefined:(trying?"If the visitor wants something to try or see running, offer only canBeOpened, in that order, skipping what was already offered, and say what each one is. Links appear under your reply. Nothing else can be opened from here: say so if they ask for it. ":"")+(size?size+" ":"")+"Answer visitor.question directly and warmly, as “I” even when the visitor says “he” or “Alexandre”. "+(mayIntroduce(input)?"":"Do not say who you are. ")+"About yourself, add no reason, feeling, reaction, finding or effect that the records do not state. Write in "+(lang==="fr"?"French":"English")+", unless the visitor asks for a reply in another language."})}
+      approvedOwnerStatements:statements,conversation,
+      reminder:styleOnly?undefined:(size?size+" ":"")+"Answer visitor.question directly and warmly, as “I” even when the visitor says “he” or “Alexandre”. "+(mayIntroduce(input)?"":"Do not say who you are. ")+"About yourself, add no reason, feeling, reaction, finding or effect that the records do not state. Write in "+(lang==="fr"?"French":"English")+", unless the visitor asks for a reply in another language."})}
   ] satisfies OpenAI.Responses.ResponseInput;
 }
 

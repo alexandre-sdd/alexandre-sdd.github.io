@@ -1,12 +1,12 @@
-import {resumeInterview,dispatchInterview,interviewContext,interviewRequest,visitorOnly} from './interview-context.js?v=3.6.1';
-import {connectionTarget,IncompatibleService,validateService,validateStream} from './connection.js?v=3.6.1';
+import {resumeInterview,dispatchInterview,interviewContext,interviewRequest,visitorOnly} from './interview-context.js';
+import {connectionTarget,IncompatibleService,validateService,validateStream} from './connection.js';
 import {privateMode} from '../condorchito-chat.js?v=3.5';
 import {privateInput} from '../privacy.js?v=3.5';
 import {mountBob} from '../mini-bob.js?v=3.5';
 import { evidenceUrl, evidenceFor } from '../urls.js?v=3.5';
-import {nativeAnswerDetails} from './evidence.js?v=3.6.1';
-import { portfolioDemos } from './recruiter-replies.js?v=3.6.1';
-import { projectResources } from './project-resources.js?v=3.6.1';
+import {nativeAnswerDetails} from './evidence.js';
+import { portfolioDemos } from './recruiter-replies.js';
+import { projectResources } from './project-resources.js';
 
 const MAX_HISTORY_MESSAGES = 8;
 const params = new URLSearchParams(location.search);
@@ -354,7 +354,6 @@ function finishReplyView(article, answer) {
     article.append(fragment);
   }
   const demos = Object.entries(portfolioDemos).filter(([id, demo]) => {
-    if (answer.demos) return answer.demos.includes(id);
     if (answer.artifact) return answer.artifact === 'demos' || answer.artifact === id;
     return answer.citations?.some(citation =>
       citation.projectId === demo.projectId || citation.publicUrl === demo.url ||
@@ -386,7 +385,7 @@ function finishReplyView(article, answer) {
     if(contact)article.append(contact.cloneNode(true));
   }
   if(answer.handoff)renderHandoff(article,answer);
-  if(answer.demos?answer.demos.includes('condorchito-demo'):answer.artifact==='demos'||answer.offerReplay){
+  if(answer.artifact==='demos'||answer.offerReplay){
     const watch=element('button','text-button','Watch Condorchito use a booking form');
     watch.onclick=()=>watchRun('column');
     article.append(watch);

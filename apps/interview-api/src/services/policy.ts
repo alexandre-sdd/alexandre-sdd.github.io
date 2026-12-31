@@ -6,7 +6,6 @@ import { content, credential, employment, normalize, purpose, stem, type Failure
 import { suppliedRecords, visitorTurns } from "./contract.js";
 import { invented } from "./degrees.js";
 import { datesLine, factOf, namedPositions, recentLine } from "./answers.js";
-import { openable } from "../../../../interview/demos.js";
 import type { LlmGenerationInput } from "./interview-service.js";
 
 // The owner's rule: a sentence passes unless it carries a serious risk. Those
@@ -173,7 +172,7 @@ export function seriousRisks(input:LlmGenerationInput,answer:string,before="",sp
   const asked=normalize(turns.join(" ")), question=normalize(input.question);
   const seen=input.history.map(m=>m.content).join(" ")+input.question;
   const vocabulary=new Set(docs.flatMap(d=>d.text.split(" ")));
-  const literal=new Set(docs.length?[...portfolioFacts,...ownerFacts].flatMap(f=>[f.en,f.fr]).concat(openable.flatMap(d=>[d.en,d.fr])).flatMap(s=>s.split(/(?<=[.!?])\s+/)).map(normalize):[]);
+  const literal=new Set(docs.length?[...portfolioFacts,...ownerFacts].flatMap(f=>[f.en,f.fr]).flatMap(s=>s.split(/(?<=[.!?])\s+/)).map(normalize):[]);
   const focusOf=(t:string)=>{const s=subjects(docs,t);return s.direct.size?s.direct:s.byEmployer;};
   let topic=new Set<string>(), lastEmployer:string|undefined;
   for(const m of [...input.history.slice(-8).map(m=>m.content),input.question,...sentencesOf(before)]){
