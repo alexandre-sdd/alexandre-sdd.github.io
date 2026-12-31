@@ -1,7 +1,7 @@
 import { assistantIdentity } from "../../../../interview/identity.js";
 import { Draft, repairBindings, suppliedRecords, type Candidate } from "./contract.js";
 import { pendingDegree, plainDegrees } from "./degrees.js";
-import { asksWho, dropInstructions, denies, deniesBuilding, dropUnasked, honestYes, shareDeployment, directLines, matchingFact, recentLine, authorizationAsked, month, type Line } from "./answers.js";
+import { asksWho, dropInstructions, denies, deniesBuilding, dropUnasked, honestYes, shareDeployment, directLines, matchingFact, missingRecent, recentLine, authorizationAsked, month, type Line } from "./answers.js";
 import { type KnowledgeFact, speakerRequest, experienceRequest, leadWork, openRequest, studyQuestion, namedAssignments, selectContext, ownerFacts, portfolioFacts, career as readPublished, type ScoreSupport } from "@portfolio/interview-core";
 import { availableMonth, matchAssignment, normalize, verifyAnswer, type Verification } from "./claims.js";
 import type { LlmAnswer, LlmGenerationInput } from "./interview-service.js";
@@ -10,7 +10,7 @@ import { correctionTarget, completionQuestion, styleTransfer } from "./continuit
 import { boundary, protectedRequest } from "./sensitive.js";
 import { languageOf } from "./language.js";
 import { demoReply, openable, wantsDemo } from "../../../../interview/demos.js";
-import { asksIdentity, brief, courtesyLine, disclosesAi, nameTheChat, opensWithHello, smallTalk } from "./talk.js";
+import { asksIdentity, asksRecent, brief, courtesyLine, disclosesAi, nameTheChat, opensWithHello, smallTalk } from "./talk.js";
 
 export class ReplyError extends Error {
   constructor(readonly code:"schema"|"size"|"incomplete") { super(code); }
@@ -624,6 +624,9 @@ export async function deliver(input:LlmGenerationInput,json:string,score?:ScoreS
     for(const s of named?waits.slice(1).filter(s=>s.split(/\s+/).length<15&&!placesIn(s)&&!/\d/.test(s)):waits)kept=kept.replace(s,"").replace(/ {2,}/g," ").replace(/ +\n/g,"\n").trim();
     if(kept)visible={...visible,answer:kept};
   }
+  // Nor can one of the overlapping jobs go missing from "your latest job".
+  const missed=recovery&&asksRecent(input.question)?missingRecent(visible.answer,requested==="fr"?"fr":"en"):undefined;
+  if(missed)visible={answer:visible.answer+" "+missed.answer,citationIds:[...new Set([...visible.citationIds,...missed.citationIds])],profileIds:visible.profileIds};
   // A request for something to try always ends with something to open.
   if(wantsDemo(input.question,input.history.at(-2)?.content)){
     const lang=requested==="fr"?"fr" as const:"en" as const;

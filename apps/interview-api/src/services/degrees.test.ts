@@ -170,3 +170,15 @@ test("a sentence that points at a cut job does not move to another one",async()=
   const kept=await ask("What did you do in your jobs?","At Nantes University Hospital, I translated interviews into requirements. At Columbia, I was a Research Assistant. I built a simulator there to compare scheduling policies.");
   assert.match(kept.answer,/simulator there/);
 });
+
+test("a recent job whose sentence is cut is named from the record",async()=>{
+  for(const [question,draft] of [
+    ["Quelle est votre expérience la plus récente ?","Chez Tiffany & Co., j’ai vérifié 68 changements de prix. Au CHU de Nantes, j’ai réduit les coûts de 97 %. À Columbia, j’ai construit un simulateur."],
+    ["What is your most recent work?","At Tiffany & Co., I checked 68 price changes. At Nantes University Hospital, I cut costs by 97%. At Columbia, I built a simulator."]
+  ] as const){
+    const {answer}=await ask(question,draft);
+    assert.doesNotMatch(answer,/97/);for(const name of [/Tiffany/,/Nantes/,/Columbia/])assert.match(answer,name,answer);
+  }
+  const hospital="Mes derniers postes se chevauchent. À l’Hôpital universitaire de Nantes, j’ai traduit des entretiens en besoins fonctionnels.";
+  assert.match((await ask("Qu’avez-vous fait à Nantes ?",hospital)).answer,/Hôpital universitaire de Nantes/);
+});

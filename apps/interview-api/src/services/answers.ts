@@ -34,6 +34,13 @@ export const datesLine=(list:Position[],lang:Language):Line=>({kind:"dates",answ
   told:new RegExp(list.map(p=>"(?=[^]*\\b"+p.from.slice(0,3)+"\\w*\\.? "+p.from.slice(-4)+")").join(""),"i")});
 
 /** The latest work, from the published dates and titles. */
+/** Recent jobs that a shortened answer no longer names, from the published dates. */
+export function missingRecent(answer:string,lang:Language):Line|undefined {
+  const fr=lang==="fr", list=recentWork().filter(p=>!new RegExp(p.key,"i").test(answer));
+  if(!list.length||list.length===recentWork().length)return;
+  const items=list.map(p=>place(p)+" ("+p.role.split(/,| \(/)[0]+", "+(fr?"de ":"")+month(p.from,lang)+(fr?" à ":" to ")+month(p.to,lang)+")");
+  return {kind:"recent",answer:(fr?"J’ai aussi travaillé avec ":"I also worked with ")+items.join(fr?" et ":" and ")+".",citationIds:list.map(p=>p.sourceId),profileIds:[],told:/$^/};
+}
 export function recentLine(lang:Language):Line {
   const fr=lang==="fr", list=recentWork();
   const items=list.map(p=>place(p)+" ("+p.role.split(/,| \(/)[0]+", "+(fr?"de ":"")+month(p.from,lang)+(fr?" à ":" to ")+month(p.to,lang)+")");
