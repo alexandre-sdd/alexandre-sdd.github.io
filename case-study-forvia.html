@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="description" content="Case study: Forvia multi-sensor localization research using camera-derived priors, array measurements, and optimal transport." />
+  <meta name="description" content="Forvia team research on multi-sensor localization using optimal transport, tested with a camera and a microphone array as a radar proxy." />
   <meta property="og:type" content="article" />
   <meta property="og:title" content="Forvia Multi-Sensor Localization Research | Case Study" />
-  <meta property="og:description" content="Research project on multi-sensor localization using camera-derived priors, array measurements, and an optimal-transport-based fusion approach." />
+  <meta property="og:description" content="Forvia team research on multi-sensor localization using optimal transport, tested with a camera and a microphone array as a radar proxy." />
   <meta property="og:url" content="https://alexandre-sdd.github.io/case-study-forvia.html" />
   <meta property="og:image" content="https://alexandre-sdd.github.io/assets/og/og-image.png" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Forvia Multi-Sensor Localization Research | Case Study" />
-  <meta name="twitter:description" content="Research project on multi-sensor localization using camera-derived priors, array measurements, and an optimal-transport-based fusion approach." />
+  <meta name="twitter:description" content="Forvia team research on multi-sensor localization using optimal transport, tested with a camera and a microphone array as a radar proxy." />
   <meta name="twitter:image" content="https://alexandre-sdd.github.io/assets/og/og-image.png" />
   <link rel="canonical" href="https://alexandre-sdd.github.io/case-study-forvia.html" />
   <title>Forvia Multi-Sensor Localization Research | Case Study</title>
@@ -40,7 +40,7 @@
       <section class="case-hero">
         <h1 id="case-title">Forvia Multi-Sensor Localization Research</h1>
         <p class="meta" id="case-meta">Research Project · CentraleSupélec L2S Lab and Forvia · Gif-sur-Yvette, France · Feb 2024 - Jun 2024</p>
-        <p class="case-summary" id="case-summary">Research project on multi-sensor localization using camera-derived priors and array measurements with an optimal-transport-based fusion approach.</p>
+        <p class="case-summary" id="case-summary">A team proof of concept for camera–radar fusion using optimal transport. Controlled experiments used a camera and a microphone array as a radar proxy to localize stationary loudspeakers.</p>
         <div class="case-top-links artifacts-row" id="case-artifacts-top" aria-label="Case-study artifacts">
           <a class="artifact-link" href="https://github.com/alexandre-sdd/Forvia_OT_tracking" target="_blank" rel="noreferrer">
             <span class="artifact-icon" aria-hidden="true">&lt;/&gt;</span>
@@ -57,11 +57,11 @@
         <article class="case-block">
           <h2>Executive Summary</h2>
           <ul>
-            <li>Built in a collaboration between CentraleSupélec L2S Lab and Forvia.</li>
+            <li>Team research project with CentraleSupélec L2S Lab and Forvia.</li>
             <li>Explored whether lower-cost sensing could support robust localization in controlled conditions.</li>
             <li>Combined a camera-derived spatial prior with array-based likelihood maps.</li>
             <li>Used an optimal-transport-based fusion objective to reconcile both sensing modalities.</li>
-            <li>Documented the method and experiments in a research report.</li>
+            <li>Alexandre coauthored the research report with Daniel Bach and Thomas Desfontaine.</li>
           </ul>
         </article>
 
@@ -70,8 +70,7 @@
           <ul>
             <li>The public repo contains the research code and experiment structure.</li>
             <li>The public write-up documents the setup, method, and findings.</li>
-            <li>No polished demo is provided because the work is research-oriented rather than productized.</li>
-            <li>This page focuses on the research framing, method, and experimental outcomes.</li>
+            <li>The results describe controlled static localization experiments.</li>
           </ul>
         </article>
       </section>
@@ -80,7 +79,7 @@
         <article class="case-block">
           <h2>Context</h2>
           <ul id="case-context">
-            <li>Built in a collaboration between CentraleSupélec L2S Lab and Forvia.</li>
+            <li>Team research project with CentraleSupélec L2S Lab and Forvia. Alexandre coauthored the report with Daniel Bach and Thomas Desfontaine.</li>
             <li>Project explored whether lower-cost sensing could support robust localization in controlled conditions.</li>
           </ul>
         </article>
@@ -98,7 +97,7 @@
           <ul id="case-constraints">
             <li>Sensor alignment and synchronization had to remain stable across test conditions.</li>
             <li>Camera priors and array likelihoods had different noise and resolution characteristics.</li>
-            <li>Prototype scope focused on controlled test-area validation rather than full production deployment.</li>
+            <li>The controlled experiment used stationary loudspeakers and a microphone array as a radar proxy. Vehicle testing and real-time tracking were outside this evaluation.</li>
           </ul>
         </article>
 
@@ -107,22 +106,22 @@
           <ul id="case-approach">
             <li>Built a camera-derived spatial prior from image-processing outputs.</li>
             <li>Generated spatial likelihood maps from array measurements and fused them with an optimal-transport-based objective.</li>
-            <li>Validated localization behavior through controlled experiments and shared findings with partners.</li>
+            <li>Compared single-sensor and fused position estimates in controlled configurations.</li>
           </ul>
         </article>
 
         <article class="case-block">
           <h2>Results</h2>
           <ul id="case-results">
-            <li>Produced a working multi-sensor localization pipeline for controlled experiments.</li>
-            <li>Authored a research report documenting the setup, method, and findings.</li>
+            <li>Some controlled configurations produced better static position estimates through fusion. Camera alignment and array errors limited other cases.</li>
+            <li>Coauthored a research report documenting the setup, method, and findings.</li>
           </ul>
         </article>
 
         <article class="case-block">
           <h2>My Role</h2>
-          <p id="case-learning-role">Built the fusion prototype and research artifacts for combining camera-derived priors with array measurements in controlled localization experiments.</p>
-          <p class="case-evidence-note" id="case-learning-evidence">Public portfolio artifacts are available; details are limited to material that can be shared openly.</p>
+          <p id="case-learning-role">Contributed to the team fusion prototype and coauthored the report with Daniel Bach and Thomas Desfontaine.</p>
+          <p class="case-evidence-note" id="case-learning-evidence">The public report documents controlled static localization experiments with a microphone array as a radar proxy.</p>
         </article>
 
         <article class="case-block">

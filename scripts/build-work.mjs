@@ -10,6 +10,7 @@ const link=(href,text,cls='')=>href?`<a${cls?` class="${cls}"`:''} href="${escap
 const list=items=>`<ul>${(items || []).map(s=>`<li>${escape(s)}</li>`).join('')}</ul>`;
 const projects=content.projects;
 const project=id=>projects.find(p=>p.id===id);
+const forvia=content.caseStudies.find(p=>p.id==='forvia-camera-radar-fusion-prototype');
 const demoLabels={
  'ai-lexandre':'Try the interview',
  'tomorrow-you':'See the interview-first journey',
@@ -23,6 +24,7 @@ const writeupLabels={
 const reportTitles={
  'appointment-scheduling-dynamics':'Two-class simulation note',
  'chanel-europe-analytics-pipeline':'Combination Outlier Detection',
+ 'patient-ventilator-synchronization':'Patient–Ventilator Synchronization report',
  'forvia-camera-radar-fusion-prototype':'Multi-sensor localization research report'
 };
 const artifactLinks=(p)=>{
@@ -54,9 +56,22 @@ const chanelCard={
  result:'The method is public. Company data, source code, and internal dashboards are confidential.'
 };
 const featuredIds=new Set(['ai-lexandre','zeit-project','tomorrow-you']);
+const expandedIds=new Set(['patient-ventilator-synchronization','emmaus-connect-feasibility','dna-plasmid-closure',forvia.id]);
+const projectDetails=p=>{
+ if (!expandedIds.has(p.id)) return '';
+ const {role,evidenceNotes}=p.learning;
+ const text=[role,p.result??p.results?.[0],evidenceNotes].filter(Boolean).map(value=>`<p>${escape(value)}</p>`).join('');
+ const illustration=p.id==='dna-plasmid-closure' ? `
+    <figure>
+      <img src="/assets/projects/previews/plasmid-trajectory.webp" alt="A single curve plotted along three coordinate axes" width="640" height="480" loading="lazy">
+      <figcaption>Example trajectory from the computational model.</figcaption>
+    </figure>` : '';
+ return `<details class="project-details"><summary>Project details</summary><div>${text}${illustration}</div></details>`;
+};
 const projectCard=(p,includeResult=false)=>{
- const links=artifactLinks(p);
- return `<article id="${escape(p.id)}"><h3>${escape(p.title)}</h3><p>${escape(p.summary)}</p>${includeResult && p.result ? `<p>${escape(p.result)}</p>` : ''}${links ? `<div class="project-links">${links}</div>` : ''}</article>`;
+ const links=(p.page ? link(p.page,'Read the case study') : '')+artifactLinks(p);
+ const id=p===forvia ? 'forvia' : p.id;
+ return `<article id="${escape(id)}"><h3>${escape(p.title)}</h3><p>${escape(p.summary)}</p>${includeResult && p.result ? `<p>${escape(p.result)}</p>` : ''}${projectDetails(p)}${links ? `<div class="project-links">${links}</div>` : ''}</article>`;
 };
 const experience=content.experience.map((e,i)=>`<article class="career-entry" id="experience-${i}"><div class="career-period"><p>${escape(e.dates)}</p><p>${escape(e.location)}</p></div><div><h3>${escape(e.company)}</h3><p class="career-role">${escape(e.role)}</p>${list(e.highlights)}${e.learning?.evidenceNotes?`<p class="scope-note">${escape(e.learning.evidenceNotes)}</p>`:''}${e.company.includes('CHANEL')?`<div class="project-links">${link('/case-study-chanel.html','CHANEL method and case study')}${link('/assets/projects/Combination_Outlier_Detection.pdf','Combination Outlier Detection')}</div>`:''}</div></article>`).join('');
 const education=content.education.map((e,i)=>`<article class="career-entry" id="education-${i}"><div class="career-period"><p>${escape(e.dates)}</p><p>${escape(e.location)}</p></div><div><h3>${escape(e.school)}</h3><p class="career-role">${escape(e.degree)}</p>${list(e.details)}</div></article>`).join('');
@@ -82,7 +97,7 @@ const html=`<!doctype html>
 <div class="page">
   <header class="site-header"><a class="brand-name" href="/">Alexandre Sepulveda de Dietrich</a><nav class="site-nav" aria-label="Primary"><a href="/" data-interview-return>Back to interview</a>${link(content.links.resume,'Résumé')}<a href="#contact">Contact</a></nav></header>
   <main id="home">
-    <section class="work-intro" aria-labelledby="work-title"><div><h1 id="work-title">The work behind<br>the answers.</h1><p class="work-lead">I turn commercial, financial, and operational data into decision tools.</p><p class="availability">Full-time from February 2027. United States &amp; Europe.</p></div><figure><img src="/assets/portrait.jpg" width="160" height="200" alt="Alexandre Sepulveda de Dietrich"></figure></section>
+    <section class="work-intro" aria-labelledby="work-title"><div><h1 id="work-title">The work behind<br>the answers.</h1><p class="work-lead">I turn commercial, financial, and operational data into decision tools.</p><p class="availability">Full-time from ${escape(content.availability)}. United States &amp; Europe.</p></div><figure><img src="/assets/portrait.jpg" width="160" height="200" alt="Alexandre Sepulveda de Dietrich"></figure></section>
     <nav class="section-nav" aria-label="Work sections"><a href="#projects">Selected work</a><a href="#case-studies">More projects</a><a href="#experience">Experience</a><a href="#academic-work">Academic work</a><a href="#education">Education</a><a href="#skills">Skills</a></nav>
     <section id="projects" class="work-section" aria-labelledby="projects-title"><div class="section-heading"><h2 id="projects-title">Selected work</h2><p>Working systems, research, and public method notes.</p></div>
       <div class="selected-projects">
@@ -92,7 +107,7 @@ const html=`<!doctype html>
         ${selectedProject('tomorrow-you')}
       </div>
     </section>
-    <section id="case-studies" class="work-section" aria-labelledby="research-title"><div class="section-heading"><h2 id="research-title">More projects</h2></div><div class="project-index">${projects.filter(p=>!p.academic && !featuredIds.has(p.id)).map(p=>projectCard(p)).join('')}<article id="forvia"><h3>Forvia multi-sensor localization</h3><p>Research into combining camera and radar for 3D positioning, using optimal transport, graph methods, and triangulation.</p><div class="project-links">${link('/case-study-forvia.html','Read the Forvia research case study')}${link('/assets/projects/Forvia_Tracking.pdf','Multi-sensor localization research report')}${link('https://github.com/alexandre-sdd/Forvia_OT_tracking','Forvia tracking repository')}</div></article></div></section>
+    <section id="case-studies" class="work-section" aria-labelledby="research-title"><div class="section-heading"><h2 id="research-title">More projects</h2></div><div class="project-index">${[...projects.filter(p=>!p.academic && !featuredIds.has(p.id)),forvia].map(p=>projectCard(p)).join('')}</div></section>
     <section id="impact" class="work-section compact-section" aria-labelledby="impact-title"><h2 id="impact-title">Selected outcomes</h2>${list(content.impactHighlights)}</section>
     <section id="about" class="work-section compact-section" aria-labelledby="about-title"><h2 id="about-title">How I work</h2><p>${escape(content.about)}</p><p>I work across data science, AI/ML engineering, forecasting, optimization, and analytics. The cases below describe the decisions, limits, and evidence behind that work.</p></section>
     <section id="experience" class="work-section" aria-labelledby="experience-title"><div class="section-heading"><h2 id="experience-title">Experience</h2><p>Commercial data, healthcare operations, and applied research.</p></div>${experience}</section>
@@ -109,9 +124,15 @@ const html=`<!doctype html>
 `;
 fs.mkdirSync(path.join(root,'work'),{recursive:true});
 fs.writeFileSync(path.join(root,'work/index.html'),html);
-const projectResources = [...projects, ...content.caseStudies].map(({id, title, artifacts, page}) => {
+const reportSubjects={
+ 'patient-ventilator-synchronization':['S7','Semester 7','respiratory synchronization'],
+ 'forvia-camera-radar-fusion-prototype':['S8','Semester 8','Forvia tracking'],
+ 'dna-plasmid-closure':['plasmid','plasmid closure']
+};
+const projectResources = [...projects, ...content.caseStudies].map(({id, title, artifacts, page, learning, result}) => {
  const projectPage = page ? url(page) : `/work/#${id}`;
- const resource = {id, title, page:projectPage};
+ const resource = {id, title, page:projectPage, role:learning?.role, result};
+ if (reportSubjects[id]) resource.reportSubjects=reportSubjects[id];
  if (artifacts?.code) resource.repository = url(artifacts.code);
  if (artifacts?.report) {
    const preview = `/assets/projects/previews/${id}-report.webp`;
@@ -123,7 +144,7 @@ const projectResources = [...projects, ...content.caseStudies].map(({id, title, 
  }
  return resource;
 });
-fs.writeFileSync(path.join(root,'interview/project-resources.js'),`// Generated from content.json by npm run build:portfolio.\nexport const projectResources = ${JSON.stringify(projectResources,null,2)};\n`);
+fs.writeFileSync(path.join(root,'interview/v36/project-resources.js'),`// Generated from content.json by npm run build:portfolio.\nexport const availability = ${JSON.stringify(content.availability)};\nexport const projectResources = ${JSON.stringify(projectResources,null,2)};\n`);
 // Both URLs share the same static shell and the same client implementation.
 fs.copyFileSync(path.join(root,'interview/index.html'),path.join(root,'index.html'));
 console.log('Built static Work page and synchronized interview entry points.');

@@ -9,7 +9,7 @@ const request=(past,q,limit=8)=>interviewRequest(q,interviewContext(past,q,limit
 
 test('substantive questions pass through verbatim in both languages',()=>{
   for(const q of [
-    'What have you built?', 'Show me a concrete example for an entry-level role.',
+    'What have you built?', 'What have you built for small businesses?', 'Show me a concrete example for an entry-level role.',
     'Condorchito: how did you measure it?', 'I’m hiring an analyst and a welder. Which opening makes sense?',
     'On se concentre désormais sur le deuxième poste. Pourquoi toi ?', 'What did you learn from the booking demo?',
     'Would this work at home?', 'Are you an AI engineer?', 'Can you tell me what you are looking for?',
@@ -459,4 +459,11 @@ test('creative wording survives without treating an invented scene as biography 
     assert.deepEqual(next.journal.recentTurns,[1]);
     assert.doesNotMatch(JSON.stringify(next.history),/canary/);
   }
+});
+
+test('course aliases resolve to a report or the project summary',()=>{
+  const project=dispatchInterview('Show me the S7 report');
+  assert.equal(project.reportProjectId,'patient-ventilator-synchronization');
+  assert.match(project.content,/project summary/);
+  assert.equal(dispatchInterview('Show me the S8 report').reportProjectId,'forvia-camera-radar-fusion-prototype');
 });

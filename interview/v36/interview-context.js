@@ -2,9 +2,9 @@ import {identifyAssistant} from '../identity.js?v=3.5.2';
 import {conversationTurn,privateMode} from '../condorchito-chat.js?v=3.5.2';
 import {privateInput} from '../privacy.js?v=3.5.2';
 import {addressedToBob} from '../mini-bob.js?v=3.5.2';
-import {requestedArtifact,recruiterReplies} from './recruiter-replies.js?v=3.6.2';
-import {projectResources} from './project-resources.js?v=3.6.2';
-import {demoReply,frenchText,namedDemo,onlyWantsDemo} from '../demos.js?v=3.6.2';
+import {requestedArtifact,recruiterReplies} from './recruiter-replies.js?v=3.6.3';
+import {projectResources} from './project-resources.js?v=3.6.3';
+import {demoReply,frenchText,namedDemo,onlyWantsDemo} from '../demos.js?v=3.6.3';
 
 const labelKinds=new Set(['objective','opening','requirement','preference','exclusion','correction','question','audience']);
 const replayKeys=new Set(['column','cards','time']);
@@ -62,10 +62,10 @@ function projectForReportRequest(question, titles) {
   if (!request) return undefined;
   const subject = request[2] ?? request[1];
   if (!subject) return titles.length === 1 ? projectResources.find(project => project.title === titles[0]) : undefined;
-  const matches = projectResources.filter(({title, id, report}) => {
+  const matches = projectResources.filter(({title, id, report, reportSubjects}) => {
     const name = title.toLowerCase();
     return subject === name || (subject.length >= 3 && name.startsWith(subject + ' ')) ||
-      subject === id || subject === report?.title.toLowerCase();
+      subject === id || reportSubjects?.some(alias => alias.toLowerCase() === subject) || subject === report?.title.toLowerCase();
   });
   if (matches.length === 1) return matches[0];
 }

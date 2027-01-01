@@ -23,7 +23,7 @@ Portfolio site hosted on GitHub Pages, with AI-lexandre as a static interview fr
 
 Update `content.json`. The main site and the interview corpus both derive from it, so the portfolio and AI-lexandre stay aligned.
 
-Run `npm run build:portfolio` after content changes. It rebuilds the complete static Work page and synchronizes the two interview entry points. Work, case studies, and the résumé remain accessible without JavaScript or the interview service. `main.js` forwards former homepage fragments to `/work/` when JavaScript is available.
+The public interview starts at `interview/launch.js`. Edit the client in `interview/v36/`. The older app entry files only forward cached links. Run `npm run build:portfolio` after content changes. It generates `interview/v36/project-resources.js` from `content.json`. It rebuilds the complete static Work page and synchronizes the two interview entry points. Work, case studies, and the résumé remain accessible without JavaScript or the interview service. `main.js` forwards former homepage fragments to `/work/` when JavaScript is available.
 
 ## AI-lexandre
 

@@ -21,14 +21,10 @@ export function connectionTarget(config, location, override) {
 
 export class IncompatibleService extends Error {}
 
-function matchesProtocol(version, legacy) {
-  return legacy ? version === undefined : version === protocol;
-}
-
-export function validateService(health, config, legacy) {
-  const expectedDefault = legacy ? 'ai-engineer' : 'auto';
+export function validateService(health, config) {
+  const expectedDefault = 'auto';
   if (!['mock', 'openai'].includes(health?.mode) ||
-      !matchesProtocol(config?.protocol, legacy) || config?.defaultRoleId !== expectedDefault ||
+      config?.protocol !== protocol || config?.defaultRoleId !== expectedDefault ||
       !Array.isArray(config.roles) || !config.roles.some(role => role?.id === expectedDefault)) {
     throw new IncompatibleService();
   }
@@ -36,10 +32,13 @@ export function validateService(health, config, legacy) {
 
 // Check the actual stream as well as the initial configuration. A service
 // can change between requests. Never render a token before matching metadata.
+// A cached 3.6.2 app calls this module with a leading false flag.
+// Preserve its argument order without accepting the old relay protocol.
 export function validateStream(legacy, mode, roleId) {
+  if (legacy !== false) throw new IncompatibleService();
   let phase = 'meta', answer;
   function checkIdentity(data) {
-    if (!matchesProtocol(data?.protocol, legacy) || data?.mode !== mode || data?.role?.id !== roleId) {
+    if (data?.protocol !== protocol || data?.mode !== mode || data?.role?.id !== roleId) {
       throw new IncompatibleService();
     }
   }
@@ -50,11 +49,11 @@ export function validateStream(legacy, mode, roleId) {
       phase = 'answer';
     } else if (phase === 'answer' && event?.type === 'done') {
       checkIdentity(event.payload);
-      if(!legacy && (!answer || event.payload.answer !== answer))throw new IncompatibleService();
+      if(!answer || event.payload.answer !== answer)throw new IncompatibleService();
       phase = 'complete';
     } else if (phase !== 'answer' || event?.type !== 'token' || typeof event.text !== 'string') {
       throw new IncompatibleService();
-    } else if(!legacy) {
+    } else {
       if(answer!==undefined||!event.text.trim()||event.text.length>2000)throw new IncompatibleService();
       answer=event.text;
     }

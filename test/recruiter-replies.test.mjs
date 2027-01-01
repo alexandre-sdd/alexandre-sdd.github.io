@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {portfolioDemos, recruiterReplies, requestedArtifact} from '../interview/recruiter-replies.js';
+import {portfolioDemos, recruiterReplies, requestedArtifact} from '../interview/v36/recruiter-replies.js';
 
 test('direct portfolio requests can open published artifacts', () => {
-  for (const text of ['Show projects', 'What have you built?', 'Can I see his projects?']) {
+  for (const text of ['Show projects', 'Can I see his projects?']) {
     assert.equal(requestedArtifact(text), 'projects');
   }
   for (const text of ['Résumé', 'Can I download your CV?', 'Please share your resume.']) {
@@ -12,7 +12,7 @@ test('direct portfolio requests can open published artifacts', () => {
 });
 
 test('substantive questions stay in the interview', () => {
-  for (const text of ['Explain the second project', 'Show me your projects using NLP', 'Resume the interview', 'Can you review my résumé?', 'Can I see your résumé and discuss CHANEL?', 'Tomorrow You', 'What did you build for Tomorrow You?', 'Can I see the Tomorrow You demo and ask about its architecture?']) {
+  for (const text of ['What have you built?', 'Explain the second project', 'Show me your projects using NLP', 'Resume the interview', 'Can you review my résumé?', 'Can I see your résumé and discuss CHANEL?', 'Tomorrow You', 'What did you build for Tomorrow You?', 'Can I see the Tomorrow You demo and ask about its architecture?']) {
     assert.equal(requestedArtifact(text), null);
   }
 });
@@ -53,7 +53,8 @@ test('Zeit demo link requests work by name and in a Zeit follow-up', () => {
 });
 
 test('the reported project discovery and link follow-ups select real demos', () => {
-  assert.equal(requestedArtifact('Can you talk about your projects ?'), 'projects');
+  // Open-ended project questions go to the interview service.
+  assert.equal(requestedArtifact('Can you talk about your projects ?'), null);
   assert.equal(requestedArtifact('what about project i could tryout myself'), 'demos');
   assert.equal(requestedArtifact('give me a link'), 'demos');
   assert.equal(requestedArtifact('i wanna try it out', 'Zeit'), 'zeit-demo');

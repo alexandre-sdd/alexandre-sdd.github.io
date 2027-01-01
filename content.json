@@ -897,10 +897,90 @@
       ]
     },
     {
+      "id": "patient-ventilator-synchronization",
+      "title": "Patient–Ventilator Synchronization",
+      "summary": "A CentraleSupélec team study on detecting ineffective respiratory efforts and estimating respiratory mechanics from ventilation recordings.",
+      "result": "The team labeled 533 respiratory cycles and compared classifiers and regression methods in MATLAB. Results showed limited generalization, and robust regression did not clearly improve on ordinary least squares in the available sample.",
+      "tags": ["Signal Processing", "Classification", "Robust Regression", "MATLAB"],
+      "learning": {
+        "role": "Coauthored the Semester 7 research report, submitted in January 2024.",
+        "decisions": [
+          "Manually labeled segmented respiratory cycles and compared classifiers for ineffective patient efforts.",
+          "Compared robust regression with ordinary least squares for estimating respiratory mechanics."
+        ],
+        "tradeoffs": [
+          "Cycle-level analysis provided a way to compare methods within the supplied recordings. Generalization remained limited."
+        ],
+        "failures": [
+          "Robust regression did not show a clear improvement over ordinary least squares on the available sample."
+        ],
+        "lessons": [
+          "Performance in the labeled dataset supports method comparison. Independent validation would be needed for clinical conclusions."
+        ],
+        "skills": ["MATLAB", "Signal processing", "Classification", "Regression", "Experimental evaluation"],
+        "evidenceLevel": "public",
+        "evidenceNotes": "The report documents an offline research study. Clinical validation and patient benefit were outside its scope.",
+        "nextImprovements": [
+          "Evaluate the methods on independent recordings and assess generalization before drawing clinical conclusions."
+        ]
+      },
+      "sourceKnowledge": [
+        {
+          "source": "Semester 7 patient–ventilator synchronization report",
+          "url": "/work/#patient-ventilator-synchronization",
+          "facts": [
+            "The January 2024 team project addressed patient–ventilator synchronization through offline signal analysis.",
+            "The team labeled 533 respiratory cycles and compared classifiers for ineffective efforts in MATLAB.",
+            "The available sample showed limited generalization and no clear robust-regression improvement over ordinary least squares.",
+            "Clinical validation and patient outcomes were outside the evaluation."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "emmaus-connect-feasibility",
+      "title": "Emmaüs Connect Laptop Refurbishment",
+      "summary": "A team feasibility study for a modular bench to test salvaged laptop components in refurbishment workshops.",
+      "result": "The team visited a refurbishment workshop, screened six component families, and designed a modular bench with initial checks for storage drives and fans.",
+      "tags": ["Circular Economy", "Feasibility Study", "CAD", "Hardware Prototyping"],
+      "learning": {
+        "role": "Coauthored the March 2024 CentraleSupélec feasibility study for Emmaüs Connect.",
+        "decisions": [
+          "Used a workshop visit to identify operator, space, and testing constraints.",
+          "Screened six component families before choosing modular fixtures that fit the available tools, time, and component diversity."
+        ],
+        "tradeoffs": [
+          "Prioritized initial drive and fan checks. Battery testing remained at feasibility stage because connectors varied and time was limited."
+        ],
+        "failures": [],
+        "lessons": [
+          "Designing for a refurbishment workshop requires evaluating operator effort, component access, and test throughput together."
+        ],
+        "skills": ["Engineering feasibility", "Workshop research", "CAD", "Hardware prototyping"],
+        "evidenceLevel": "sanitized",
+        "evidenceNotes": "This public summary covers the feasibility study and initial prototype checks. It documents neither a deployed bench nor measured workshop impact.",
+        "nextImprovements": [
+          "Evaluate additional fixtures and measure test throughput in a workshop trial."
+        ]
+      },
+      "sourceKnowledge": [
+        {
+          "source": "Emmaüs Connect feasibility summary",
+          "url": "/work/#emmaus-connect-feasibility",
+          "facts": [
+            "The March 2024 team project explored modular testing for salvaged laptop parts.",
+            "An Ateliers Sans Frontières workshop visit informed the screening of six component families and the modular CAD and fixture design.",
+            "The team performed initial checks on drives and fans. Battery testing remained a feasibility question because connector diversity and limited time prevented equivalent validation.",
+            "The report describes a prototype and feasibility study. It does not document a workshop deployment or measured outcomes."
+          ]
+        }
+      ]
+    },
+    {
       "id": "dna-plasmid-closure",
       "title": "DNA Plasmid Closure with Genetic Algorithms",
-      "summary": "Evolutionary computation project that learns dinucleotide rotation parameters so 3D DNA trajectories close into plasmid loops.",
-      "result": "Implemented the genetic algorithm, 3D trajectory model, visualization tooling, and packaged docs/tests.",
+      "summary": "A scientific computing project that uses evolutionary search to fit a 3D trajectory model for a fixed DNA sequence.",
+      "result": "Built an optimization prototype with static visualizations to inspect the modeled loop geometry.",
       "highlights": [
         "Strong evidence of mathematical modeling and scientific computing depth.",
         "Useful portfolio support for optimization and experimental workflow design.",
@@ -912,16 +992,10 @@
         "Python",
         "Optimization"
       ],
-      "artifacts": {
-        "code": "https://github.com/alexandre-sdd/EI_evolutionary_games",
-        "demo": "",
-        "report": "https://github.com/alexandre-sdd/EI_evolutionary_games/blob/main/docs/project_report.md",
-        "slides": ""
-      },
       "learning": {
         "role": "Implemented the genetic algorithm, trajectory model, visualization tooling, and packaged documentation for the plasmid closure problem.",
         "decisions": [
-          "Used evolutionary search to learn dinucleotide rotation parameters that produce closed 3D DNA trajectories.",
+          "Used evolutionary search to fit geometric parameters for a fixed input sequence.",
           "Paired the optimization routine with visualization so candidate solutions could be inspected geometrically.",
           "Positioned the work as scientific computing and research engineering rather than a product demo."
         ],
@@ -946,7 +1020,7 @@
           "Optimization"
         ],
         "evidenceLevel": "public",
-        "evidenceNotes": "Public portfolio artifacts are available; details are limited to material that can be shared openly.",
+        "evidenceNotes": "The portfolio describes a computational model and static visualizations. The original project does not report measured benchmarks.",
         "nextImprovements": [
           "Add more experiment logs for parameter sensitivity.",
           "Document convergence behavior across repeated runs."
@@ -954,14 +1028,12 @@
       },
       "sourceKnowledge": [
         {
-          "source": "GitHub project_report.md",
-          "url": "https://github.com/alexandre-sdd/EI_evolutionary_games/blob/main/docs/project_report.md",
+          "source": "Plasmid closure project summary",
+          "url": "/work/#dna-plasmid-closure",
           "facts": [
-            "The objective is to adapt a 3D DNA trajectory model so a long plasmid sequence closes into a loop.",
-            "Fitness combines Euclidean distance between trajectory endpoints and alignment between initial and final direction vectors.",
-            "The genetic algorithm uses random perturbation initialization, selection, crossover, and bounded mutation of twist and wedge angles.",
-            "The repository includes plasmid_8k and plasmid_180k FASTA sequences and matplotlib trajectory visualization.",
-            "The public report explicitly notes that measured results and benchmarks are not included."
+            "The project fits model geometry for a fixed DNA sequence, with loop closure as the computational objective.",
+            "The team paired evolutionary optimization with static trajectory visualizations for geometric inspection.",
+            "The project is an offline scientific computing prototype. The original report does not include measured benchmarks."
           ]
         }
       ]
@@ -1066,9 +1138,9 @@
       "subtitle": "Research Project · CentraleSupélec L2S Lab and Forvia",
       "dates": "Feb 2024 - Jun 2024",
       "location": "Gif-sur-Yvette, France",
-      "summary": "Research project on multi-sensor localization using camera-derived priors and array measurements with an optimal-transport-based fusion approach.",
+      "summary": "A team proof of concept for camera–radar fusion using optimal transport. Controlled experiments used a camera and a microphone array as a radar proxy to localize stationary loudspeakers.",
       "context": [
-        "Built in a collaboration between CentraleSupélec L2S Lab and Forvia.",
+        "Team research project with CentraleSupélec L2S Lab and Forvia. Alexandre coauthored the report with Daniel Bach and Thomas Desfontaine.",
         "Project explored whether lower-cost sensing could support robust localization in controlled conditions."
       ],
       "problem": [
@@ -1078,16 +1150,16 @@
       "constraints": [
         "Sensor alignment and synchronization had to remain stable across test conditions.",
         "Camera priors and array likelihoods had different noise and resolution characteristics.",
-        "Prototype scope focused on controlled test-area validation rather than full production deployment."
+        "The controlled experiment used stationary loudspeakers and a microphone array as a radar proxy. Vehicle testing and real-time tracking were outside this evaluation."
       ],
       "approach": [
         "Built a camera-derived spatial prior from image-processing outputs.",
         "Generated spatial likelihood maps from array measurements and fused them with an optimal-transport-based objective.",
-        "Validated localization behavior through controlled experiments and shared findings with partners."
+        "Compared single-sensor and fused position estimates in controlled configurations."
       ],
       "results": [
-        "Produced a working multi-sensor localization pipeline for controlled experiments.",
-        "Authored a research report documenting the setup, method, and findings."
+        "Some controlled configurations produced better static position estimates through fusion. Camera alignment and array errors limited other cases.",
+        "Coauthored a research report documenting the setup, method, and findings."
       ],
       "techStack": [
         "Computer Vision",
@@ -1113,7 +1185,7 @@
         "Add confidence scoring and failure-case analysis for each tracking sequence."
       ],
       "learning": {
-        "role": "Built the fusion prototype and research artifacts for combining camera-derived priors with array measurements in controlled localization experiments.",
+        "role": "Contributed to the team fusion prototype and coauthored the report with Daniel Bach and Thomas Desfontaine.",
         "decisions": [
           "Converted camera outputs into a spatial prior that could be fused with array-based likelihood maps.",
           "Used an optimal-transport-based objective to reconcile sensing modalities with different noise and resolution characteristics.",
@@ -1140,7 +1212,7 @@
           "Research reporting"
         ],
         "evidenceLevel": "public",
-        "evidenceNotes": "Public portfolio artifacts are available; details are limited to material that can be shared openly.",
+        "evidenceNotes": "The public report documents controlled static localization experiments with a microphone array as a radar proxy.",
         "nextImprovements": [
           "Evaluate robustness under additional lighting and motion conditions.",
           "Add confidence scoring and failure-case analysis for each tracking sequence."
@@ -1711,15 +1783,15 @@
             },
             {
               "title": "Semester 7 Project: Enhanced Synchronization in Mechanical Ventilation",
-              "notes": "Developed a Matlab application for patient-ventilator synchronization, abnormal respiratory cycle detection, parameter estimation, literature review, respiratory cycle segmentation, manual labeling, phase-space curvature feature extraction, classification, and robust regression."
+              "notes": "Coauthored a MATLAB-based research study on patient–ventilator synchronization. Compared classifiers and regression methods on labeled respiratory cycles, with limited generalization and no clinical validation."
             },
             {
               "title": "Semester 8 Project: Forvia Tracking",
-              "notes": "Built a camera-radar fusion system for object localization and tracking in autonomous and connected vehicles using computer vision, radar signal processing, probabilistic modeling, and real-time tracking pipelines."
+              "notes": "Coauthored a multi-sensor localization proof of concept for camera–radar fusion. Controlled tests localized stationary sources using a camera and a microphone array as a radar proxy."
             },
             {
               "title": "Circular Economy Industrial Project",
-              "notes": "Applied industrial sustainability project using circular economy and industrial ecology methods."
+              "notes": "Coauthored an Emmaüs Connect feasibility study for a modular bench to test salvaged laptop components in refurbishment workshops."
             }
           ]
         }

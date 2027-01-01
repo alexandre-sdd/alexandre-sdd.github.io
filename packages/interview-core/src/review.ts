@@ -14,7 +14,7 @@ const reviewed: Record<string, string> = {
   "experience:3": "423e585525a076db0826",
   "experience:4": "e03ed9364c255ede14b1",
   "experience:sales-forecast": "2513c95a26c71814b404",
-  "case-study:forvia-camera-radar-fusion-prototype:summary": "eea1b81f96ffef417abb",
+  "case-study:forvia-camera-radar-fusion-prototype:summary": "6f413f0c3ec3c4cb24cc",
   "project:emerging-market-fx-forecasting:summary": "0fade5d858c61c62eb87",
   "project:nba-scheduling:summary": "bd1b773742535821c271",
   "project:tomorrow-you:summary": "97db48583b492347894b",

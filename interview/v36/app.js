@@ -1,23 +1,20 @@
-import {resumeInterview,dispatchInterview,interviewContext,interviewRequest,visitorOnly} from './interview-context.js?v=3.6.2';
-import {connectionTarget,IncompatibleService,validateService,validateStream} from './connection.js?v=3.6.2';
+import {resumeInterview,dispatchInterview,interviewContext,interviewRequest,visitorOnly} from './interview-context.js?v=3.6.3';
+import {connectionTarget,IncompatibleService,validateService,validateStream} from './connection.js?v=3.6.3';
 import {privateMode} from '../condorchito-chat.js?v=3.5';
 import {privateInput} from '../privacy.js?v=3.5';
 import {mountBob} from '../mini-bob.js?v=3.5';
 import { evidenceUrl, evidenceFor } from '../urls.js?v=3.5';
-import {nativeAnswerDetails} from './evidence.js?v=3.6.2';
-import { portfolioDemos } from './recruiter-replies.js?v=3.6.2';
-import { projectResources } from './project-resources.js?v=3.6.2';
+import {nativeAnswerDetails} from './evidence.js?v=3.6.3';
+import { portfolioDemos } from './recruiter-replies.js?v=3.6.3';
+import { projectResources } from './project-resources.js?v=3.6.3';
 
 const MAX_HISTORY_MESSAGES = 8;
 const params = new URLSearchParams(location.search);
 const settings = window.INTERVIEW_CONFIG || {};
 const target = connectionTarget(settings,location,params.get('api'));
 const {loopback}=target;
-const localRailway=false, privateReview=false;
-const STORAGE_KEY = 'ai-lexandre-v35' + (localRailway ? '-railway' : '');
-const automatic=localRailway
-  ? {id:'auto',label:'Railway default (AI Engineer)',summary:'The legacy service applies its own role and searches again.'}
-  : {id:'auto',label:'Automatic',summary:'Follow the roles and priorities you describe in the conversation.'};
+const STORAGE_KEY = 'ai-lexandre-v35';
+const automatic={id:'auto',label:'Automatic',summary:'Follow the roles and priorities you describe in the conversation.'};
 const localRoles = [
   automatic,
   {id:'ai-engineer',label:'AI Engineer',summary:'Architecture, shipping, and reliable AI systems.'},
@@ -62,7 +59,7 @@ function storeSession() {
     sessionStorage.setItem(STORAGE_KEY,JSON.stringify({
       version:3,scope:state.scope,messages:storedPairs(state.messages),paused,messageCounter:state.messageCounter,
       selectedRoleId:state.selectedRoleId,manualRole:state.manualRole,apiOverride:state.apiOverride,
-      draft:paused||privateReview||privateInput(input)?'':input,
+      draft:paused||privateInput(input)?'':input,
       scrollY:window.scrollY,threadTop:$('thread-scroll').scrollTop,details:state.details
     }));
   } catch { /* The interview still works with storage blocked or full. */ }
@@ -80,7 +77,7 @@ function restoreSession() {
     const sameService=saved.version===3&&saved.scope===state.scope&&Array.isArray(saved.messages);
     if(sameService){
       state.messages=storedPairs(saved.messages);
-      if(!localRailway)for(const message of state.messages){
+      for(const message of state.messages){
         if(message.role==='assistant'&&!message.local)Object.assign(message,nativeAnswerDetails(message));
       }
       state.manualRole=saved.manualRole===true;
@@ -96,7 +93,7 @@ function restoreSession() {
         {id:nextMessageId(),role:'assistant',local:true,handoff:'private',content:'Interview paused. No calendar details were saved.'}
       );
     }
-    if(sameService&&!saved.paused&&!privateReview&&typeof saved.draft==='string'&&!privateInput(saved.draft)){
+    if(sameService&&!saved.paused&&typeof saved.draft==='string'&&!privateInput(saved.draft)){
       els['question-input'].value=saved.draft;
     }
   } catch { /* Ignore older, invalid, or unavailable storage. */ }
@@ -119,7 +116,7 @@ function renderControls() {
     button.hidden=button.closest('.assistant-message')?.id!==last?.id;
   }
   els['question-input'].placeholder = privateMode(last)
-    ? (privateReview?'Local calendar · enter a UTC time…':'Use Back to interview to resume')
+    ? 'Use Back to interview to resume'
     : inChat ? 'Reply to AI-lexandre…' : 'Ask AI‑lexandre…';
   els['question-label'].textContent = inChat ? 'Your reply' : 'Your question';
   els['submit-button'].disabled = state.isStreaming;
@@ -391,7 +388,7 @@ function finishReplyView(article, answer) {
     watch.onclick=()=>watchRun('column');
     article.append(watch);
   }
-  if(devMode||localRailway)for(const issue of answer.checks||[])article.append(element('p','reply-note',issue));
+  if(devMode)for(const issue of answer.checks||[])article.append(element('p','reply-note',issue));
   if(!answer.interrupted && !answer.local && answer.origin!=='connection' && !privateMode(answer)){
     const note=element('p','reply-note ai-notice');
     note.append(element('em','',answer.language==='fr'
@@ -500,7 +497,7 @@ async function connect() {
     ]);
     if(!healthResponse.ok || !configResponse.ok)throw new Error('Interview unavailable');
     const [health,config]=await Promise.all([healthResponse.json(),configResponse.json()]);
-    validateService(health,config,localRailway);
+    validateService(health,config);
     state.mode=health.mode;
     state.roles=[automatic,...config.roles.filter(r=>r.id!=='auto')];
     state.isConnected=true;
@@ -521,22 +518,17 @@ function requestBody(question,memory) {
 
 function finishAnswer(message,payload) {
   if(typeof payload?.answer!=='string'||!payload.answer.trim())throw new Error('Incomplete interview answer');
-  const details=localRailway ? {
-    related:payload.related||[], citations:payload.citations||[], projectsUsed:payload.projectsUsed||[],
-    followUps:payload.followUps||[], memoryState:payload.memoryState,
-    offerReplay:payload.citations?.some(c=>c.projectId==='condorchito')
-  } : nativeAnswerDetails(payload);
+  const details=nativeAnswerDetails(payload);
   Object.assign(message,{...details,language:payload.language,origin:payload.origin,checks:details.checks??[],
     content:payload.answer,unanswered:payload.unanswered===true,isStreaming:false,interrupted:false});
   state.mode=payload.mode;state.isConnected=true;
 }
 
 async function streamQuestion(question,message,memory) {
-  const expectedRole=state.selectedRoleId==='auto'&&localRailway?'ai-engineer':state.selectedRoleId;
-  const validate=validateStream(localRailway,state.mode,expectedRole);
+  const validate=validateStream(false,state.mode,state.selectedRoleId);
   const response=await fetch(`${state.apiBaseUrl}/v1/interview/stream`,{
     method:'POST',redirect:'error',signal:AbortSignal.timeout(90000),
-    headers:{'Content-Type':'application/json',...(localRailway?{'x-approve-generation':'once'}:{})},
+    headers:{'Content-Type':'application/json'},
     body:requestBody(question,memory)
   });
   if(!response.ok||!response.body||!response.headers.get('content-type')?.startsWith('text/event-stream'))throw new Error('Streaming unavailable');
@@ -592,7 +584,7 @@ async function submitQuestion(question, {action=false,week}={}) {
     els['question-input'].focus();
     return;
   }
-  const reply=dispatchInterview(question,state.messages,{live:privateReview});
+  const reply=dispatchInterview(question,state.messages);
   const french=/[àâçèéêëîïôùûüœ]|\b(?:je|nous|tu|vous|comment|quel(?:le)?s?|quand|pourquoi|qui|bonjour|pour|avec|les|une|dans)\b/iu.test(question) ||
     (!/\b(?:how|what|when|who|why|you|your|the|please)\b/i.test(question) && state.messages.at(-1)?.language==='fr');
   const user={id:nextMessageId(),role:'user',content:question,action};

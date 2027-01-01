@@ -122,16 +122,34 @@ export const projectResources = [
     }
   },
   {
+    "id": "patient-ventilator-synchronization",
+    "title": "Patient–Ventilator Synchronization",
+    "page": "/work/#patient-ventilator-synchronization",
+    "role": "Coauthored the Semester 7 research report, submitted in January 2024.",
+    "result": "The team labeled 533 respiratory cycles and compared classifiers and regression methods in MATLAB. Results showed limited generalization, and robust regression did not clearly improve on ordinary least squares in the available sample.",
+    "reportSubjects": [
+      "S7",
+      "Semester 7",
+      "respiratory synchronization"
+    ]
+  },
+  {
+    "id": "emmaus-connect-feasibility",
+    "title": "Emmaüs Connect Laptop Refurbishment",
+    "page": "/work/#emmaus-connect-feasibility",
+    "role": "Coauthored the March 2024 CentraleSupélec feasibility study for Emmaüs Connect.",
+    "result": "The team visited a refurbishment workshop, screened six component families, and designed a modular bench with initial checks for storage drives and fans."
+  },
+  {
     "id": "dna-plasmid-closure",
     "title": "DNA Plasmid Closure with Genetic Algorithms",
     "page": "/work/#dna-plasmid-closure",
     "role": "Implemented the genetic algorithm, trajectory model, visualization tooling, and packaged documentation for the plasmid closure problem.",
-    "result": "Implemented the genetic algorithm, 3D trajectory model, visualization tooling, and packaged docs/tests.",
-    "repository": "https://github.com/alexandre-sdd/EI_evolutionary_games",
-    "report": {
-      "title": "DNA Plasmid Closure with Genetic Algorithms report",
-      "url": "https://github.com/alexandre-sdd/EI_evolutionary_games/blob/main/docs/project_report.md"
-    }
+    "result": "Built an optimization prototype with static visualizations to inspect the modeled loop geometry.",
+    "reportSubjects": [
+      "plasmid",
+      "plasmid closure"
+    ]
   },
   {
     "id": "chanel-europe-analytics-pipeline",
@@ -148,7 +166,12 @@ export const projectResources = [
     "id": "forvia-camera-radar-fusion-prototype",
     "title": "Forvia Multi-Sensor Localization Research",
     "page": "/case-study-forvia.html",
-    "role": "Built the fusion prototype and research artifacts for combining camera-derived priors with array measurements in controlled localization experiments.",
+    "role": "Contributed to the team fusion prototype and coauthored the report with Daniel Bach and Thomas Desfontaine.",
+    "reportSubjects": [
+      "S8",
+      "Semester 8",
+      "Forvia tracking"
+    ],
     "repository": "https://github.com/alexandre-sdd/Forvia_OT_tracking",
     "report": {
       "title": "Multi-sensor localization research report",

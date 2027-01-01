@@ -48,6 +48,7 @@ export function requestedArtifact(question, activeSourceTitle, lastExchange = {}
     /\b(?:can|could|want me to)\b[^.!?\n]{0,75}\b(?:link|point you|send you|share)\b[^.!?\n]{0,75}\b(?:demo|project page|zeit|tomorrow you)\b/i.test(lastExchange.answer ?? '');
   if (acceptsOffer) return contextualDemo ?? null;
 
+  if (contextualDemo && /^you only (?:give|gave|sent) me the (?:generic page|homepage)$/.test(text)) return contextualDemo;
   if (/^(?:demo )?(?:link|url)(?: (?:to|for) (?:it|that|the demo))?$/.test(demoSubject)) {
     return contextualDemo ?? (activeSourceTitle ? null : 'demos');
   }

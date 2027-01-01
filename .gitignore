@@ -17,3 +17,5 @@ _site/
 .impeccable/config.local.json
 
 /packages/interview-core/models/
+
+benchmark/runs/

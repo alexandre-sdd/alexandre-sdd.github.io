@@ -26,15 +26,15 @@ test("case studies render learning sections from content", () => {
 });
 
 test("interview client dispatches locally before one unmodified stream request", () => {
-  const script = read("interview/app.js");
-  assert.match(script, /MAX_HISTORY_MESSAGES = 8/);
+  const script = read("interview/v36/app.js");
   const submit = script.slice(script.indexOf("async function submitQuestion("), script.indexOf("function bindEvents("));
-  assert.ok(submit.indexOf("dispatchInterview(") >= 0);
-  assert.ok(submit.indexOf("dispatchInterview(") < submit.indexOf("v2Request("));
-  assert.match(script, /v2Request\(question,state.messages,state.selectedRoleId,MAX_HISTORY_MESSAGES\)/);
-  assert.doesNotMatch(script, /interview\/respond|modelQuestion\(|reviewClaims\(|portfolioIndex/);
-  assert.match(script, /checks:payload.checks/);
-  assert.match(script, /selectedRoleId:'ai-engineer'/);
+  assert.match(script, /MAX_HISTORY_MESSAGES = 8/);
+  assert.match(submit, /dispatchInterview\(question,state.messages\)[\s\S]*await streamQuestion\(question,assistant,memory\)/);
+  assert.equal(submit.match(/await streamQuestion\(/g)?.length, 1);
+  assert.match(script, /interviewRequest\(question,memory,state.selectedRoleId,state.manualRole\)/);
+  assert.doesNotMatch(script, /interview\/respond|modelQuestion\(|reviewClaims\(|portfolioIndex|x-approve-generation/);
+  assert.match(script, /nativeAnswerDetails\(payload\)/);
+  assert.match(script, /selectedRoleId:'auto'/);
   for(const path of ["index.html","interview/index.html"])assert.match(read(path), /Role focus: AI Engineer/);
 });
 
