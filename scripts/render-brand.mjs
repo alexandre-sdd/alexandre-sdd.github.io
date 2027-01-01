@@ -22,9 +22,9 @@ try {
     h1 {margin:0 0 12px; font:700 72px/1.1 Instrument; letter-spacing:-.055em}
     p {margin:0; letter-spacing:-.025em}
   </style><img src="${await asset('ai-lexandre-avatar.webp','image/webp')}">
-  <h1>Alexandre Sepulveda de Dietrich</h1><p>AI-lexandre</p>`);
+  <h1>Alexandre Sepulveda de Dietrich</h1><p>Data Science &amp; AI for Business Decisions</p>`);
   await page.evaluate(() => document.fonts.ready);
-  await page.screenshot({path:'assets/og/alexandre-sdd.jpg',quality:92});
+  await page.screenshot({path:'assets/og/alexandre-portfolio.jpg',quality:92});
 
   const icon = await asset('favicon.svg','image/svg+xml');
   const frames = [];
