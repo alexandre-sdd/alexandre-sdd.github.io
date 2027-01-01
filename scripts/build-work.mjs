@@ -77,7 +77,7 @@ const projectDetails=p=>{
  return `<details class="project-details"><summary>Project details</summary><div>${text}${illustration}</div></details>`;
 };
 const projectCard=(p,includeResult=false)=>{
- const links=(p.page ? link(p.page,'Read the case study') : '')+artifactLinks(p);
+ const links=(p.page ? link(p.page,p.id==='career-crm'?'See its features and database':'Read the case study') : '')+artifactLinks(p);
  const id=p===forvia ? 'forvia' : p.id;
  return `<article id="${escape(id)}"><h3>${escape(p.title)}</h3><p>${escape(p.summary)}</p>${includeResult && p.result ? `<p>${escape(p.result)}</p>` : ''}${projectDetails(p)}${links ? `<div class="project-links">${links}</div>` : ''}</article>`;
 };

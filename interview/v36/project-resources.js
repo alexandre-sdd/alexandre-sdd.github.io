@@ -83,7 +83,7 @@ export const projectResources = [
   {
     "id": "career-crm",
     "title": "Career CRM",
-    "page": "/work/#career-crm",
+    "page": "/career-crm.html",
     "role": "I built a local tool to manage my own career search.",
     "result": "A FastAPI and SQLite app with an MCP bridge for reviewing opportunities and applying evidence-backed priorities and next actions."
   },

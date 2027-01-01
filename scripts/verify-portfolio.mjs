@@ -71,7 +71,7 @@ try {
     await page.getByRole('button',{name:'Why did CHANEL need two anomaly detectors?',exact:true}).click();
     assert.equal(await page.locator('#question-input').inputValue(),'Why did CHANEL need two anomaly detectors?');
     assert.equal(await page.locator('.exchange').count(),0,'suggestion submitted before editing');
-    for(const [name,path] of [['work','/work/'],['chanel','/case-study-chanel.html'],['forvia','/case-study-forvia.html'],['youtube','/case-study-youtube.html'],['system','/ai-lexandre-system.html'],['tomorrow','/tomorrow-you-maintenance.html']]) {
+    for(const [name,path] of [['work','/work/'],['chanel','/case-study-chanel.html'],['forvia','/case-study-forvia.html'],['youtube','/case-study-youtube.html'],['crm','/career-crm.html'],['system','/ai-lexandre-system.html'],['tomorrow','/tomorrow-you-maintenance.html']]) {
       await page.goto(site+path);await page.evaluate(()=>document.fonts.ready);await overflow(page);
       assert.ok(await page.evaluate(()=>getComputedStyle(document.body).fontFamily.includes('Instrument Sans') && document.fonts.check('16px "Instrument Sans"')));
       if(name==='forvia') {

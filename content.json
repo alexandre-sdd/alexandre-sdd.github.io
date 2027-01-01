@@ -643,6 +643,7 @@
     },
     {
       "id": "career-crm",
+      "page": "./career-crm.html",
       "title": "Career CRM",
       "summary": "A local job-search workspace that brings applications, contacts, conversations, and follow-ups into one review queue.",
       "result": "A FastAPI and SQLite app with an MCP bridge for reviewing opportunities and applying evidence-backed priorities and next actions.",
@@ -684,13 +685,15 @@
       },
       "sourceKnowledge": [
         {
-          "source": "Career CRM public implementation summary",
-          "url": "/work/#career-crm",
+          "source": "Career CRM features and database",
+          "url": "/career-crm.html",
           "retrievalKeywords": ["career crm", "application tracking", "daily queue", "source provenance", "follow-ups", "mcp bridge"],
           "facts": [
             "Career CRM uses FastAPI and SQLite and runs locally. Imported records retain source references, and changes are auditable.",
             "The daily queue ranks urgent replies and deadlines ahead of routine follow-ups. It keeps manually chosen priorities, waiting states, and snoozes.",
-            "The MCP bridge can apply evidence-backed priorities and next steps with batch deduplication. A recommendation never records a message, application, or meeting as completed."
+            "The MCP bridge can apply evidence-backed priorities and next steps with batch deduplication. A recommendation never records a message, application, or meeting as completed.",
+            "The SQLite schema links contacts and opportunities through relays, interactions, demarches (pursuits) and tasks. Dated events record what happened in each pursuit.",
+            "Advert availability, pipeline stage and application state are separate columns. Imported observations are unique by source, identifier and content hash, so repeating an import does not duplicate them."
           ]
         }
       ]

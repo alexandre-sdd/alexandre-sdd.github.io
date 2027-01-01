@@ -1,0 +1,51 @@
+/* Schema and feature layout for the Career CRM page. Type, color and reading layout come from base.css, styles.css and youtube-growth.css. */
+.crm-features {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 60px;margin:14px 0 0}
+.crm-features dt {font-weight:600;font-size:1.125rem}
+.crm-features dd {margin:6px 0 0}
+
+/* Two side tables, five linking tables between them. Each link is a real foreign key. */
+.schema {--gap:64px;margin-top:14px}
+.schema-map {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr);gap:28px var(--gap)}
+.entity {position:relative;border:1px solid var(--border-strong);border-radius:8px;background:var(--surface);padding:14px 16px}
+.entity h3 {font:600 1rem/1.4 ui-monospace,monospace;letter-spacing:0}
+.entity p {font-size:.9375rem;line-height:1.5;margin-top:4px}
+.entity code {display:block;margin-top:8px;color:var(--muted);font-size:.8125rem;line-height:1.6}
+.entity.side {background:var(--quiet);grid-row:1/6}
+.entity.side.right {grid-column:3}
+.entity.middle {grid-column:2}
+.entity.below {grid-column:3;grid-row:6}
+.middle.both::before,.middle.both::after {content:"";position:absolute;top:50%;width:var(--gap);height:2px;background:var(--accent)}
+.middle.both::before {right:100%}
+.middle.both::after {left:100%}
+.middle.both>i::before,.middle.both>i::after,.down::after,.up::after {content:"";position:absolute;border:5px solid transparent;z-index:1}
+.middle.both>i::before {top:calc(50% - 4px);left:calc(-1*var(--gap) - 1px);border-right:8px solid var(--accent);border-left:0}
+.middle.both>i::after {top:calc(50% - 4px);right:calc(-1*var(--gap) - 1px);border-left:8px solid var(--accent);border-right:0}
+.up,.down {position:absolute;left:50%;width:2px;height:28px;background:var(--accent)}
+.up {bottom:100%}
+.down {top:100%}
+.up::after {left:-4px;top:0;border-bottom:8px solid var(--accent);border-top:0}
+.down::after {left:-4px;bottom:0;border-top:8px solid var(--accent);border-bottom:0}
+.schema figcaption {margin-top:20px;font-size:.9375rem;color:var(--muted);max-width:68ch}
+
+.crm-table {width:100%;border-collapse:collapse;margin-top:14px}
+.crm-table caption {text-align:left;font-weight:600;padding-bottom:14px}
+.crm-table th,.crm-table td {text-align:left;vertical-align:top;padding:12px 24px 12px 0;border-top:1px solid var(--line);font-weight:400}
+.crm-table thead th {font-size:.9375rem;color:var(--muted)}
+.crm-table th:first-child {width:32%}
+
+@media(max-width:760px) {
+  .crm-features {grid-template-columns:1fr;gap:24px}
+  .schema {--gap:18px}
+  .schema-map {grid-template-columns:34px minmax(0,1fr) 34px;gap:24px var(--gap)}
+  .entity {padding:12px}
+  .entity code {font-size:.75rem;letter-spacing:-.03em}
+  .entity.side {display:grid;place-items:center;padding:0}
+  .entity.side h3 {writing-mode:vertical-rl;font-size:.9375rem}
+  .entity.side :is(p,code) {display:none}
+  .entity.below {grid-column:2/4}
+  .entity.below .up {left:auto;right:16px}
+  .up,.down {height:24px}
+  .crm-table th,.crm-table td {padding-right:14px;font-size:.9375rem}
+  .crm-table th:first-child {width:42%}
+}
+@media(forced-colors:active) {.up,.down,.middle.both::before,.middle.both::after {background:CanvasText;forced-color-adjust:none}}

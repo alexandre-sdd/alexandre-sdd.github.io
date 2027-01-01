@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="A private CRM for my job search: one daily queue, a linked database of people, roles and conversations, and a record of the evidence behind each step." />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Career CRM | Features and database" />
+  <meta property="og:description" content="A private CRM for my job search: one daily queue, a linked database of people, roles and conversations, and a record of the evidence behind each step." />
+  <meta property="og:url" content="https://alexandre-sdd.github.io/career-crm.html" />
+  <meta property="og:image" content="https://alexandre-sdd.github.io/assets/og/alexandre-portfolio.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Alexandre Sepulveda de Dietrich — Data Science &amp; AI for Business Decisions">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://alexandre-sdd.github.io/assets/og/alexandre-portfolio.jpg">
+  <meta name="twitter:image:alt" content="Alexandre Sepulveda de Dietrich — Data Science &amp; AI for Business Decisions">
+  <meta name="twitter:title" content="Career CRM | Features and database" />
+  <meta name="twitter:description" content="A private CRM for my job search: one daily queue, a linked database of people, roles and conversations, and a record of the evidence behind each step." />
+  <link rel="canonical" href="https://alexandre-sdd.github.io/career-crm.html" />
+  <title>Career CRM | Features and database</title>
+  <link rel="icon" href="/favicon.ico?v=3" sizes="16x16 32x32 48x48">
+  <link rel="icon" href="/assets/favicon.svg?v=3" type="image/svg+xml" sizes="any">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=3" sizes="180x180">
+  <link rel="preload" href="/assets/fonts/instrument-sans/latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/base.css" />
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/youtube-growth.css" />
+  <link rel="stylesheet" href="/career-crm.css" />
+</head>
+<body class="case-page">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="page case-page">
+    <header class="site-header">
+      <a class="brand-name" href="/"><img src="/assets/portrait.jpg" width="47" height="47" alt="">Alexandre Sepulveda de Dietrich</a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="/" data-interview-return>Interview</a>
+        <a href="/work/">Work</a>
+        <a href="/assets/resume/resume_april.pdf">Résumé</a>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="case-hero">
+        <h1>A CRM that tells me who to write to today</h1>
+        <p class="meta">Career CRM · Personal project · Python, FastAPI, SQLite, MCP</p>
+        <p class="case-summary">My job search was spread across applications, emails, calls and people who might refer me. I built a local app that links them and turns them into one daily list, with a reason for every action.</p>
+        <p class="study-note">The app holds private conversations, so there is no demo or public code. This page shows its features and database structure, without any records.</p>
+      </section>
+
+      <div class="study">
+      <section aria-labelledby="features">
+        <h2 id="features">What it does</h2>
+        <dl class="crm-features">
+          <div><dt>Daily queue</dt><dd>Ranks replies, deadlines, applications and follow-ups, and says why each one is there. A priority I set by hand wins over the automatic one.</dd></div>
+          <div><dt>Follow-up rhythm</dt><dd>Once I mark a message as sent, a follow-up is planned seven days later. A reply cancels it. After two follow-ups without an answer, the contact goes to sleep.</dd></div>
+          <div><dt>Role pipeline</dt><dd>Eight stages, from spotted to result. Each role shows the person who could refer me and the next action.</dd></div>
+          <div><dt>Weekly calendar</dt><dd>Spreads undated work across the week within daily limits. I can drag an action to another day.</dd></div>
+          <div><dt>Connected history</dt><dd>Brings in Gmail messages, LinkedIn conversations and call transcripts, and keeps a link to the source.</dd></div>
+          <div><dt>Assistant access</dt><dd>Nine MCP tools let an AI assistant read the CRM and plan next steps backed by evidence, without replacing my choices. None can send a message or apply.</dd></div>
+        </dl>
+      </section>
+
+      <section aria-labelledby="database">
+        <h2 id="database">People on one side, roles on the other</h2>
+        <p>One person can help with several roles, and one role can involve several people. The tables in the middle hold what happens between them. The central one is <code>demarches</code>, French for the steps I take with one person about one role.</p>
+        <figure class="schema">
+          <div class="schema-map">
+            <div class="entity side"><h3>contacts</h3><p>A person and where the relationship stands.</p><code>id<br>name, company, role<br>outreach_status<br>last_incoming<br>last_outgoing<br>call_status<br>manual_fields</code></div>
+            <div class="entity middle both"><i></i><h3>relays</h3><p>Who could refer me for which role.</p><code>contact_id, opportunity_id, team, proof, primary_active</code><span class="sr-only">References contacts and opportunities.</span></div>
+            <div class="entity middle both"><i></i><h3>interactions</h3><p>An email, conversation or call.</p><code>contact_id, opportunity_id, provider, direction, occurred_at, source_url</code><span class="sr-only">References contacts and opportunities.</span></div>
+            <div class="entity middle"><span class="up"></span><span class="down"></span><h3>demarche_events</h3><p>What happened, in order, with its source message when there is one.</p><code>demarche_id, source_interaction_id, kind, occurred_at, idempotency_key</code><span class="sr-only">References interactions and demarches.</span></div>
+            <div class="entity middle both"><i></i><h3>demarches</h3><p>The current state of one pursuit.</p><code>contact_id, opportunity_id, status, next_due, followup_count, sleep_until</code><span class="sr-only">References contacts and opportunities.</span></div>
+            <div class="entity middle both"><i></i><span class="up"></span><h3>tasks</h3><p>The next thing to do, and why.</p><code>demarche_id, contact_id, opportunity_id, kind, due, state, priority_override, reason, evidence</code><span class="sr-only">References demarches, contacts and opportunities.</span></div>
+            <div class="entity side right"><h3>opportunities</h3><p>A role, its pipeline stage and its application.</p><code>id<br>company, title, url<br>source_status<br>funnel_stage<br>application_state<br>application_evidence<br>is_interesting<br>duplicate_of<br>manual_fields</code></div>
+            <div class="entity below"><span class="up"></span><h3>application_events</h3><p>Dated proof for one application.</p><code>opportunity_id, kind, occurred_at, evidence, source_url</code><span class="sr-only">References opportunities.</span></div>
+          </div>
+          <figcaption>Each arrow is a foreign key and points to the table it references. Main columns only.</figcaption>
+        </figure>
+
+        <table class="crm-table">
+          <caption>The supporting tables</caption>
+          <thead><tr><th scope="col">Tables</th><th scope="col">What they keep</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><code>observations</code><br><code>sources</code><br><code>sync_runs</code></th><td>Each version of an imported item, the state of each connection and the log of each sync.</td></tr>
+            <tr><th scope="row"><code>proposals</code><br><code>audit</code></th><td>Changes waiting for my approval, and the values before and after a recorded change.</td></tr>
+            <tr><th scope="row"><code>aliases</code></th><td>Identifiers from other systems that point to the same person or role.</td></tr>
+            <tr><th scope="row"><code>interaction_contacts</code><br><code>contact_attachments</code><br><code>attachments</code></th><td>Calls with several people, and files linked to a contact.</td></tr>
+            <tr><th scope="row"><code>settings</code><br><code>migrations</code></th><td>App settings and the schema version.</td></tr>
+          </tbody>
+        </table>
+        <p class="study-note">That covers 19 of the 22 tables. The other three limit how often the app reads a connected source.</p>
+      </section>
+
+      <section aria-labelledby="click">
+        <h2 id="click">What “I wrote to them” changes</h2>
+        <p>I send the message myself, then click once. For a first message about a role I haven’t applied to yet, the app updates five tables in a single transaction.</p>
+        <table class="crm-table">
+          <caption>One click, five tables</caption>
+          <thead><tr><th scope="col">Table</th><th scope="col">Change</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><code>demarche_events</code></th><td>Adds a <code>message_sent</code> event.</td></tr>
+            <tr><th scope="row"><code>tasks</code></th><td>Closes the contact task and adds a follow-up due in seven days.</td></tr>
+            <tr><th scope="row"><code>demarches</code></th><td>Moves to waiting, with the follow-up date.</td></tr>
+            <tr><th scope="row"><code>contacts</code></th><td>Updates the last outgoing message and the relationship status.</td></tr>
+            <tr><th scope="row"><code>opportunities</code></th><td>Moves the pipeline stage to “waiting for referral”. The application state doesn’t change.</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section aria-labelledby="choices">
+        <h2 id="choices">Three choices in the schema</h2>
+        <ul>
+          <li><strong>Separate facts get separate columns.</strong> Whether an advert is still open, where I am in the pipeline and whether I applied are three different things. Moving a card never records an application.</li>
+          <li><strong>Importing twice is safe.</strong> An imported item is unique by source, identifier and content hash. The same version is ignored, and a changed one is kept beside the old one.</li>
+          <li><strong>My decisions are marked.</strong> <code>manual_fields</code> lists what I edited by hand, so an import can’t quietly replace it.</li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="limits">
+        <h2 id="limits">Limits</h2>
+        <p>It’s built for one person and runs on my Mac. Connected sources don’t always give a full history, so an unclear match waits for my review. I also still have to tell the app when I send something.</p>
+      </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <span>© 2027 Alexandre Sepulveda de Dietrich</span>
+      <a href="/work/#career-crm">More projects</a>
+    </footer>
+  </div>
+
+  <script src="/navigation.js" defer></script>
+</body>
+</html>
