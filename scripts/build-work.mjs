@@ -86,14 +86,14 @@ const html=`<!doctype html>
   <meta property="og:title" content="Work — Alexandre Sepulveda de Dietrich">
   <meta property="og:description" content="Projects, decisions, and the work behind AI-lexandre's answers.">
   <meta property="og:type" content="website"><meta property="og:url" content="https://alexandre-sdd.github.io/work/">
-  <meta property="og:image" content="https://alexandre-sdd.github.io/assets/og/ai-lexandre.jpg">
+  <meta property="og:image" content="https://alexandre-sdd.github.io/assets/og/alexandre-sdd.jpg">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="AI-lexandre, Alexandre Sepulveda de Dietrich’s illustrated avatar above the New York and Paris skylines.">
+  <meta property="og:image:alt" content="Alexandre Sepulveda de Dietrich with his AI-lexandre avatar above the New York and Paris skylines.">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:image" content="https://alexandre-sdd.github.io/assets/og/ai-lexandre.jpg">
-  <meta name="twitter:image:alt" content="AI-lexandre, Alexandre Sepulveda de Dietrich’s illustrated avatar above the New York and Paris skylines.">
+  <meta name="twitter:image" content="https://alexandre-sdd.github.io/assets/og/alexandre-sdd.jpg">
+  <meta name="twitter:image:alt" content="Alexandre Sepulveda de Dietrich with his AI-lexandre avatar above the New York and Paris skylines.">
   <link rel="canonical" href="https://alexandre-sdd.github.io/work/">
   <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
   <link rel="icon" href="/assets/favicon.svg?v=2" type="image/svg+xml" sizes="any">
