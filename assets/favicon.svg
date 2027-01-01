@@ -1,12 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
-  <title id="title">ASDD favicon</title>
-  <defs>
-    <linearGradient id="g" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#FFF9EF" />
-      <stop offset="100%" stop-color="#F8E7D2" />
-    </linearGradient>
-  </defs>
-  <rect width="64" height="64" rx="14" fill="#FFF6E8" />
-  <rect x="7" y="7" width="50" height="50" rx="12" fill="url(#g)" stroke="#D6C9AE" stroke-width="2" />
-  <path d="M15 46 28 16h8l13 30h-8l-2.6-6.4H25.6L23 46Zm13.6-13.2h6.8L32 24.2Z" fill="#C05800" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+  <title>AI-lexandre</title>
+  <rect width="16" height="16" rx="3" fill="#153f4c"/>
+  <path fill="#e8fafa" fill-rule="evenodd" d="M2 13V8h1V6h1V4h1V3h4v1h1v2h1v2h1v5H9v-2H5v2zm3-4h4V8H8V6H6v2H5z"/>
+  <path fill="#ffca78" d="M12 2h1v1h1v1h-1v1h-1V4h-1V3h1z"/>
 </svg>
