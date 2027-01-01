@@ -27,10 +27,13 @@ try {
   await page.screenshot({path:'assets/og/alexandre-portfolio.jpg',quality:92});
 
   const icon = await asset('favicon.svg','image/svg+xml');
+  // iOS applies its own corner mask, so give it the full square artwork.
+  const square = (await readFile('assets/favicon.svg', 'utf8')).replace(' clip-path="url(#r)"', '');
+  const touchIcon = 'data:image/svg+xml;base64,' + Buffer.from(square).toString('base64');
   const frames = [];
   for (const size of [16,32,48,180]) {
     const tab = await browser.newPage({viewport: {width:size,height:size}});
-    await tab.setContent(`<!doctype html><body style="margin:0;background:${size === 180 ? '#153f4c' : 'transparent'}"><img width="${size}" height="${size}" src="${icon}">`);
+    await tab.setContent(`<!doctype html><body style="margin:0;background:transparent"><img width="${size}" height="${size}" src="${size === 180 ? touchIcon : icon}">`);
     await tab.evaluate(() => document.images[0].decode());
     const png = await tab.screenshot({omitBackground:true});
     await tab.close();
