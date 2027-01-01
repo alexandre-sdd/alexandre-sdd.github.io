@@ -1,29 +1,27 @@
-# Design direction
+# Alexandre’s portfolio
 
-The subject is an engineer whose decisions can be questioned and inspected. The interview is the working artifact. The interface should feel like a conversation with a specific person, with the documentary evidence close at hand.
+Hiring managers and collaborators can question Alexandre’s decisions in the interview and inspect the evidence on Work. Keep both paths available, including static access to projects and the résumé.
 
-## Palette
-Paper `#f7f9fb`; white input surface `#ffffff`; ink `#172c3e`; secondary ink `#506273`; action blue `#235cc5`; quiet separators `#c9d3df`. Blue comes from the real portrait's clothing and serves actions, links, and focus. The existing amber palette carries no content meaning; replace it. No gradient washes or decorative shadows.
+## Shared identity
 
-## Typography
-Self-host IBM Plex Sans at 400, 500, and 600. The opening interview heading is 32–40px. In the conversation, questions are 16px and answers are 16–17px with a 1.65 line height. Both use left-aligned text.
+Use the self-hosted Instrument Sans variable font and the tokens in base.css. Set reading text at 16–18px with 1.5–1.7 line height. Use dark teal ink (#1a3b46), secondary ink (#425d67), teal links (#155865), pale paper (#f6fbfb) and quiet separators (#b3cbcd). Reserve amber (#ffbf65) with dark ink and a firm lower edge for the main action. Keep supporting links underlined in running text. Provide a visible keyboard focus ring and respect reduced motion.
 
-## Layout hypotheses
-Compare the same portrait, identity, questions, and long answer in two structures:
+Keep the name in title case and use Interview, Work and Résumé consistently in navigation. Preserve data-interview-return on the return link so readers can pick up their conversation.
 
-```
-Compact identity above          Narrow identity beside
-[portrait identity    links]    [portrait]   [AI-lexandre]
-[AI-lexandre explanation   ]    [identity]   [question + Ask]
-[question + Ask            ]    [work    ]   [suggestions]
-[suggestions               ]    [résumé  ]   [answer + evidence]
-[answer + evidence         ]
-```
+## Interview and Condorchito
 
-The conversation scrolls with the page. Each visitor message sits in a quiet blue bubble on the right. AI-lexandre replies on the left with a small portrait and name. A single disclosure beneath each reply opens its descriptive source links and excerpts. The follow-up composer stays within reach on long threads. Visitors can also open suggested replies beside the role control and edit one before sending.
+Reserve the illustrated New York–Paris horizon for the interview. Keep the real portrait distinct from the assistant avatar. Keep the composer available, show real stream events, and preserve the role, draft, history, evidence disclosures and reading position in session storage. Condorchito uses the lighter sky gradient and a real booking replay.
 
-## Interaction
-Display actual stream events immediately. Brief color and focus changes answer user actions; no animated entrances or moving hover targets. Respect reduced motion. Preserve native scrolling. Save the thread, role, draft, evidence disclosure, and reading position in session storage. Keep technical routing details behind developer mode.
+## Work and project pages
 
-## Work and case studies
-The work page presents projects according to their actual evidence: an interactive interview, the CHANEL method note, a scheduling prototype, and a voice-enabled hackathon project. Use explicit document and repository titles instead of placeholder thumbnails. Preserve all career, education, skills, and contact material. Case studies remain readable at their established URLs with links to Work and the interview.
+Fade sky blue into pale paper near the top. Use close-set, sentence-case headings and align content to the same page edges. Pair selected projects with authentic screens, a public method example or a schema. Keep supporting links separate from the main project action. Edit scripts/build-work.mjs and regenerate work/index.html. Preserve project and experience anchors.
+
+Use a readable measure for research narratives and keep confidentiality limits visible. Show only available artifacts. Introduce the current interview architecture before the expandable history and mock tests. Use the actual Tomorrow You screen and distinguish the fictional walkthrough from real user data.
+
+## Technical labs
+
+Keep neutral backgrounds, dense controls and numeric alignment. Use the shared type, focus and selection colors around recorded screenshots. Preserve the recorded interface and pointer coordinates.
+
+## Checks
+
+Inspect desktop, tablet and phone layouts down to 320px. Check navigation, the return to a conversation, expanded content, keyboard access and no-script access to evidence. Never publish private project data or replace missing evidence with invented illustrations.

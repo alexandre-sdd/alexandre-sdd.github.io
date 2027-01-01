@@ -61,7 +61,7 @@ const ARTIFACT_TYPES = [
   { key: 'slides', label: 'Slides', icon: 'Deck' }
 ];
 
-const renderArtifacts = (container, artifacts = {}, showTodos = true) => {
+const renderArtifacts = (container, artifacts = {}) => {
   if (!container) return;
   container.innerHTML = '';
 
@@ -75,17 +75,6 @@ const renderArtifacts = (container, artifacts = {}, showTodos = true) => {
       const label = makeEl('span', '', item.key === 'code' ? 'Forvia tracking repository' : href.includes('Combination_Outlier_Detection') ? 'Combination Outlier Detection' : href.includes('Forvia_Tracking') ? 'Multi-sensor localization research report' : item.label);
       link.append(icon, label);
       container.appendChild(link);
-      return;
-    }
-
-    if (showTodos) {
-      // TODO: Add missing artifact links in content.json for this case study.
-      const todo = makeEl('span', 'artifact-link todo');
-      const icon = makeEl('span', 'artifact-icon', item.icon);
-      icon.setAttribute('aria-hidden', 'true');
-      const label = makeEl('span', '', `${item.label}: Add link`);
-      todo.append(icon, label);
-      container.appendChild(todo);
     }
   });
 };
@@ -141,7 +130,6 @@ const renderCaseStudy = async () => {
     ? data.caseStudies.find((item) => item.id === caseId)
     : null;
 
-  if (qs('#brand-title') && clean(data.headline)) qs('#brand-title').textContent = data.headline;
   if (qs('#footer-text') && clean(data.name)) qs('#footer-text').textContent = `© ${new Date().getFullYear()} ${data.name}`;
 
   const navResume = qs('#case-nav-resume-link');
@@ -164,9 +152,8 @@ const renderCaseStudy = async () => {
   if (qs('#case-meta')) qs('#case-meta').textContent = metaParts.join(' · ');
   if (qs('#case-summary')) qs('#case-summary').textContent = clean(caseStudy.summary);
 
-  const showArtifactTodos = caseStudy.showArtifactTodos !== false;
-  renderArtifacts(qs('#case-artifacts-top'), caseStudy.artifacts, showArtifactTodos);
-  renderArtifacts(qs('#case-artifacts-block'), caseStudy.artifacts, showArtifactTodos);
+  renderArtifacts(qs('#case-artifacts-top'), caseStudy.artifacts);
+  renderArtifacts(qs('#case-artifacts-block'), caseStudy.artifacts);
 
   renderList('#case-context', caseStudy.context, 'TODO: Add context details.');
   renderList('#case-problem', caseStudy.problem, 'TODO: Add problem statement details.');

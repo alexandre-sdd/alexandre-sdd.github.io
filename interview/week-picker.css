@@ -20,8 +20,8 @@
 }
 .scheduler .week-days b{font-weight:500;font-size:1.3rem;line-height:1.25;color:var(--ink)}
 :is(#bob-desk,#config) .scheduler .week-days input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0}
-.scheduler .week-days input:checked+span{background:#e8effe;border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);color:#144699}
-.scheduler .week-days input:checked+span b{color:#144699}
+.scheduler .week-days input:checked+span{background:var(--quiet);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);color:var(--accent-hover)}
+.scheduler .week-days input:checked+span b{color:var(--accent-hover)}
 .scheduler .week-days input:focus-visible+span{outline:2px solid var(--focus);outline-offset:3px}
 .scheduler .week-days label:hover span{border-color:var(--accent)}
 .scheduler .time-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:5px 0 -7px}
@@ -32,7 +32,7 @@
 :is(#bob-desk,#config) .scheduler label{display:grid;min-width:0;gap:5px;font-size:.88rem;color:var(--quiet-ink)}
 :is(#bob-desk,#config) .scheduler :is(select,input[type=time]){
  display:block;min-width:0;width:100%;max-width:100%;height:46px;padding:6px 10px;
- color:var(--ink);font-size:1rem;background:white;border:1px solid #93a6b8;border-radius:6px
+ color:var(--ink);font-size:1rem;background:white;border:1px solid var(--border-strong);border-radius:6px
 }
 .scheduler .week-extra{border-top:1px solid var(--line);font-size:.93rem}
 .scheduler .week-extra summary{padding:12px 0;color:var(--accent);cursor:pointer;font-weight:500}

@@ -23,7 +23,7 @@ test('citations normalize old portfolio, root-relative, and external URLs safely
 });
 
 test('static pages and generated citations resolve local assets, routes, and anchors',()=>{
-  const pages=['index.html','interview/index.html','work/index.html','case-study-chanel.html','case-study-forvia.html','ai-lexandre-system.html','tomorrow-you-maintenance.html'];
+  const pages=['index.html','interview/index.html','work/index.html','case-study-chanel.html','case-study-forvia.html','case-study-youtube.html','ai-lexandre-system.html','tomorrow-you-maintenance.html'];
   const refs=[];
   for(const file of pages) {
     const html=fs.readFileSync(file,'utf8');

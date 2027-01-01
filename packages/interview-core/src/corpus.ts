@@ -178,7 +178,7 @@ function addAgentChunks(chunks: CorpusChunk[]): void {
 
 function projectEvidenceUrl(project: ProjectRecord): string {
   return toPublicUrl(
-    project.artifacts?.report || project.artifacts?.writeup || project.artifacts?.code || project.artifacts?.demo,
+    project.page || project.artifacts?.report || project.artifacts?.writeup || project.artifacts?.code || project.artifacts?.demo,
     `/work/#${project.id}`
   );
 }

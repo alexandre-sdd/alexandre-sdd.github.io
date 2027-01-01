@@ -7,8 +7,7 @@ main{display:grid;grid-template-columns:1fr 1.13fr;gap:46px;align-items:center;m
 .intro>p:first-child{max-width:37ch;font-weight:550}
 h1{font-size:clamp(54px,7vw,90px);line-height:.98;font-weight:600;letter-spacing:-.055em;margin:19px 0}
 h2{font-size:clamp(28px,4vw,40px);font-weight:600;letter-spacing:-.035em;line-height:1.13;margin:54px 0 16px}
-.watch{display:inline-block;padding:10px 20px;margin-top:22px;border-radius:14px;color:var(--ink);font-weight:600;border:1.5px solid var(--ink);box-shadow:0 3px var(--ink);background:#ffbf63;text-decoration:none}
-.watch:hover{background:#ffcf88}
+.watch{margin-top:22px}
 figure>a,.examples img{display:block;border-radius:16px;border:1px solid var(--line);overflow:hidden;background:white}
 figure img{width:125%;max-width:none;margin:-5% 0 -12% -12.5%}
 figcaption{margin-top:10px}

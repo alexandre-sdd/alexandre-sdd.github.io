@@ -36,11 +36,11 @@
       "id": "ai-lexandre",
       "title": "AI-lexandre",
       "summary": "An interactive interview that answers from my published portfolio, takes short follow-up questions, and links to the work behind its answers.",
-      "result": "Built a GitHub Pages frontend plus a Railway-ready Fastify API with role-aware retrieval, streaming responses, and grounded citations over my own project corpus.",
+      "result": "Built a GitHub Pages frontend and a Fastify API that search my published work by wording and meaning, check each drafted answer against the records, and link to its sources.",
       "highlights": [
         "Uses the current conversation and recent evidence to resolve short follow-up questions.",
-        "Builds a local corpus from portfolio projects, case studies, experience, education, and skills, then retrieves role-relevant evidence before answering.",
-        "Streams answers live in the UI while keeping links back to the source projects and writeups visible."
+        "Builds a local corpus from portfolio projects, case studies, experience, education, and skills, then combines keyword and multilingual semantic search to find evidence before answering.",
+        "Checks the complete draft against published records before showing it, and links back to the source projects and writeups."
       ],
       "tags": [
         "TypeScript",
@@ -108,7 +108,7 @@
             "The system is a static GitHub Pages frontend plus a Railway-hosted Fastify API.",
             "The API exposes health, config, evidence search, full response, and streaming response endpoints.",
             "The evidence layer is generated from content.json and includes projects, case studies, experience, education, skills, and learning profiles.",
-            "Answers use role-aware retrieval, OpenAI generation, streaming UI updates, and citation filtering so visible sources match the answer."
+            "Each answer uses hybrid search, at most one OpenAI generation call, and checks on the complete draft before it is shown. A failed draft is replaced by a checked alternative, shortened, answered from an approved record, or withheld."
           ]
         }
       ]
@@ -751,6 +751,68 @@
             "The Node.js Matter controller communicates with lights on the local network. The browser dashboard provides room controls, saved scenes, and live state.",
             "Matter subscriptions drive device status. Room and scene actions surface failures per light.",
             "A macOS widget provides scene shortcuts. Browser preview uses sample lights, and an isolated protocol test pairs with a virtual light."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "youtube-channel-growth",
+      "academic": true,
+      "page": "./case-study-youtube.html",
+      "title": "YouTube Channel Growth",
+      "summary": "A Columbia client project for Really Good Business Ideas on what separates large YouTube channels from small ones, using public data on 4,920 channels and 277,597 videos.",
+      "result": "Larger channels publish on a steadier schedule. Cadence added more to the channel-size regression than format, timing or engagement did when each was tested separately.",
+      "tags": [
+        "Python",
+        "Regression",
+        "XGBoost",
+        "YouTube Data API",
+        "Creator Analytics"
+      ],
+      "artifacts": {
+        "report": "./assets/projects/YouTube_Channel_Size.pdf"
+      },
+      "learning": {
+        "role": "I wrote the channel-size study, refactored the team's pre-publish prediction pipeline and added time-aware cross-validation. The wider project was completed by a team of five.",
+        "decisions": [
+          "Replaced a 60-second rule for Shorts with a check of whether videos up to three minutes open on YouTube's Shorts page. The Shorts coefficient changed from neutral or negative to positive.",
+          "Controlled for channel age and category, then added cadence, format, timing and engagement separately to compare how much each improved the regression."
+        ],
+        "tradeoffs": [
+          "Including channel age improved the controls but left 1,643 of 3,472 channels, with a much higher median subscriber count."
+        ],
+        "failures": [
+          "The first Shorts rule missed 24,475 Shorts and mislabeled 4,633 other short videos.",
+          "Sample counts in the team's predictor report do not fully match the final dataset, so its scores are provisional."
+        ],
+        "lessons": [
+          "A measurement choice can reverse a business conclusion.",
+          "Comparing only the smallest and largest quartiles hid that mid-sized channels post less often than the smallest ones."
+        ],
+        "skills": [
+          "Regression analysis",
+          "Robustness testing",
+          "Feature engineering",
+          "Time-aware validation",
+          "Client communication"
+        ],
+        "evidenceLevel": "public",
+        "evidenceNotes": "The channel-size report is public. The team repository is private. The data is an observational snapshot and does not establish what causes growth.",
+        "nextImprovements": [
+          "Follow the same channels over time to test whether regularity changes before growth does.",
+          "Rerun the prediction model on the final dataset."
+        ]
+      },
+      "sourceKnowledge": [
+        {
+          "source": "YouTube channel growth case study",
+          "url": "/case-study-youtube.html",
+          "facts": [
+            "The dataset came from the public YouTube Data API in February 2026 and covers 4,920 channels and 277,597 videos.",
+            "Median upload irregularity, the coefficient of variation of gaps between uploads, was 1.81 in the smallest subscriber quartile and 0.88 in the largest.",
+            "Median uploads per 30 days were 10.4, 5.9, 8.7 and 15.2 from the smallest to the largest quartile.",
+            "Adding cadence to age and category controls raised adjusted R-squared from 0.389 to 0.441. Engagement alone raised it to 0.390. The groups were not tested against each other combined.",
+            "With the improved Shorts label, Shorts share had a positive standardized coefficient of 0.228 (p = 0.008) in the full model and stayed positive after removing the largest channels."
           ]
         }
       ]

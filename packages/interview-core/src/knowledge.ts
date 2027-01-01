@@ -79,8 +79,8 @@ export const portfolioFacts: KnowledgeFact[] = [
     "I built a hackathon prototype that uses structured interviews to imagine possible futures and lets people talk with simulated future selves.",
     "J’ai construit un prototype lors d’un hackathon. À partir d’entretiens structurés, il imagine des futurs possibles et permet de discuter avec des versions simulées de soi."),
   published("project:ai-lexandre:summary", "ai-lexandre", "individual", "live",
-    "I built AI-lexandre, the interview you’re using now. It finds relevant passages in my portfolio, answers follow-up questions and links to the work behind its answers. I built the web page and the API, with retrieval over my own projects and streamed answers with citations.",
-    "J’ai construit AI-lexandre, l’entretien que vous utilisez en ce moment. Il retrouve les passages utiles de mon portfolio, répond aux questions de suivi et renvoie vers les travaux cités. J’ai développé la page web et l’API, avec une recherche dans mes propres projets et des réponses diffusées avec leurs sources."),
+    "I built AI-lexandre, the interview you’re using now. It finds relevant passages in my portfolio, answers follow-up questions and links to the work behind its answers. I built the web page and the API, which searches my own projects, checks each draft and cites its sources.",
+    "J’ai construit AI-lexandre, l’entretien que vous utilisez en ce moment. Il retrouve les passages utiles de mon portfolio, répond aux questions de suivi et renvoie vers les travaux cités. J’ai développé la page web et l’API, qui cherche dans mes propres projets, vérifie chaque brouillon et cite ses sources."),
   // Owner confirmed completion in December 2026. No ceremony date or day supplied.
   published("education:0", "ms-business-analytics", "individual", "completed",
     "I finished my MS in Business Analytics at Columbia in December 2026.",

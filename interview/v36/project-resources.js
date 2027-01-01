@@ -6,7 +6,7 @@ export const projectResources = [
     "title": "AI-lexandre",
     "page": "/work/#ai-lexandre",
     "role": "Designed and built the portfolio-native interview assistant, from content corpus and retrieval logic to the static chat UI and Railway-ready API.",
-    "result": "Built a GitHub Pages frontend plus a Railway-ready Fastify API with role-aware retrieval, streaming responses, and grounded citations over my own project corpus.",
+    "result": "Built a GitHub Pages frontend and a Fastify API that search my published work by wording and meaning, check each drafted answer against the records, and link to its sources.",
     "repository": "https://github.com/alexandre-sdd/alexandre-sdd.github.io"
   },
   {
@@ -93,6 +93,18 @@ export const projectResources = [
     "page": "/work/#luma",
     "role": "I built a personal Matter lighting controller and a macOS widget for scene shortcuts.",
     "result": "A Node.js controller and a macOS widget let me apply scenes on my home network. A preview mode uses sample lights."
+  },
+  {
+    "id": "youtube-channel-growth",
+    "title": "YouTube Channel Growth",
+    "page": "/case-study-youtube.html",
+    "role": "I wrote the channel-size study, refactored the team's pre-publish prediction pipeline and added time-aware cross-validation. The wider project was completed by a team of five.",
+    "result": "Larger channels publish on a steadier schedule. Cadence added more to the channel-size regression than format, timing or engagement did when each was tested separately.",
+    "report": {
+      "title": "What Makes a YouTube Channel Big?",
+      "url": "/assets/projects/YouTube_Channel_Size.pdf",
+      "preview": "/assets/projects/previews/youtube-channel-growth-report.webp"
+    }
   },
   {
     "id": "deep-learning-evaluation",

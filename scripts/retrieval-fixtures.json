@@ -18,5 +18,6 @@
   ["project:career-crm","Tracking candidates' job applications and reminder tasks", "Suivre les candidatures et les relances pendant une recherche d'emploi"],
   ["project:condorchito","Have you evaluated an agent operating a browser from screenshots?", "Comment as-tu évalué un agent qui navigue à partir de captures d'écran ?"],
   ["project:deep-learning-evaluation","What did your work on handwritten digits teach you?", "Qu'as-tu appris de tes expériences sur les chiffres manuscrits ?"],
+  ["project:youtube-channel-growth","What sets big video creators apart from small ones?", "Qu'est-ce qui distingue les grands créateurs de vidéos des petits ?"],
   ["project:linkedin-note-copilot","Any extension to personalize connection requests?", "Une extension pour personnaliser les demandes de connexion à des contacts professionnels ?"]
 ]

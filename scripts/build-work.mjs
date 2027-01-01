@@ -22,6 +22,7 @@ const writeupLabels={
  'codebase-analyzer':'Product brief'
 };
 const reportTitles={
+ 'youtube-channel-growth':'What Makes a YouTube Channel Big?',
  'appointment-scheduling-dynamics':'Two-class simulation note',
  'chanel-europe-analytics-pipeline':'Combination Outlier Detection',
  'patient-ventilator-synchronization':'Patient–Ventilator Synchronization report',
@@ -31,10 +32,17 @@ const artifactLinks=(p)=>{
  const names={code:`${p.title} repository`,demo:demoLabels[p.id]??`Open ${p.title}`,writeup:writeupLabels[p.id]??'Project documentation',report:reportTitles[p.id]??`${p.title} report`,slides:`${p.title} presentation`};
  return Object.entries(p.artifacts || {}).filter(([,v])=>v).map(([k,v])=>link(v,names[k])).join('');
 };
+const previews={
+ 'ai-lexandre':'interview',
+ chanel:'chanel-method',
+ 'zeit-project':'zeit-schema',
+ 'tomorrow-you':'tomorrow-you'
+};
 const selectedCard=(p,href,action,links)=>{
  const id=escape(p.id);
  return `<article class="selected-card" id="${id}">
   <a class="selected-card-main" href="${escape(url(href))}" aria-labelledby="${id}-action ${id}-title">
+    <span class="project-preview">${p.id==='chanel'?'<b>0.16% <small>Example rate</small></b>':''}<img src="/assets/projects/previews/${previews[p.id]}.webp" alt=""${p.id==='ai-lexandre'?'':' loading="lazy"'}></span>
     <h3 id="${id}-title">${escape(p.title)}</h3>
     <p>${escape(p.summary)}</p>
     ${p.result ? `<p>${escape(p.result)}</p>` : ''}
@@ -80,7 +88,7 @@ const html=`<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f7f9fb">
+  <meta name="theme-color" content="#cae9f2">
   <title>Work — Alexandre Sepulveda de Dietrich</title>
   <meta name="description" content="Data science, AI engineering, and operations research: Alexandre's projects, career, education, and published evidence.">
   <meta property="og:title" content="Work — Alexandre Sepulveda de Dietrich">
@@ -98,17 +106,17 @@ const html=`<!doctype html>
   <link rel="icon" href="/favicon.ico?v=3" sizes="16x16 32x32 48x48">
   <link rel="icon" href="/assets/favicon.svg?v=3" type="image/svg+xml" sizes="any">
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=3" sizes="180x180">
-  <link rel="preload" href="/assets/fonts/plex-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/instrument-sans/latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/base.css"><link rel="stylesheet" href="/styles.css">
 </head>
 <body class="work-page">
 <a class="skip-link" href="#home">Skip to work</a>
 <div class="page">
-  <header class="site-header"><a class="brand-name" href="/">Alexandre Sepulveda de Dietrich</a><nav class="site-nav" aria-label="Primary"><a href="/" data-interview-return>Back to interview</a>${link(content.links.resume,'Résumé')}<a href="#contact">Contact</a></nav></header>
+  <header class="site-header"><a class="brand-name" href="/">Alexandre Sepulveda de Dietrich</a><nav class="site-nav" aria-label="Primary"><a href="/" data-interview-return>Interview</a>${link(content.links.resume,'Résumé')}<a href="#contact">Contact</a></nav></header>
   <main id="home">
-    <section class="work-intro" aria-labelledby="work-title"><div><h1 id="work-title">The work behind<br>the answers.</h1><p class="work-lead">I turn commercial, financial, and operational data into decision tools.</p><p class="availability">Full-time from ${escape(content.availability)}. United States &amp; Europe.</p></div><figure><img src="/assets/portrait.jpg" width="160" height="200" alt="Alexandre Sepulveda de Dietrich"></figure></section>
-    <nav class="section-nav" aria-label="Work sections"><a href="#projects">Selected work</a><a href="#case-studies">More projects</a><a href="#experience">Experience</a><a href="#academic-work">Academic work</a><a href="#education">Education</a><a href="#skills">Skills</a></nav>
-    <section id="projects" class="work-section" aria-labelledby="projects-title"><div class="section-heading"><h2 id="projects-title">Selected work</h2><p>Working systems, research, and public method notes.</p></div>
+    <section class="work-intro" aria-labelledby="work-title"><div><h1 id="work-title">The work behind<br>the answers.</h1><p class="work-lead">I turn commercial, financial, and operational data into decision tools.</p><p class="availability">Full-time from ${escape(content.availability)}. United States &amp; Europe.</p><a class="amber-action" href="#projects">Explore projects ↓</a></div><figure><img src="/assets/portrait.jpg" width="160" height="200" alt="Alexandre Sepulveda de Dietrich"></figure></section>
+    <nav class="section-nav" aria-label="Work sections"><a href="#case-studies">More projects</a><a href="#experience">Experience</a><a href="#academic-work">Academic work</a><a href="#education">Education</a><a href="#skills">Skills</a></nav>
+    <section id="projects" class="work-section" aria-labelledby="projects-title"><div class="section-heading"><h2 id="projects-title">Selected work</h2></div>
       <div class="selected-projects">
         ${selectedProject('ai-lexandre')}
         ${selectedCard(chanelCard,'/case-study-chanel.html','Read the case study',link('/assets/projects/Combination_Outlier_Detection.pdf','Combination Outlier Detection'))}
@@ -120,7 +128,7 @@ const html=`<!doctype html>
     <section id="impact" class="work-section compact-section" aria-labelledby="impact-title"><h2 id="impact-title">Selected outcomes</h2>${list(content.impactHighlights)}</section>
     <section id="about" class="work-section compact-section" aria-labelledby="about-title"><h2 id="about-title">How I work</h2><p>${escape(content.about)}</p><p>I work across data science, AI/ML engineering, forecasting, optimization, and analytics. The cases below describe the decisions, limits, and evidence behind that work.</p></section>
     <section id="experience" class="work-section" aria-labelledby="experience-title"><div class="section-heading"><h2 id="experience-title">Experience</h2><p>Commercial data, healthcare operations, and applied research.</p></div>${experience}</section>
-    <section id="interview-demo" class="interview-invitation"><h2>Ask about a decision.</h2><p>Use AI-lexandre to explore scope, methods, and tradeoffs across this work.</p><a class="button primary" href="/" data-interview-return>Return to the interview</a></section>
+    <section id="interview-demo" class="interview-invitation"><h2>Ask about a decision.</h2><p>Use AI-lexandre to explore scope, methods, and tradeoffs across this work.</p><a class="amber-action" href="/" data-interview-return>Return to the interview</a></section>
     <section id="academic-work" class="work-section" aria-labelledby="academic-title"><div class="section-heading"><h2 id="academic-title">Academic work</h2><p>Course projects and university research.</p></div><div class="project-index">${projects.filter(p=>p.academic).map(p=>projectCard(p,true)).join('')}</div></section>
     <section id="education" class="work-section" aria-labelledby="education-title"><div class="section-heading"><h2 id="education-title">Education</h2></div>${education}</section>
     <section id="skills" class="work-section" aria-labelledby="skills-title"><div class="section-heading"><h2 id="skills-title">Skills</h2></div><div class="skills-grid">${content.skills.map(g=>`<div><h3>${escape(g.group)}</h3><p>${g.items.map(escape).join(', ')}</p></div>`).join('')}</div></section>

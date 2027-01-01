@@ -47,8 +47,8 @@ figcaption{padding:10px 0}
 #status[data-miss=true],#notice{color:var(--danger)}#notice:empty{display:none}
 #steps{display:grid;gap:2px;max-height:264px;overflow:auto;scrollbar-width:thin;margin:4px 0;position:relative}
 #steps button{display:flex;justify-content:space-between;text-align:left;gap:10px;font-size:14px;border:0;background:transparent;min-height:34px;padding:7px 10px}
-#steps button:hover{background:#edf1f6}
-#steps button[aria-current=true]{background:#e2ebfb;color:#17459c;font-weight:500}
+#steps button:hover{background:var(--paper)}
+#steps button[aria-current=true]{background:var(--quiet);color:var(--accent-hover);font-weight:500}
 #steps button span{font-variant-numeric:tabular-nums;opacity:.85}
 #stepName{font-weight:500;max-width:75%}
 #config{padding:0 0 18px}
@@ -95,7 +95,7 @@ td button{color:var(--accent);background:none;border:0;padding:0;text-decoration
 .demo-head .bob-sprite{width:53px}
 #times{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0;font-size:14px;font-variant-numeric:tabular-nums}
 #times span,#times strong{padding:4px 8px;background:#fff;border:1px solid var(--line);border-radius:4px}
-#times strong{background:#234f91;color:white;border-color:#234f91}
+#times strong{background:var(--accent);color:white;border-color:var(--accent)}
 @media(max-width:800px){
  #sandbox:not([hidden]){grid-template-columns:minmax(0,1fr);gap:0}
  #demo-result{border:0;border-top:1px solid var(--line);padding:16px 0}
@@ -103,7 +103,7 @@ td button{color:var(--accent);background:none;border:0;padding:0;text-decoration
 
 #config .row{justify-content:flex-start}
 </style><link rel="stylesheet" href="/interview/week-picker.css"></head>
-<body><div class="page">
+<body class="lab-page"><div class="page">
 <header class="site-header"><a class="brand-name" data-interview-return href="/interview/">← AI-lexandre</a><nav aria-label="Technical pages"><a href="/ai-lexandre-system.html">How it works</a><a id="scroll-tests" href="/booking/calendar.html">Scroll tests</a></nav></header>
 <main><h1>Condorchito booking tests</h1>
 <div class="toolbar"><div class="switch"><button id="review" aria-pressed="true">Replays</button><button id="try" aria-pressed="false">New test</button></div><select id="cases" aria-label="Recorded test"></select></div>

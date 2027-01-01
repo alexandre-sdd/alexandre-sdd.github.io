@@ -71,13 +71,55 @@ try {
     await page.getByRole('button',{name:'Why did CHANEL need two anomaly detectors?',exact:true}).click();
     assert.equal(await page.locator('#question-input').inputValue(),'Why did CHANEL need two anomaly detectors?');
     assert.equal(await page.locator('.exchange').count(),0,'suggestion submitted before editing');
-    for(const [name,path] of [['work','/work/'],['chanel','/case-study-chanel.html'],['forvia','/case-study-forvia.html'],['system','/ai-lexandre-system.html']]) {
+    for(const [name,path] of [['work','/work/'],['chanel','/case-study-chanel.html'],['forvia','/case-study-forvia.html'],['youtube','/case-study-youtube.html'],['system','/ai-lexandre-system.html'],['tomorrow','/tomorrow-you-maintenance.html']]) {
       await page.goto(site+path);await page.evaluate(()=>document.fonts.ready);await overflow(page);
+      assert.ok(await page.evaluate(()=>getComputedStyle(document.body).fontFamily.includes('Instrument Sans') && document.fonts.check('16px "Instrument Sans"')));
+      if(name==='forvia') {
+        await page.locator('#case-artifacts-top a').first().waitFor();
+        assert.doesNotMatch(await page.locator('main').innerText(),/Add link/);
+      }
       axeChecks+=await accessibility(page);await screenshot(page,`after-${name}-${width}`);
+      if(name==='system') {
+        await page.locator('.archive > summary').click();
+        await page.locator('.archive .project-details summary').click();
+        await overflow(page);
+      }
     }
     assert.deepEqual(errors,[]);await context.close();return {axeChecks};
   });
  }
+
+ for(const width of [1440,1024,820,768,390,320]) await check(`project previews and booking replay controls at ${width}px`,async()=>{
+   const page=await browser.newPage({viewport:{width,height:width<600?844:900}});
+   try {
+     await page.goto(site+'/work/#projects');
+     const previews=page.locator('.project-preview img');
+     assert.equal(await previews.count(),4);
+     for(const image of await previews.all()) {
+       await image.scrollIntoViewIfNeeded();
+       await image.evaluate(img=>img.decode());
+     }
+     const project=page.locator('#dna-plasmid-closure');
+     await project.locator('summary').click();
+     const trajectory=project.locator('img');
+     await trajectory.scrollIntoViewIfNeeded();
+     await trajectory.evaluate(img=>img.decode());
+     assert.ok(await trajectory.isVisible());
+     await overflow(page);
+     for(const lab of ['journey','calendar']) {
+       await page.goto(site+'/booking/'+lab+'.html');
+       await page.waitForFunction(()=>document.querySelector('#shot')?.naturalWidth>0);
+       await overflow(page);
+       await screenshot(page,`after-${lab}-${width}`);
+       const label=page.locator(lab==='journey'?'#position':'#action');
+       const initial=await label.innerText();
+       await page.locator('#next').click();
+       assert.notEqual(await label.innerText(),initial);
+       await page.locator(lab==='journey'?'#back':'#prev').click();
+       assert.equal(await label.innerText(),initial);
+     }
+   } finally {await page.close();}
+ });
 
  for(const width of [1280,390]) await check(`real local mock: editable suggestion, roles, streaming, follow-up, citation and return at ${width}px`,async()=>{
   const page=await browser.newPage({viewport:{width,height:width===1280?720:844}});

@@ -36,6 +36,7 @@ export interface SourceKnowledgeNote {
 
 export interface ProjectRecord {
   id: string;
+  page?: string;
   academic?: boolean;
   title: string;
   summary: string;

@@ -23,13 +23,13 @@ button[aria-pressed=true],.primary{color:white;background:var(--accent);border-c
 #actions button{font-variant-numeric:tabular-nums;font-size:15px;min-width:42px;padding:7px}
 #frame{background:white;border:1px solid var(--line);border-radius:5px;position:relative;aspect-ratio:880/706;overflow:hidden}
 #shot{width:127.273%;max-width:none;position:absolute;left:-13.636%;top:-7.08%}
-#mark{position:absolute;transform:translate(-50%,-50%);border-radius:50%;width:32px;height:32px;background:#17459c;color:white;font-size:22px;line-height:27px;text-align:center;box-shadow:0 0 0 3px white;pointer-events:none}
+#mark{position:absolute;transform:translate(-50%,-50%);border-radius:50%;width:32px;height:32px;background:var(--accent-hover);color:white;font-size:22px;line-height:27px;text-align:center;box-shadow:0 0 0 3px white;pointer-events:none}
 #mark.click{width:19px;height:19px;background:#b52f28;box-shadow:0 0 0 3px white,0 0 0 8px #bc1d1630}
 small,figcaption,label,.note,footer{color:var(--muted);font-size:14px}
 figcaption{margin:10px 0}
 aside{padding-top:4px}aside p{margin:7px 0 14px}
 #goal{font-size:22px;line-height:1.35;font-weight:500;margin:5px 0 12px}
-#action{font-weight:500}#answer{margin:14px 0 8px;border-left:3px solid var(--accent);padding:10px 15px;background:#edf3fb}
+#action{font-weight:500}#answer{margin:14px 0 8px;border-left:3px solid var(--accent);padding:10px 15px;background:var(--quiet)}
 #answer.bad{border-color:#ab3c32;background:#fbefed}
 #case,#version{width:100%;margin:3px 0 12px}
 fieldset{margin:0;border:0;padding:0;display:grid;gap:10px;grid-template-columns:1fr 1fr}
@@ -58,7 +58,7 @@ footer{padding-top:24px}
  .intro{margin-bottom:14px}
 }
 @media(max-width:360px){#recorded{display:block}}
-</style></head><body><div class="page">
+</style></head><body class="lab-page"><div class="page">
 <header class="site-header"><a class="brand-name" data-interview-return href="/interview/">← AI-lexandre</a><nav class="site-nav" aria-label="Technical pages"><a id="journey" href="/booking/journey.html">Booking replays</a><a href="#bench">Test results</a></nav></header>
 <main><h1>Holo scroll tests</h1>
 <p class="intro">Holo-3.1 4B has to find a time outside the visible list. Switch methods to compare the same request in Easy!Appointments.</p>

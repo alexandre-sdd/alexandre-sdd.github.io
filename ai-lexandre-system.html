@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="description" content="Follow a recruiter’s question through AI-lexandre, from portfolio search and ranking to a streamed answer with source links." />
+  <meta name="description" content="Follow a recruiter’s question through AI-lexandre, from portfolio search to a checked answer with source links." />
   <meta property="og:type" content="article" />
   <meta property="og:title" content="AI-lexandre System Architecture" />
-  <meta property="og:description" content="Follow a recruiter’s question through AI-lexandre, from portfolio search and ranking to a streamed answer with source links." />
+  <meta property="og:description" content="Follow a recruiter’s question through AI-lexandre, from portfolio search to a checked answer with source links." />
   <meta property="og:url" content="https://alexandre-sdd.github.io/ai-lexandre-system.html" />
   <meta property="og:image" content="https://alexandre-sdd.github.io/assets/og/alexandre-portfolio.jpg">
   <meta property="og:image:type" content="image/jpeg">
@@ -17,17 +17,46 @@
   <meta name="twitter:image" content="https://alexandre-sdd.github.io/assets/og/alexandre-portfolio.jpg">
   <meta name="twitter:image:alt" content="Alexandre Sepulveda de Dietrich — Data Science &amp; AI for Business Decisions">
   <meta name="twitter:title" content="AI-lexandre System Architecture" />
-  <meta name="twitter:description" content="Follow a recruiter’s question through AI-lexandre, from portfolio search and ranking to a streamed answer with source links." />
+  <meta name="twitter:description" content="Follow a recruiter’s question through AI-lexandre, from portfolio search to a checked answer with source links." />
   <link rel="canonical" href="https://alexandre-sdd.github.io/ai-lexandre-system.html" />
+  <meta name="theme-color" content="#cae9f2">
   <title>AI-lexandre System Architecture</title>
   <link rel="icon" href="/favicon.ico?v=3" sizes="16x16 32x32 48x48">
   <link rel="icon" href="/assets/favicon.svg?v=3" type="image/svg+xml" sizes="any">
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=3" sizes="180x180">
-  <link rel="preload" href="/assets/fonts/plex-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/assets/fonts/instrument-sans/latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/base.css" />
   <link rel="stylesheet" href="./styles.css" />
   <style>
-    .system-hero p {margin-top:14px}
+    .system-hero p {margin:20px 0 24px}
+    .answer-flow {display:grid;grid-template-columns:repeat(4,1fr);gap:28px;list-style:none;padding:0;margin:32px 0 24px;counter-reset:step}
+    .answer-flow li {position:relative;margin:0;counter-increment:step}
+    .answer-flow li::before {content:counter(step);display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--accent);color:white;font-weight:600}
+    .answer-flow li:last-child::before {background:var(--amber);color:var(--ink)}
+    .answer-flow li:not(:last-child)::after {content:"";position:absolute;top:17px;left:42px;width:calc(100% - 20px);border-top:2px solid var(--line)}
+    .answer-flow strong {display:block;margin:16px 0 6px;font-size:20px;letter-spacing:-.02em}
+    .archive {margin-bottom:48px;border-block:1px solid var(--line)}
+    .archive>summary {cursor:pointer;font-size:20px;font-weight:600;padding:22px 0}
+    .archive>summary:hover {color:var(--accent)}
+    .archive[open]>summary {margin-bottom:24px}
+    .ranking td:nth-child(n+2),.ranking th:nth-child(n+2) {text-align:right;white-space:nowrap}
+    .ranking.ranking tbody tr:last-child {background:none}
+    .ranking tbody tr:first-child {background:var(--quiet);font-weight:600}
+    .draft-check {margin:0 0 32px;max-width:72ch}
+    .draft-check blockquote {margin:0;padding:24px 28px;background:var(--surface);border:1px solid var(--line);border-radius:12px;font-size:clamp(18px,1.5vw,20px);line-height:1.6}
+    .draft-check del {color:var(--danger);text-decoration-thickness:2px}
+    .draft-check figcaption {margin-top:10px;color:var(--muted);font-size:.9375rem}
+    .check-note {max-width:72ch;line-height:1.65}
+    .recovery {max-width:72ch;margin:20px 0 0;padding-left:1.4em;line-height:1.65}
+    .recovery li+li {margin-top:10px}
+    .recovery li::marker {color:var(--accent);font-weight:600}
+    @media(max-width:900px) {
+      .answer-flow {grid-template-columns:1fr;gap:22px}
+      .answer-flow li {padding-left:52px}
+      .answer-flow li::before {position:absolute;left:0}
+      .answer-flow li:not(:last-child)::after {left:17px;top:42px;width:0;height:calc(100% - 26px);border-left:2px solid var(--line);border-top:0}
+      .answer-flow strong {margin-top:0}
+    }
     .system-page .turn-flow ol {grid-template-columns:repeat(5,minmax(0,1fr))}
     .turn-flow li {overflow-wrap:anywhere}
     .trace {display:grid;grid-template-columns:1fr 1.15fr;gap:32px;align-items:start}
@@ -39,6 +68,7 @@
     .trace h3 {margin-bottom:8px}
     .system-page .project-details {border-top:1px solid var(--line);padding-top:10px}
     #architecture { scroll-margin-top: 24px }
+    @media(max-width:480px) {.ranking {font-size:.875rem} .ranking.ranking th,.ranking.ranking td {padding-inline:5px}}
     .turn-flow { margin: 0 0 36px; color: var(--accent) }
     .turn-flow ol { display: grid; grid-template-columns: repeat(5, 1fr); gap: 32px; margin: 0; padding: 0; list-style: none }
     .turn-flow ol > li { margin: 0; position: relative; padding: 18px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; font-size: .94rem; line-height: 1.45; color: var(--muted) }
@@ -70,14 +100,11 @@
   <a class="skip-link" href="#main">Skip to content</a>
   <div class="page case-page">
     <header class="site-header">
-      <div class="brand">
-        <a class="brand-name" href="/work/">Alexandre SEPULVEDA de DIETRICH</a>
-        <span class="brand-title">Data science, AI &amp; operations research</span>
-      </div>
+      <a class="brand-name" href="/"><img src="/assets/portrait.jpg" width="47" height="47" alt="">Alexandre Sepulveda de Dietrich</a>
       <nav class="site-nav" aria-label="Primary">
-        <a href="/work/">Browse my work</a>
-        <a href="https://github.com/alexandre-sdd/alexandre-sdd.github.io" target="_blank" rel="noreferrer">Code</a>
-        <a href="/" data-interview-return>Try the interview</a>
+        <a href="/" data-interview-return>Interview</a>
+        <a href="/work/">Work</a>
+        <a href="https://github.com/alexandre-sdd/alexandre-sdd.github.io">Code</a>
       </nav>
     </header>
 
@@ -85,15 +112,100 @@
       <section class="case-hero system-hero">
         <h1>How this interview works</h1>
         <p class="case-summary">I built AI-lexandre so recruiters can ask about my experience, probe a technical decision and check the answer against my published work.</p>
-        <p class="case-summary">Multilingual embeddings and keyword search rank published passages together. Earlier visitor statements stay separate from the work record. The model chooses relevant evidence, and the API checks the draft and its references before the answer appears.</p>
+        <a class="amber-action" href="/">Try the interview →</a>
       </section>
 
       <section class="section" id="architecture">
         <div class="section-header">
-          <h2>The earlier interview system</h2>
-          <p>The walkthrough, mock scores and test results below describe the previous routing system. Its test question was “Why did CHANEL need two anomaly detectors?”</p>
+          <h2>How an answer takes shape</h2>
+          <p>Take the question “Why did CHANEL need two anomaly detectors?” It goes through four steps before you see a reply.</p>
         </div>
-        <figure class="turn-flow" aria-label="How AI-lexandre handles a live interview question">
+        <ol class="answer-flow">
+          <li><strong>Read the question</strong>The browser sends it to my API with the recent conversation. Meeting requests and contact details it recognizes stay in the browser.</li>
+          <li><strong>Find evidence</strong>The API searches my published work by wording and by meaning, then keeps the passages about CHANEL.</li>
+          <li><strong>Draft once</strong>An OpenAI model writes a reply from those passages and my approved notes. Each question gets one model call at most.</li>
+          <li><strong>Check, then show</strong>The API checks the full draft against my records. You see the answer only after that, with links to its sources.</li>
+        </ol>
+        <p>Greetings skip the search. A request for a demo skips the model too.</p>
+      </section>
+
+      <section class="section" id="search">
+        <div class="section-header">
+          <h2>How it finds the right passage</h2>
+          <p>The search ranks passages in two ways. One counts shared words, which suits names like CHANEL. The other uses a small multilingual model to compare meaning, so a question in French can find a passage written in English.</p>
+        </div>
+        <div class="trace">
+          <table class="ranking" aria-label="Top four search results for the CHANEL question">
+            <thead><tr><th scope="col">Passage</th><th scope="col">Words</th><th scope="col">Meaning</th><th scope="col">Score</th></tr></thead>
+            <tbody>
+              <tr><td>CHANEL case study, approach and results</td><td>1st</td><td>1st</td><td>0.27</td></tr>
+              <tr><td>CHANEL case study, role and scope</td><td>2nd</td><td>3rd</td><td>0.24</td></tr>
+              <tr><td>CHANEL sales forecasting, highlights</td><td>17th</td><td>14th</td><td>0.12</td></tr>
+              <tr><td>CHANEL sales forecasting, decisions</td><td>18th</td><td>15th</td><td>0.12</td></tr>
+            </tbody>
+          </table>
+          <div>
+            <p>These are the first four of ten results from the live search on January 1, 2027. Meaning counts twice as much as wording. The score only orders the passages. It doesn’t say how likely the answer is to be right.</p>
+            <p>The other results included Forvia and my coursework. Because the question names CHANEL, the API dropped them before the model saw anything.</p>
+            <p><a href="./case-study-chanel.html">Read the CHANEL case study →</a></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="checks">
+        <div class="section-header">
+          <h2>What happens when a draft gets it wrong</h2>
+          <p>I gave the checker a test draft with an invented result at the end. My records have no figure for review time, so it cut that sentence and kept the rest.</p>
+        </div>
+        <figure class="draft-check">
+          <blockquote>
+            <p>I built two complementary detectors. One looked for unusual amounts given the transaction context, and the other for unusual combinations of categories. <del>Together they cut review time by 40%.</del></p>
+          </blockquote>
+          <figcaption>Test draft written for this page. The crossed-out sentence never reaches the visitor.</figcaption>
+        </figure>
+        <p class="check-note">The checks look for figures, names, roles, dates and results that my records don’t support. They also stop the assistant from accepting an offer or sharing private details for me. When a draft fails, the API usually tries these in order:</p>
+        <ol class="recovery">
+          <li><strong>Use the backup.</strong> The model can include a second version in the same call. It goes through the same checks.</li>
+          <li><strong>Cut the sentence.</strong> The API removes what failed and anything that depended on it, then checks the rest again.</li>
+          <li><strong>Go back to the record.</strong> It answers with a statement I’ve already approved.</li>
+          <li><strong>Say what’s missing.</strong> If nothing fits, it tells you it can’t confirm the detail.</li>
+        </ol>
+      </section>
+
+      <section class="section" id="follow-ups">
+        <div class="section-header">
+          <h2>How it handles a follow-up</h2>
+          <p>Ask “How did the categorical detector work?” next and you don’t need to mention CHANEL again.</p>
+        </div>
+        <div class="case-grid-plain case-block">
+          <p>The browser sends up to four recent exchanges, your earlier messages and the sources behind the last cited answer. The API searches your new question on its own, then again with that context at about a third of the weight. A change of subject can still win.</p>
+          <p>Your messages help it understand what you mean. They don’t count as evidence about me. The conversation is stored in your browser tab, and the API asks OpenAI not to store its response.</p>
+        </div>
+      </section>
+
+      <section class="section" id="limits">
+        <div class="section-header">
+          <h2>Where it can still go wrong</h2>
+          <p>The checks are rules I wrote, tested on questions I could think of or had seen. A misleading sentence can pass if it contains none of the risks they look for. They can also cut something true because my records word it differently. Open the sources when a detail matters to you.</p>
+        </div>
+        <p><a href="https://github.com/alexandre-sdd/alexandre-sdd.github.io/blob/main/packages/interview-core/src/retrieval.ts">Search</a> · <a href="https://github.com/alexandre-sdd/alexandre-sdd.github.io/blob/main/apps/interview-api/src/services/openai-service.ts">Drafting</a> · <a href="https://github.com/alexandre-sdd/alexandre-sdd.github.io/blob/main/apps/interview-api/src/services/policy.ts">Checks</a> · <a href="https://github.com/alexandre-sdd/alexandre-sdd.github.io/blob/main/apps/interview-api/src/services/delivery.ts">Recovery</a></p>
+      </section>
+
+      <section class="section" id="meetings">
+        <div class="section-header">
+          <h2>What happens if you ask for a meeting</h2>
+          <p>The chat offers <a href="/condorchito.html">Condorchito’s recorded browser runs</a> or a <a href="/booking/journey.html#sandbox">demo calendar</a>. Neither reads a personal calendar or books a meeting.</p>
+        </div>
+      </section>
+
+      <details class="archive">
+        <summary>Earlier interview system and test results</summary>
+        <section class="section" id="earlier-architecture">
+        <div class="section-header">
+          <h2>The earlier interview system</h2>
+          <p>Everything below describes the routing system I replaced in December 2026, including its mock scores and test results. Its test question was “Why did CHANEL need two anomaly detectors?”</p>
+        </div>
+        <figure class="turn-flow" aria-label="How AI-lexandre handled questions in the earlier system">
           <ol role="list">
             <li><strong>Ask</strong>The JavaScript client on GitHub Pages sends your question, selected role and recent context.</li>
             <li><strong>Route</strong>The Fastify API on Railway recognizes CHANEL as an employer and routes the question to work experience.</li>
@@ -107,7 +219,7 @@
 
       <section class="section" id="retrieval">
         <div class="section-header">
-          <h2>How retrieval picks evidence</h2>
+          <h2>How retrieval picked evidence</h2>
           <p>At build time, I turn the same <a href="https://github.com/alexandre-sdd/alexandre-sdd.github.io/blob/main/content.json">portfolio data</a> that powers the site into short passages. Each carries its source, section, keywords and link. Here’s how the API searches them for the CHANEL question.</p>
         </div>
         <figure class="turn-flow" aria-label="Selecting passages for the CHANEL question">
@@ -141,10 +253,10 @@
       </section>
 
       <section class="section case-block">
-        <h2>Why I chose word matching</h2>
+        <h2>Why I first chose word matching</h2>
         <p class="case-summary">My portfolio is small and full of specific names. I can inspect which terms earned points and test why a passage won without running a vector database. The tradeoff is that a paraphrase can miss relevant work if it shares too few words with the source.</p>
         <p class="case-summary">Source links help you check the reply. The API can fall back to a retrieved source when it finds no direct match. It doesn’t verify individual claims. For example, the public material describes the detectors but leaves out the production cutoff for amounts.</p>
-        <p><a href="https://github.com/alexandre-sdd/alexandre-sdd.github.io/blob/main/apps/interview-api/src/services/intent-planner.ts">Intent planner</a> · <a href="https://github.com/alexandre-sdd/alexandre-sdd.github.io/blob/main/packages/interview-core/src/retrieval.ts">Scoring code</a> · <a href="https://github.com/alexandre-sdd/alexandre-sdd.github.io/blob/main/apps/interview-api/src/services/interview-service.ts">Answer and citation logic</a></p>
+        <p><a href="https://github.com/alexandre-sdd/alexandre-sdd.github.io/blob/f51ad2b4f8d8935931337c81f0f5172c60428389/apps/interview-api/src/services/intent-planner.ts">Intent planner</a> · <a href="https://github.com/alexandre-sdd/alexandre-sdd.github.io/blob/f51ad2b4f8d8935931337c81f0f5172c60428389/packages/interview-core/src/retrieval.ts">Scoring code</a> · <a href="https://github.com/alexandre-sdd/alexandre-sdd.github.io/blob/f51ad2b4f8d8935931337c81f0f5172c60428389/apps/interview-api/src/services/interview-service.ts">Answer and citation logic</a></p>
       </section>
 
       <details class="section project-details">
@@ -285,14 +397,11 @@
           </table>
         </div>
       </details>
-      <section>
-        <h2>What happens if I ask for a meeting?</h2>
-        <p>The chat offers <a href="/condorchito.html">Condorchito’s recorded browser runs</a> or a <a href="/booking/journey.html#sandbox">demo calendar</a>. Neither reads a personal calendar or books a meeting.</p>
-      </section>
+      </details>
     </main>
 
     <footer class="site-footer">
-      <span>&copy; 2026 Alexandre SEPULVEDA de DIETRICH</span>
+      <span>&copy; 2026 Alexandre Sepulveda de Dietrich</span>
     </footer>
   </div>
   <script src="/navigation.js" defer></script>

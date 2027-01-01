@@ -1,0 +1,26 @@
+/* Figures for the YouTube channel study. Type, color and layout come from base.css and styles.css. */
+.study {display:grid;gap:clamp(56px,7vw,88px)}
+.study>section {display:grid;gap:18px}
+.study h2 {font-size:clamp(28px,3vw,40px);letter-spacing:-.035em;max-width:24ch}
+.study p,.study ul {max-width:68ch}
+.study ul {margin:0}
+.study-figure {table-layout:fixed;width:100%;margin-top:14px;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.study-figure caption {text-align:left;font-weight:600;padding-bottom:14px}
+.study-figure caption span {display:block;font-weight:400;font-size:.9375rem;color:var(--muted)}
+.study-figure th,.study-figure td {text-align:left;padding:10px 0;border-top:1px solid var(--line);font-weight:400}
+.study-figure thead th {font-size:.9375rem;color:var(--muted);vertical-align:bottom}
+.study-figure th:first-child {width:25%;padding-right:16px}
+.study-figure td,.study-figure th+th {padding-right:24px}
+.bar {display:grid;grid-template-columns:3.4em 1fr;align-items:center;gap:10px}
+.bar::after {content:"";height:14px;width:calc(var(--v)*1%);min-width:2px;background:var(--accent);border-radius:0 4px 4px 0}
+.minor .bar::after {background:var(--border-strong)}
+.study-note {font-size:.9375rem;color:var(--muted)}
+@media(max-width:760px) {
+  .study-figure th:first-child {width:25%;padding-right:10px}
+  .study-figure td,.study-figure th+th {padding-right:12px}
+  .study-figure {font-size:.9375rem}
+  .study-figure thead th {font-size:.875rem}
+  .bar {grid-template-columns:1fr;gap:5px}
+  .bar::after {height:10px}
+}
+@media(forced-colors:active) {.bar::after {background:CanvasText;forced-color-adjust:none}}

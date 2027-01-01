@@ -1,14 +1,4 @@
-/* Shared by the interview and Condorchito. The technical labs keep
-   their existing theme. Reserve space below the controls for the horizon. */
-@font-face {
-  font-family: "Instrument Sans";
-  font-weight: 400 700;
-  font-display: swap;
-  src: url(/assets/fonts/instrument-sans/latin.woff2) format("woff2");
-}
 :root {
-  --ink:#1a3b46; --muted:#425d67; --accent:#155865; --accent-hover:#083d49;
-  --line:#b3cbcd; --focus:#135865; --paper:#f6fbfb;
   --sky:linear-gradient(#cae9f2, #e8f7f6 51%, #fff3d4 87%, #ffe1af);
   --horizon:url(/assets/skyline/desktop.svg);
   --clouds:url(/assets/skyline/clouds-desktop.svg);
@@ -29,7 +19,6 @@ body {font:400 1rem/1.5 "Instrument Sans",system-ui,sans-serif; -webkit-font-smo
   position:relative; z-index:2;
 }
 .brand {display:flex; align-items:center; gap:12px; margin-right:auto; font-size:19px; font-weight:600; letter-spacing:-.015em}
-.brand img {border-radius:50%; width:47px; height:47px; border:2px solid white; object-fit:cover}
 .identity-description {font-weight:400; font-size:14px; opacity:.82}
 .brand small {display:block; font-size:13px; font-weight:500}
 .identity-nav,.identity-contact {font-size:16px}
@@ -88,12 +77,7 @@ body {font:400 1rem/1.5 "Instrument Sans",system-ui,sans-serif; -webkit-font-smo
 }
 .composer-dock .composer textarea {font-size:17px}
 .composer textarea::placeholder {color:#58717c}
-.composer-dock .submit-button {
-  background:#ffbf65; color:#1b3444; border:1.5px solid #1e3f48;
-  box-shadow:0 2px 0 #1e3f48; padding:0 24px;
-  font-weight:600; min-height:46px; border-radius:12px;
-}
-.composer-dock .submit-button:hover {background:#ffcc83}
+.composer-dock .submit-button {padding:0 24px}
 .composer-dock .submit-button:disabled {background:#f1ddbd}
 .try-question {margin:24px auto 0; font-size:15px; text-wrap:balance}
 .try-question .starter-button {

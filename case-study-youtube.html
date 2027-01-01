@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="A study of 4,920 YouTube channels: how publishing rhythm and format mix differ with channel size, and what the data cannot prove." />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="What Makes a YouTube Channel Big? | Case Study" />
+  <meta property="og:description" content="A study of 4,920 YouTube channels: how publishing rhythm and format mix differ with channel size, and what the data cannot prove." />
+  <meta property="og:url" content="https://alexandre-sdd.github.io/case-study-youtube.html" />
+  <meta property="og:image" content="https://alexandre-sdd.github.io/assets/og/alexandre-portfolio.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Alexandre Sepulveda de Dietrich — Data Science &amp; AI for Business Decisions">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://alexandre-sdd.github.io/assets/og/alexandre-portfolio.jpg">
+  <meta name="twitter:image:alt" content="Alexandre Sepulveda de Dietrich — Data Science &amp; AI for Business Decisions">
+  <meta name="twitter:title" content="What Makes a YouTube Channel Big? | Case Study" />
+  <meta name="twitter:description" content="A study of 4,920 YouTube channels: how publishing rhythm and format mix differ with channel size, and what the data cannot prove." />
+  <link rel="canonical" href="https://alexandre-sdd.github.io/case-study-youtube.html" />
+  <title>What Makes a YouTube Channel Big? | Case Study</title>
+  <link rel="icon" href="/favicon.ico?v=3" sizes="16x16 32x32 48x48">
+  <link rel="icon" href="/assets/favicon.svg?v=3" type="image/svg+xml" sizes="any">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=3" sizes="180x180">
+  <link rel="preload" href="/assets/fonts/instrument-sans/latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/base.css" />
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/youtube-growth.css" />
+</head>
+<body class="case-page">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="page case-page">
+    <header class="site-header">
+      <a class="brand-name" href="/"><img src="/assets/portrait.jpg" width="47" height="47" alt="">Alexandre Sepulveda de Dietrich</a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="/" data-interview-return>Interview</a>
+        <a href="/work/">Work</a>
+        <a href="/assets/resume/resume_april.pdf">Résumé</a>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="case-hero">
+        <h1>Big YouTube channels keep a steadier rhythm</h1>
+        <p class="meta">Columbia Analytics in Practice · Spring 2026 · Team of five</p>
+        <p class="case-summary">Our client, <a href="https://www.reallygoodbusinessideas.com/">Really Good Business Ideas</a>, advises creators and wanted to know what separates large channels from small ones. We collected public data on 4,920 channels and 277,597 videos. I wrote the study of channel size presented here.</p>
+        <div class="case-top-links artifacts-row"><a class="artifact-link" href="/assets/projects/YouTube_Channel_Size.pdf">Read the report: What Makes a YouTube Channel Big? (PDF)</a></div>
+      </section>
+
+      <div class="study">
+      <section aria-labelledby="rhythm">
+        <h2 id="rhythm">Regularity rises with size. Volume doesn’t, at first.</h2>
+        <p>The largest channels post about 1.5 times as often as the smallest. That comparison hides the middle: the second and third quartiles post less than the smallest channels do.</p>
+        <p>Irregularity falls at every step. It is the spread of the gaps between uploads divided by their average, so a lower number means a steadier schedule. The largest quartile’s median is 52% below the smallest’s.</p>
+        <table class="study-figure">
+          <caption>Rhythm by subscriber quartile<span>Channel medians, 3,471 channels</span></caption>
+          <thead><tr><th scope="col">Quartile</th><th scope="col">Upload irregularity</th><th scope="col">Videos per 30 days</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Smallest</th><td><span class="bar" style="--v:90">1.81</span></td><td><span class="bar" style="--v:61">10.4</span></td></tr>
+            <tr><th scope="row">Second</th><td><span class="bar" style="--v:86">1.71</span></td><td><span class="bar" style="--v:35">5.9</span></td></tr>
+            <tr><th scope="row">Third</th><td><span class="bar" style="--v:61">1.22</span></td><td><span class="bar" style="--v:51">8.7</span></td></tr>
+            <tr><th scope="row">Largest</th><td><span class="bar" style="--v:44">0.88</span></td><td><span class="bar" style="--v:89">15.2</span></td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section aria-labelledby="model">
+        <h2 id="model">Cadence added the most to the model</h2>
+        <p>Older channels and some categories are larger to begin with, so I started a regression on subscriber count with those two controls. I then added each group of features separately. Cadence covers upload frequency, the typical gap and irregularity.</p>
+        <table class="study-figure">
+          <caption>Gain in adjusted R² from each group of features<span>Each group added alone to channel age and category, which reach 0.389. 1,643 channels</span></caption>
+          <thead><tr><th scope="col">Added to baseline</th><th scope="col">Gain</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Cadence</th><td><span class="bar" style="--v:90">+0.052</span></td></tr>
+            <tr class="minor"><th scope="row">Format</th><td><span class="bar" style="--v:28">+0.016</span></td></tr>
+            <tr class="minor"><th scope="row">Timing</th><td><span class="bar" style="--v:21">+0.012</span></td></tr>
+            <tr class="minor"><th scope="row">Engagement</th><td><span class="bar" style="--v:2">+0.001</span></td></tr>
+          </tbody>
+        </table>
+        <p>With every group included, adjusted R² reaches 0.459. Irregularity has the largest negative coefficient among the key features (−0.77, standardized). Engagement rate is no longer distinguishable from zero (p = 0.25).</p>
+        <p class="study-note">I tested the groups one at a time. This doesn’t show that cadence outweighs the other three combined.</p>
+      </section>
+
+      <section aria-labelledby="shorts">
+        <h2 id="shorts">A better Shorts label changed the answer</h2>
+        <p>YouTube’s public API doesn’t say which videos are Shorts. My first rule counted anything up to 60 seconds, and Shorts looked neutral to negative for channel size.</p>
+        <p>I replaced it with a check of whether each video of three minutes or less opens on YouTube’s Shorts page. That added 24,475 Shorts the first rule had missed and removed 4,633 short videos that weren’t Shorts. With the new label, the Shorts coefficient turned positive (0.23, p = 0.008). It stayed positive after I removed the largest 1%, 5% and 10% of channels.</p>
+        <table class="study-figure">
+          <caption>Format mix by subscriber quartile<span>Average share of each channel’s videos, 3,472 channels</span></caption>
+          <thead><tr><th scope="col">Quartile</th><th scope="col">Shorts</th><th scope="col">Over 10 minutes</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Smallest</th><td><span class="bar" style="--v:96">48%</span></td><td><span class="bar" style="--v:18">9%</span></td></tr>
+            <tr><th scope="row">Second</th><td><span class="bar" style="--v:74">37%</span></td><td><span class="bar" style="--v:50">25%</span></td></tr>
+            <tr><th scope="row">Third</th><td><span class="bar" style="--v:66">33%</span></td><td><span class="bar" style="--v:82">41%</span></td></tr>
+            <tr><th scope="row">Largest</th><td><span class="bar" style="--v:68">34%</span></td><td><span class="bar" style="--v:90">45%</span></td></tr>
+          </tbody>
+        </table>
+        <p>The raw table points the other way: large channels have a smaller share of Shorts. Once age, category, cadence and video length are held constant, more Shorts and longer videos both go with larger channels. I read that as support for mixing formats.</p>
+      </section>
+
+      <section aria-labelledby="predict">
+        <h2 id="predict">Ranking videos before they’re published</h2>
+        <p>The team also built a model that estimates a long-form video’s views per subscriber from what is known before upload, such as its title, description, duration and timing. I refactored its pipeline and added cross-validation that respects time order.</p>
+        <p>Trained on 2024 videos and tested on 2025, the XGBoost regressor reached a Spearman rank correlation of 0.74, against 0.61 for a linear model. We proposed it as a way to rank ideas.</p>
+        <p class="study-note">Treat those scores as provisional. The sample counts in our predictor report don’t fully match the final dataset, and I’d rerun the evaluation before relying on it.</p>
+      </section>
+
+      <section aria-labelledby="limits">
+        <h2 id="limits">What this can’t tell a creator</h2>
+        <ul>
+          <li><strong>Cause.</strong> This is one snapshot from February 2026. A steady schedule may help a channel grow, or a large channel may have the staff to keep one.</li>
+          <li><strong>Small channels.</strong> Channel age was missing for 53% of the sample. The channels left in the regression have a median of 209,000 subscribers, against 14,700 in the full group.</li>
+          <li><strong>Full history.</strong> We measured cadence on the videos we collected. For half the channels, that was less than half of their catalog.</li>
+        </ul>
+        <p>Next, I’d follow the same channels over time and test whether a change in regularity comes before a change in growth.</p>
+      </section>
+
+      <section aria-labelledby="advice">
+        <h2 id="advice">What I’d tell the client</h2>
+        <p>Ask creators to settle on a schedule they can keep before they try to post more. Use Shorts alongside longer videos. Track engagement as a sign of audience health, and don’t expect it to explain a channel’s size.</p>
+        <p class="study-note">Python, pandas, statsmodels (OLS with HC3 standard errors), XGBoost, YouTube Data API. The team repository is private.</p>
+      </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <span>© 2027 Alexandre Sepulveda de Dietrich</span>
+      <a href="/work/#youtube-channel-growth">More academic work</a>
+    </footer>
+  </div>
+
+  <script src="/navigation.js" defer></script>
+</body>
+</html>
