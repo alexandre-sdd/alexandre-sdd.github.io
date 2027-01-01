@@ -1,12 +1,12 @@
-import {resumeInterview,dispatchInterview,interviewContext,interviewRequest,visitorOnly} from './interview-context.js?v=3.6.1';
-import {connectionTarget,IncompatibleService,validateService,validateStream} from './connection.js?v=3.6.1';
+import {resumeInterview,dispatchInterview,interviewContext,interviewRequest,visitorOnly} from './interview-context.js?v=3.6.2';
+import {connectionTarget,IncompatibleService,validateService,validateStream} from './connection.js?v=3.6.2';
 import {privateMode} from '../condorchito-chat.js?v=3.5';
 import {privateInput} from '../privacy.js?v=3.5';
 import {mountBob} from '../mini-bob.js?v=3.5';
 import { evidenceUrl, evidenceFor } from '../urls.js?v=3.5';
-import {nativeAnswerDetails} from './evidence.js?v=3.6.1';
-import { portfolioDemos } from './recruiter-replies.js?v=3.6.1';
-import { projectResources } from './project-resources.js?v=3.6.1';
+import {nativeAnswerDetails} from './evidence.js?v=3.6.2';
+import { portfolioDemos } from './recruiter-replies.js?v=3.6.2';
+import { projectResources } from './project-resources.js?v=3.6.2';
 
 const MAX_HISTORY_MESSAGES = 8;
 const params = new URLSearchParams(location.search);
@@ -612,6 +612,8 @@ async function submitQuestion(question, {action=false,week}={}) {
     status('Answer ready.');
     restoreReplay(true);
     focusReply(user,keepReading);
+    // Ready-made answers arrive the same way as written ones.
+    revealAnswer($(assistant.id).querySelector('.answer'));
     storeSession();
     return;
   }
