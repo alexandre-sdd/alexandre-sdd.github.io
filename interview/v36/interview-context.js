@@ -2,9 +2,9 @@ import {identifyAssistant} from '../identity.js?v=3.5.2';
 import {conversationTurn,privateMode} from '../condorchito-chat.js?v=3.5.2';
 import {privateInput} from '../privacy.js?v=3.5.2';
 import {addressedToBob} from '../mini-bob.js?v=3.5.2';
-import {requestedArtifact,recruiterReplies} from './recruiter-replies.js?v=3.6.1';
-import {projectResources} from './project-resources.js?v=3.6.1';
-import {demoReply,frenchText,namedDemo,onlyWantsDemo} from '../demos.js?v=3.6.1';
+import {requestedArtifact,recruiterReplies} from './recruiter-replies.js?v=3.6.2';
+import {projectResources} from './project-resources.js?v=3.6.2';
+import {demoReply,frenchText,namedDemo,onlyWantsDemo} from '../demos.js?v=3.6.2';
 
 const labelKinds=new Set(['objective','opening','requirement','preference','exclusion','correction','question','audience']);
 const replayKeys=new Set(['column','cards','time']);

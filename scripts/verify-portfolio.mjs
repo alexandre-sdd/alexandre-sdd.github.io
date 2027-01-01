@@ -33,6 +33,8 @@ async function check(name,run) {
   catch(error) {results.push({name,pass:false,error:error.message});console.error(`FAIL ${name}: ${error.message}`);}
 }
 async function accessibility(page) {
+  // Judge the settled text, not a word halfway through its short fade.
+  await page.waitForFunction(()=>[...document.querySelectorAll('.answer')].every(el=>!el.getAnimations({subtree:true}).length));
   await page.evaluate(axe);
   const result=await page.evaluate(()=>axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}}));
   assert.deepEqual(result.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)})),[]);
@@ -447,6 +449,31 @@ try {
     assert.equal(await page.locator('.ai-notice em').last().evaluate(el=>getComputedStyle(el).fontStyle),'italic');
     assert.match(await page.locator('.ai-notice').last().innerText(),/erreurs/);
     assert.equal(requests.length,count+1);
+    await page.close();
+  });
+  await check('ready-made résumé and demo answers appear progressively, and at once with reduced motion',async()=>{
+    const page=await browser.newPage({reducedMotion:'no-preference'});
+    await page.goto(fixtureUrl);await ready(page);
+    const count=requests.length;
+    const ask=async text=>{
+      const answers=await page.locator('.answer').count();
+      await page.fill('#question-input',text);
+      // Read in the same task as the click, before any animation can finish.
+      return page.evaluate(before=>{
+        document.querySelector('#submit-button').click();
+        const all=[...document.querySelectorAll('.answer')],body=all.at(-1);
+        return {added:all.length-before,animations:body.getAnimations({subtree:true}).length,text:body.textContent,
+          last:getComputedStyle([...body.querySelectorAll('span')].at(-1)??body).opacity};
+      },answers);
+    };
+    for(const text of ['resume','Can i try one of your projects?','another demo?','Montre-moi une démo']){
+      const shown=await ask(text);
+      assert.ok(shown.added===1 && shown.animations>0 && shown.last==='0' && shown.text.length>20,text+JSON.stringify(shown));
+    }
+    await page.emulateMedia({reducedMotion:'reduce'});
+    const still=await ask('resume');
+    assert.ok(still.added===1 && still.animations===0 && still.last==='1',JSON.stringify(still));
+    assert.equal(requests.length,count);
     await page.close();
   });
   await check('long thread cannot extend the document below the tools band',async()=>{
