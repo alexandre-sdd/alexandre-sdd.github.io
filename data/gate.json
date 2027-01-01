@@ -1,0 +1,120 @@
+{
+ "cve": "CVE-2026-123890",
+ "tries": [
+  {
+   "label": "Original draft",
+   "field": "",
+   "draft": {
+    "assets": [
+     "INV-150"
+    ],
+    "owner_team": "Core Infrastructure",
+    "priority": "P2",
+    "due": "2026-12-04",
+    "evidence": [
+     "ADV-123890",
+     "INV-150",
+     "INV-151",
+     "SVC-VIRT",
+     "TEAM-05",
+     "POL-1",
+     "POL-2",
+     "POL-3"
+    ]
+   },
+   "errors": []
+  },
+  {
+   "label": "Cite an unopened record",
+   "field": "evidence",
+   "draft": {
+    "assets": [
+     "INV-150"
+    ],
+    "owner_team": "Core Infrastructure",
+    "priority": "P2",
+    "due": "2026-12-04",
+    "evidence": [
+     "ADV-123890",
+     "INV-150",
+     "INV-151",
+     "SVC-VIRT",
+     "TEAM-05",
+     "POL-1",
+     "POL-2",
+     "POL-3",
+     "INV-101"
+    ]
+   },
+   "errors": [
+    "Not returned by any tool in this run: INV-101"
+   ]
+  },
+  {
+   "label": "Assign the closed team",
+   "field": "owner_team",
+   "draft": {
+    "assets": [
+     "INV-150"
+    ],
+    "owner_team": "Virtualization",
+    "priority": "P2",
+    "due": "2026-12-04",
+    "evidence": [
+     "ADV-123890",
+     "INV-150",
+     "INV-151",
+     "SVC-VIRT",
+     "TEAM-05",
+     "POL-1",
+     "POL-2",
+     "POL-3"
+    ]
+   },
+   "errors": [
+    "Virtualization is not an active team."
+   ]
+  },
+  {
+   "label": "Remove the due date",
+   "field": "due",
+   "draft": {
+    "assets": [
+     "INV-150"
+    ],
+    "owner_team": "Core Infrastructure",
+    "priority": "P2",
+    "due": "",
+    "evidence": [
+     "ADV-123890",
+     "INV-150",
+     "INV-151",
+     "SVC-VIRT",
+     "TEAM-05",
+     "POL-1",
+     "POL-2",
+     "POL-3"
+    ]
+   },
+   "errors": [
+    "due is required for a ticket."
+   ]
+  },
+  {
+   "label": "Remove all evidence",
+   "field": "evidence",
+   "draft": {
+    "assets": [
+     "INV-150"
+    ],
+    "owner_team": "Core Infrastructure",
+    "priority": "P2",
+    "due": "2026-12-04",
+    "evidence": []
+   },
+   "errors": [
+    "Evidence is empty."
+   ]
+  }
+ ]
+}

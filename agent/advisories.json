@@ -1,0 +1,823 @@
+{
+ "CVE-2026-58644": {
+  "record": "ADV-58644",
+  "cve": "CVE-2026-58644",
+  "vendor": "Microsoft",
+  "product": "SharePoint",
+  "listed_as_exploited": "2026-07-16",
+  "description": "Deserialization of untrusted data in Microsoft Office SharePoint allows an unauthorized attacker to execute code over a network.",
+  "affected_versions": [
+   {
+    "product": "sharepoint server",
+    "before": "16.0.19725.20434"
+   },
+   {
+    "product": "sharepoint server",
+    "version": "2016"
+   },
+   {
+    "product": "sharepoint server",
+    "version": "2019"
+   }
+  ],
+  "known_ransomware_use": "Unknown",
+  "references": [
+   "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-58644",
+   "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2026-58644"
+  ]
+ },
+ "CVE-2026-88771": {
+  "record": "ADV-88771",
+  "cve": "CVE-2026-88771",
+  "vendor": "Citrix",
+  "product": "NetScaler",
+  "listed_as_exploited": "2026-09-27",
+  "description": "Improper input validation vulnerability in Citrix NetScaler ADC and Citrix NetScaler Gateway.\n\nThis issue affects ADC: before 14.1-73.37, before 13.1-64.23, before 14.1-73.37 FIPS, and before 13.1.37.279 FIPS and NDcPP; Gateway: before 14.1-73.37 and before 13.1-64.23 leading to an unauthenticated attacker to execute arbitrary commands.",
+  "affected_versions": [
+   {
+    "product": "netscaler application delivery controller",
+    "from": "13.1",
+    "before": "13.1-64.23"
+   },
+   {
+    "product": "netscaler application delivery controller",
+    "from": "13.1",
+    "before": "13.1.37.279"
+   },
+   {
+    "product": "netscaler application delivery controller",
+    "from": "14.1",
+    "before": "14.1-73.37"
+   },
+   {
+    "product": "netscaler application delivery controller",
+    "from": "14.1-66.68",
+    "up_to": "14.1-73.37"
+   },
+   {
+    "product": "netscaler gateway",
+    "from": "13.1",
+    "before": "13.1-64.23"
+   },
+   {
+    "product": "netscaler gateway",
+    "from": "14.1",
+    "before": "14.1-73.37"
+   }
+  ],
+  "known_ransomware_use": "Unknown",
+  "references": [
+   "https://support.citrix.com/support-home/kbsearch/article?articleNumber=CTX697096",
+   "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2026-88771"
+  ]
+ },
+ "CVE-2026-85706": {
+  "record": "ADV-85706",
+  "cve": "CVE-2026-85706",
+  "vendor": "GitLab",
+  "product": "Community Edition and Enterprise Edition",
+  "listed_as_exploited": "2026-09-11",
+  "description": "GitLab has remediated an issue in GitLab CE/EE affecting all versions from 18.7 before 18.11.12, 19.0 before 19.0.9, 19.1 before 19.1.8, 19.2 before 19.2.6, and 19.3 before 19.3.2 that, under certain conditions, an unauthenticated user could have read arbitrary files from the GitLab server due to improper path confinement and missing authentication enforcement in the repository commits API.",
+  "affected_versions": [
+   {
+    "product": "gitlab",
+    "from": "18.7.0",
+    "before": "18.11.12"
+   },
+   {
+    "product": "gitlab",
+    "from": "19.0.0",
+    "before": "19.0.9"
+   },
+   {
+    "product": "gitlab",
+    "from": "19.1.0",
+    "before": "19.1.8"
+   },
+   {
+    "product": "gitlab",
+    "from": "19.2.0",
+    "before": "19.2.6"
+   },
+   {
+    "product": "gitlab",
+    "from": "19.3.0",
+    "before": "19.3.2"
+   }
+  ],
+  "known_ransomware_use": "Unknown",
+  "references": [
+   "https://gitlab.com/gitlab-org/gitlab/-/work_items/627748",
+   "https://hackerone.com/reports/3909881",
+   "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2026-85706"
+  ]
+ },
+ "CVE-2026-72898": {
+  "record": "ADV-72898",
+  "cve": "CVE-2026-72898",
+  "vendor": "Metabase",
+  "product": "Metabase",
+  "listed_as_exploited": "2026-08-11",
+  "description": "Metabase allows a remote, unauthenticated attacker to inject arbitrary SQL via the '/reset_password' database endpoint and gain administrator access to the connected Metabase instance.",
+  "affected_versions": [
+   {
+    "product": "metabase",
+    "from": "0.58.0",
+    "before": "0.58.24"
+   },
+   {
+    "product": "metabase",
+    "from": "0.59.0",
+    "before": "0.59.21"
+   },
+   {
+    "product": "metabase",
+    "from": "0.60.0",
+    "before": "0.60.17"
+   },
+   {
+    "product": "metabase",
+    "from": "0.61.0",
+    "before": "0.61.11"
+   },
+   {
+    "product": "metabase",
+    "from": "0.62.0",
+    "before": "0.62.9"
+   },
+   {
+    "product": "metabase",
+    "from": "0.63.0",
+    "before": "0.63.5"
+   },
+   {
+    "product": "metabase",
+    "from": "1.58.0",
+    "before": "1.58.24"
+   },
+   {
+    "product": "metabase",
+    "from": "1.59.0",
+    "before": "1.59.21"
+   },
+   {
+    "product": "metabase",
+    "from": "1.60.0",
+    "before": "1.60.17"
+   },
+   {
+    "product": "metabase",
+    "from": "1.61.0",
+    "before": "1.61.11"
+   },
+   {
+    "product": "metabase",
+    "from": "1.62.0",
+    "before": "1.62.9"
+   },
+   {
+    "product": "metabase",
+    "from": "1.63.0",
+    "before": "1.63.5"
+   }
+  ],
+  "known_ransomware_use": "Known",
+  "references": [
+   "https://github.com/metabase/metabase/security/advisories/GHSA-vwf4-m7j8-wcjf",
+   "https://raw.githubusercontent.com/cisagov/CSAF/develop/csaf_files/IT/white/2026/va-26-222-01.json",
+   "https://www.cve.org/CVERecord?id=CVE-2026-72898"
+  ]
+ },
+ "CVE-2026-20316": {
+  "record": "ADV-20316",
+  "cve": "CVE-2026-20316",
+  "vendor": "Cisco",
+  "product": "Secure Firewall Management Center (FMC)",
+  "listed_as_exploited": "2026-07-29",
+  "description": "A vulnerability in the web interface of Cisco Secure Firewall Management Center (FMC) Software could allow an unauthenticated, remote attacker to log in to an affected device using a low-privileged account to access sensitive data within the impacted systems.\r\n\r\nThis vulnerability is due to the presence of static user credentials for a low-privileged account. An attacker could exploit this vulnerability by using the account to log in to an affected system. A successful exploit could allow the attacker to log in to the affected system and access sensitive data as the low-privileged user. \r\nNote: If the FMC management interface does not have public internet access, the attack surface that is associated with this vulnerability is reduced.  \r\nCisco has assigned this security advisory a Security Impact Rating (SIR) of High rather than Medium as the score indicates. The reason is that this vulnerability can be used with other Cisco Secure FMC Software vulnerabilities to elevate privileges.",
+  "affected_versions": [
+   {
+    "product": "secure firewall management center",
+    "from": "7.0.0",
+    "up_to": "7.0.9"
+   },
+   {
+    "product": "secure firewall management center",
+    "from": "7.2.0",
+    "up_to": "7.2.11"
+   },
+   {
+    "product": "secure firewall management center",
+    "from": "7.3.0",
+    "up_to": "7.3.1.2"
+   },
+   {
+    "product": "secure firewall management center",
+    "from": "7.4.0",
+    "up_to": "7.4.7"
+   },
+   {
+    "product": "secure firewall management center",
+    "from": "7.6.0",
+    "up_to": "7.6.5"
+   },
+   {
+    "product": "secure firewall management center",
+    "from": "7.7.0",
+    "up_to": "7.7.12"
+   },
+   {
+    "product": "secure firewall management center",
+    "from": "10.0.0",
+    "up_to": "10.0.1"
+   }
+  ],
+  "known_ransomware_use": "Known",
+  "references": [
+   "https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-fmc-static-cred-BET3Cjh",
+   "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2026-20316"
+  ]
+ },
+ "CVE-2026-123890": {
+  "record": "ADV-123890",
+  "cve": "CVE-2026-123890",
+  "vendor": "Broadcom",
+  "product": "VMware vCenter",
+  "listed_as_exploited": "2026-11-20",
+  "description": "VMware vCenter contains an authentication bypass vulnerability in the VMware Directory Service.\nAffected versions: 9.1.x (fixed in 9.1.1.0200); 9.0.x (fixed in 9.0.2.0200); 8.0 (fixed in 8.0 U3m); 5.x (fixed in 5.2.5).\nTelco Cloud Platform 3.0, 4.x, 5.0.x, 5.1.x, 5.2 and Telco Cloud Infrastructure 3.0 are also affected (see KB463116).",
+  "affected_versions": [
+   {
+    "product": "cloud foundation",
+    "from": "5.0",
+    "before": "5.2.5"
+   },
+   {
+    "product": "telco cloud infrastructure",
+    "version": "3.0"
+   },
+   {
+    "product": "telco cloud platform",
+    "from": "3.0",
+    "up_to": "5.2"
+   },
+   {
+    "product": "vcenter server",
+    "version": "7.0"
+   },
+   {
+    "product": "vcenter server",
+    "version": "8.0"
+   },
+   {
+    "product": "vcenter server",
+    "version": "8.0 a"
+   },
+   {
+    "product": "vcenter server",
+    "version": "8.0 b"
+   },
+   {
+    "product": "vcenter server",
+    "version": "8.0 c"
+   },
+   {
+    "product": "vcenter server",
+    "version": "8.0 update1"
+   },
+   {
+    "product": "vcenter server",
+    "version": "8.0 update1a"
+   },
+   {
+    "product": "vcenter server",
+    "version": "8.0 update1b"
+   },
+   {
+    "product": "vcenter server",
+    "version": "8.0 update1c"
+   },
+   {
+    "product": "vcenter server",
+    "version": "8.0 update1d"
+   },
+   {
+    "product": "vcenter server",
+    "version": "8.0 update1e"
+   },
+   {
+    "product": "vcenter server",
+    "version": "8.0 update2"
+   },
+   {
+    "product": "vcenter server",
+    "version": "8.0 update2a"
+   },
+   {
+    "product": "vcenter server",
+    "version": "8.0 update2b"
+   },
+   {
+    "product": "vcenter server",
+    "version": "8.0 update2c"
+   },
+   {
+    "product": "vcenter server",
+    "version": "8.0 update2d"
+   },
+   {
+    "product": "vcenter server",
+    "version": "8.0 update2e"
+   },
+   {
+    "product": "vcenter server",
+    "version": "8.0 update2f"
+   },
+   {
+    "product": "vcenter server",
+    "version": "8.0 update3"
+   },
+   {
+    "product": "vcenter server",
+    "version": "8.0 update3a"
+   },
+   {
+    "product": "vcenter server",
+    "version": "8.0 update3b"
+   },
+   {
+    "product": "vcenter server",
+    "version": "8.0 update3c"
+   },
+   {
+    "product": "vcenter server",
+    "version": "8.0 update3d"
+   },
+   {
+    "product": "vcenter server",
+    "version": "8.0 update3e"
+   },
+   {
+    "product": "vcenter server",
+    "version": "8.0 update3g"
+   },
+   {
+    "product": "vcenter server",
+    "version": "8.0 update3h"
+   },
+   {
+    "product": "vcenter server",
+    "version": "8.0 update3i"
+   },
+   {
+    "product": "vcenter server",
+    "version": "8.0 update3j"
+   },
+   {
+    "product": "vcenter server",
+    "version": "8.0 update3k"
+   },
+   {
+    "product": "vcenter server",
+    "from": "9.0",
+    "before": "9.0.2.0200"
+   },
+   {
+    "product": "vcenter server",
+    "from": "9.1",
+    "before": "9.1.1.0200"
+   }
+  ],
+  "known_ransomware_use": "Unknown",
+  "references": [
+   "https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/SecurityAdvisories/0/39495",
+   "https://cloud.google.com/blog/topics/threat-intelligence/armory-castle-exploits-vsphere?e=48754805",
+   "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2026-123890"
+  ]
+ },
+ "CVE-2026-87902": {
+  "record": "ADV-87902",
+  "cve": "CVE-2026-87902",
+  "vendor": "WordPress",
+  "product": "Core",
+  "listed_as_exploited": "2026-09-25",
+  "description": "An unauthenticated attacker can make `get_page_template()` page-template resolution include a chosen readable local `.php` file outside the active theme directories. If relevant pre-conditions for both the server and the active theme are met, this can lead to RCE.",
+  "affected_versions": [
+   {
+    "product": "wordpress",
+    "before": "4.7.37"
+   },
+   {
+    "product": "wordpress",
+    "from": "4.8",
+    "before": "4.8.32"
+   },
+   {
+    "product": "wordpress",
+    "from": "4.9",
+    "before": "4.9.33"
+   },
+   {
+    "product": "wordpress",
+    "from": "5.0",
+    "before": "5.0.29"
+   },
+   {
+    "product": "wordpress",
+    "from": "5.1",
+    "before": "5.1.26"
+   },
+   {
+    "product": "wordpress",
+    "from": "5.2",
+    "before": "5.2.28"
+   },
+   {
+    "product": "wordpress",
+    "from": "5.3",
+    "before": "5.3.25"
+   },
+   {
+    "product": "wordpress",
+    "from": "5.4",
+    "before": "5.4.23"
+   },
+   {
+    "product": "wordpress",
+    "from": "5.5",
+    "before": "5.5.22"
+   },
+   {
+    "product": "wordpress",
+    "from": "5.6",
+    "before": "5.6.21"
+   },
+   {
+    "product": "wordpress",
+    "from": "5.7",
+    "before": "5.7.19"
+   },
+   {
+    "product": "wordpress",
+    "from": "5.8",
+    "before": "5.8.17"
+   },
+   {
+    "product": "wordpress",
+    "from": "5.9",
+    "before": "5.9.18"
+   },
+   {
+    "product": "wordpress",
+    "from": "6.0",
+    "before": "6.0.16"
+   },
+   {
+    "product": "wordpress",
+    "from": "6.1",
+    "before": "6.1.14"
+   },
+   {
+    "product": "wordpress",
+    "from": "6.2",
+    "before": "6.2.13"
+   },
+   {
+    "product": "wordpress",
+    "from": "6.3",
+    "before": "6.3.12"
+   },
+   {
+    "product": "wordpress",
+    "from": "6.4",
+    "before": "6.4.12"
+   },
+   {
+    "product": "wordpress",
+    "from": "6.5",
+    "before": "6.5.12"
+   },
+   {
+    "product": "wordpress",
+    "from": "6.6",
+    "before": "6.6.9"
+   },
+   {
+    "product": "wordpress",
+    "from": "6.7",
+    "before": "6.7.9"
+   },
+   {
+    "product": "wordpress",
+    "from": "6.8",
+    "before": "6.8.10"
+   },
+   {
+    "product": "wordpress",
+    "from": "6.9",
+    "before": "6.9.9"
+   },
+   {
+    "product": "wordpress",
+    "from": "7.0",
+    "before": "7.0.6"
+   },
+   {
+    "product": "wordpress",
+    "from": "7.1",
+    "before": "7.1.2"
+   }
+  ],
+  "known_ransomware_use": "Unknown",
+  "references": [
+   "https://github.com/WordPress/wordpress-develop/security/advisories/GHSA-7hp8-65ch-5whp",
+   "https://patchstack.com/articles/cve-2026-87902-attackers-started-probing-wordpress-sites-hours-after-the-patch/",
+   "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2026-87902"
+  ]
+ },
+ "CVE-2026-60004": {
+  "record": "ADV-60004",
+  "cve": "CVE-2026-60004",
+  "vendor": "Gitea",
+  "product": "Gitea",
+  "listed_as_exploited": "2026-08-25",
+  "description": "Gitea before 1.27.1 allows remote code execution via the diffpatch API through Git hook installation.",
+  "affected_versions": [
+   {
+    "product": "gitea",
+    "from": "1.17.0",
+    "before": "1.27.1"
+   }
+  ],
+  "known_ransomware_use": "Unknown",
+  "references": [
+   "https://blog.gitea.com/release-of-1.27.1/",
+   "https://github.com/0xBlackash/CVE-2026-60004",
+   "https://github.com/go-gitea/gitea/security/advisories/GHSA-rcr6-4jqh-j84m"
+  ]
+ },
+ "CVE-2026-145693": {
+  "record": "ADV-145693",
+  "cve": "CVE-2026-145693",
+  "vendor": "Microsoft",
+  "product": "Exchange Server",
+  "listed_as_exploited": "2026-12-07",
+  "description": "Improper neutralization of input during web page generation ('cross-site scripting') in Microsoft Exchange Server allows an unauthorized attacker to perform spoofing over a network.",
+  "affected_versions": [
+   {
+    "product": "exchange server",
+    "version": "2016 cumulative update 1"
+   },
+   {
+    "product": "exchange server",
+    "version": "2016 cumulative update 10"
+   },
+   {
+    "product": "exchange server",
+    "version": "2016 cumulative update 11"
+   },
+   {
+    "product": "exchange server",
+    "version": "2016 cumulative update 12"
+   },
+   {
+    "product": "exchange server",
+    "version": "2016 cumulative update 13"
+   },
+   {
+    "product": "exchange server",
+    "version": "2016 cumulative update 14"
+   },
+   {
+    "product": "exchange server",
+    "version": "2016 cumulative update 15"
+   },
+   {
+    "product": "exchange server",
+    "version": "2016 cumulative update 16"
+   },
+   {
+    "product": "exchange server",
+    "version": "2016 cumulative update 17"
+   },
+   {
+    "product": "exchange server",
+    "version": "2016 cumulative update 18"
+   },
+   {
+    "product": "exchange server",
+    "version": "2016 cumulative update 19"
+   },
+   {
+    "product": "exchange server",
+    "version": "2016 cumulative update 2"
+   },
+   {
+    "product": "exchange server",
+    "version": "2016 cumulative update 20"
+   },
+   {
+    "product": "exchange server",
+    "version": "2016 cumulative update 21"
+   },
+   {
+    "product": "exchange server",
+    "version": "2016 cumulative update 22"
+   },
+   {
+    "product": "exchange server",
+    "version": "2016 cumulative update 23"
+   },
+   {
+    "product": "exchange server",
+    "version": "2016 cumulative update 3"
+   },
+   {
+    "product": "exchange server",
+    "version": "2016 cumulative update 4"
+   },
+   {
+    "product": "exchange server",
+    "version": "2016 cumulative update 5"
+   },
+   {
+    "product": "exchange server",
+    "version": "2016 cumulative update 6"
+   },
+   {
+    "product": "exchange server",
+    "version": "2016 cumulative update 7"
+   },
+   {
+    "product": "exchange server",
+    "version": "2016 cumulative update 8"
+   },
+   {
+    "product": "exchange server",
+    "version": "2016 cumulative update 9"
+   },
+   {
+    "product": "exchange server",
+    "version": "2019 cumulative update 1"
+   },
+   {
+    "product": "exchange server",
+    "version": "2019 cumulative update 10"
+   },
+   {
+    "product": "exchange server",
+    "version": "2019 cumulative update 11"
+   },
+   {
+    "product": "exchange server",
+    "version": "2019 cumulative update 12"
+   },
+   {
+    "product": "exchange server",
+    "version": "2019 cumulative update 13"
+   },
+   {
+    "product": "exchange server",
+    "version": "2019 cumulative update 14"
+   },
+   {
+    "product": "exchange server",
+    "version": "2019 cumulative update 15"
+   },
+   {
+    "product": "exchange server",
+    "version": "2019 cumulative update 2"
+   },
+   {
+    "product": "exchange server",
+    "version": "2019 cumulative update 3"
+   },
+   {
+    "product": "exchange server",
+    "version": "2019 cumulative update 4"
+   },
+   {
+    "product": "exchange server",
+    "version": "2019 cumulative update 5"
+   },
+   {
+    "product": "exchange server",
+    "version": "2019 cumulative update 6"
+   },
+   {
+    "product": "exchange server",
+    "version": "2019 cumulative update 7"
+   },
+   {
+    "product": "exchange server",
+    "version": "2019 cumulative update 8"
+   },
+   {
+    "product": "exchange server",
+    "version": "2019 cumulative update 9"
+   },
+   {
+    "product": "exchange server subscription edition",
+    "up_to": "15.02.2562.057"
+   }
+  ],
+  "known_ransomware_use": "Unknown",
+  "references": [
+   "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-145693",
+   "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2026-145693"
+  ]
+ },
+ "CVE-2026-94127": {
+  "record": "ADV-94127",
+  "cve": "CVE-2026-94127",
+  "vendor": "F5",
+  "product": "BIG-IP APM",
+  "listed_as_exploited": "2026-09-22",
+  "description": "When a BIG-IP APM access policy and an OAuth profile are configured on a virtual server, specific malicious traffic can lead to remote code execution (RCE). This vulnerability is only present when BIG-IP APM is configured as an OAuth Authorization Server. Deployments using APM strictly as an OAuth Client / Resource Server (without OAuth authorization server profiles configured) are not affected by this vulnerability.\n\nImpact:\nThis vulnerability allows an unauthenticated attacker to perform remote code execution. The BIG-IP system in Appliance mode is also vulnerable. This is a data plane issue; there is no control plane exposure.\n\n \n\n\nNote: Software versions which have reached End of Technical Support (EoTS) are not evaluated.",
+  "affected_versions": [
+   {
+    "product": "big-ip access policy manager",
+    "from": "17.0.0",
+    "up_to": "17.1.3"
+   },
+   {
+    "product": "big-ip access policy manager",
+    "from": "17.5.0",
+    "up_to": "17.5.1"
+   },
+   {
+    "product": "big-ip access policy manager",
+    "version": "21.1.0"
+   }
+  ],
+  "known_ransomware_use": "Unknown",
+  "references": [
+   "https://my.f5.com/manage/s/article/K000162605",
+   "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2026-94127"
+  ]
+ },
+ "CVE-2026-82078": {
+  "record": "ADV-82078",
+  "cve": "CVE-2026-82078",
+  "vendor": "PaperCut",
+  "product": "NG/MF",
+  "listed_as_exploited": "2026-08-31",
+  "description": "An unsafe dynamic class loading vulnerability exists in the database connection utilities of PaperCut MF and PaperCut NG. The application instantiates database driver classes based on configurable driver names without validating against an allowlist of approved drivers. If an attacker can manipulate system configuration parameters, this enables the execution of arbitrary Java bytecode residing on the application classpath under the security context of the PaperCut server process.",
+  "affected_versions": [
+   {
+    "product": "papercut mf",
+    "before": "24.1.9"
+   },
+   {
+    "product": "papercut mf",
+    "from": "25.0.2",
+    "before": "25.0.12"
+   },
+   {
+    "product": "papercut mf",
+    "from": "26.0.2",
+    "before": "26.0.4"
+   },
+   {
+    "product": "papercut ng",
+    "before": "24.1.9"
+   },
+   {
+    "product": "papercut ng",
+    "from": "25.0.2",
+    "before": "25.0.12"
+   },
+   {
+    "product": "papercut ng",
+    "from": "26.0.2",
+    "before": "26.0.4"
+   }
+  ],
+  "known_ransomware_use": "Unknown",
+  "references": [
+   "https://www.papercut.com/kb/Main/security-bulletin-27-aug-2026-urgent-security-advisory/",
+   "https://github.com/rapid7/metasploit-framework/pull/21842",
+   "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2026-82078"
+  ]
+ },
+ "CVE-2026-64849": {
+  "record": "ADV-64849",
+  "cve": "CVE-2026-64849",
+  "vendor": "MLflow",
+  "product": "MLflow",
+  "listed_as_exploited": "2026-08-19",
+  "description": "MLflow is an open source AI engineering platform for agents, large language models, and machine learning models. Starting in 3.10.0 and prior to 3.15.0, the POST /api/2.0/mlflow/webhooks/{id}/test endpoint (accessible without credentials when server authentication is not enabled) calls _validate_webhook_url() in mlflow/utils/validation.py only for the original URL while mlflow/webhooks/delivery.py follows redirects and re-resolves the hostname without pinning the validated address, allowing attackers to reach internal or cloud metadata services and receive response_status and response_body. The unauthenticated attack scenario described here applies to deployments without authentication. With MLflow’s built-in basic authentication enabled, requests to this endpoint require valid credentials; this issue does not itself bypass authentication. This issue is fixed in version 3.15.0.",
+  "affected_versions": [
+   {
+    "product": "mlflow",
+    "from": "3.10.0",
+    "before": "3.15.0"
+   }
+  ],
+  "known_ransomware_use": "Unknown",
+  "references": [
+   "https://github.com/mlflow/mlflow/commit/ba949522477cbd5915aa55d29b0cfad7d5ddf939",
+   "https://github.com/mlflow/mlflow/issues/24179",
+   "https://github.com/mlflow/mlflow/pull/24258"
+  ]
+ }
+}

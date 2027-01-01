@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exploited before Monday</title>
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta property="og:title" content="Exploited before Monday">
+<meta property="og:description" content="Half of 2026’s exploited CVEs were listed before a Monday review could see them.">
+<meta name="claude:search" content="An interactive replay of 2026 that ranks newly published CVEs every Monday by CVSS, EPSS or both and counts how many were fixed before CISA listed them as exploited. Change the weekly capacity, search a CVE and read what was known each week. Vulnerability prioritization backtest.">
+<meta name="description" content="A week-by-week replay of 2026 using public CVE, EPSS and CISA data.">
+<style>
+/*FONT*/
+:root{color-scheme:light;--ink:#14171a;--soft:#555d64;--line:#e3e6e8;--ground:#fff;--never:#d33a12;--fixed:#1550c4;--missed:#8b949b}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--ground);color:var(--ink);font:17px/1.5 "Instrument Sans",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main,footer{max-width:1360px;margin:auto;padding:0 40px}
+h1,h2,h3,p,figure,dl,dd,dt{margin:0}
+h1{font-size:clamp(33px,3.25vw,46px);line-height:1.06;letter-spacing:-.025em;font-weight:560;text-wrap:balance}
+h2{font-size:clamp(28px,2.8vw,40px);line-height:1.1;letter-spacing:-.022em;font-weight:560;text-wrap:balance}
+h3{font-size:18px;line-height:1.35;font-weight:620}
+p{max-width:62ch}
+a{color:var(--fixed);text-underline-offset:3px}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:3px}
+section{margin-top:112px}
+
+.work{display:grid;grid-template-columns:minmax(0,26rem) minmax(0,1fr);gap:0 64px;padding-top:44px;align-items:start}
+.ask>p{margin-top:18px;color:var(--soft)}
+fieldset{border:0;margin:32px 0 0;padding:0;min-width:0}
+legend,label.title{display:block;padding:0;font-weight:620;margin-bottom:8px}
+.seg{display:flex;background:#eceff1;border-radius:8px;padding:4px}
+.seg label{flex:1 1 auto;position:relative;text-align:center}
+.seg input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.seg span{display:block;padding:9px 12px;border-radius:5px;white-space:nowrap}
+.seg input:checked+span{background:var(--ink);color:#fff;font-weight:600}
+.seg input:focus-visible+span{outline:3px solid var(--ink);outline-offset:3px}
+.hint{font-size:16px;color:var(--soft);margin-top:10px;min-height:3em}
+.cap{margin-top:20px}
+input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--ink);display:block;cursor:pointer}
+
+.stage{position:relative}
+svg{display:block;width:100%;overflow:visible}
+svg text{font:15px "Instrument Sans",system-ui,sans-serif;fill:var(--soft)}
+svg text.key{fill:var(--ink);font-weight:620;paint-order:stroke;stroke:var(--ground);stroke-width:5px}
+#plot{cursor:pointer;touch-action:manipulation}
+#split>div{position:absolute;pointer-events:none;color:var(--c);line-height:1.25}
+#split b{display:block;font-weight:560;letter-spacing:-.04em;line-height:.95}
+#split span{display:block;font-size:17px;font-weight:600;max-width:8.5em;margin-top:4px}#split .never span{max-width:18em;font-size:19px}
+.never{--c:var(--never)}.missed{--c:#5d666d}.fixed{--c:var(--fixed)}
+.note{font-size:15px;color:var(--soft);margin-top:8px;max-width:78ch}
+
+.record{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:12px 40px;margin-top:26px;align-items:start}
+.find label{display:block;font-weight:620;margin-bottom:8px}
+.find input{width:100%;height:44px;border:1px solid #8b949b;border-radius:6px;padding:0 12px;background:#fff}
+.steps{display:flex;gap:8px;margin-top:8px}
+.steps button{flex:1;min-height:44px;border:0;border-radius:6px;background:#eceff1;cursor:pointer;padding:0 8px}.steps button:hover{background:#dde2e5}
+#record{min-height:210px}
+#record h3{font-size:22px;letter-spacing:-.01em}
+#record p{margin-top:6px}.what{color:var(--soft);font-size:16px}
+.verdict{font-weight:620;color:var(--c)}
+table{border-collapse:collapse;width:100%;max-width:440px;font-size:16px;text-align:right;margin-top:12px}
+th{font-weight:500;color:var(--soft)}th,td{padding:4px 0 4px 12px}th:first-child,td:first-child{text-align:left;padding-left:0}
+tr.hit{font-weight:620;color:var(--fixed)}
+
+.go,.acts button,.play{min-height:46px;padding:0 20px;border-radius:6px;border:0;background:var(--ink);color:#fff;font-weight:600;cursor:pointer}
+.go:hover,.acts button:hover,.play:hover{background:#343b41}
+.next{margin-top:32px}.next p{color:var(--soft);margin-bottom:12px}#record .go{margin-top:14px}
+
+.band{background:#edf0f2;box-shadow:0 0 0 100vmax #edf0f2;clip-path:inset(0 -100vmax);padding:72px 0 64px;scroll-margin-top:0}
+.band>p{margin-top:14px;color:#4b5359}
+.desk{display:grid;grid-template-columns:256px minmax(0,1fr) 388px;scroll-margin-top:16px;gap:16px;margin-top:32px;align-items:stretch}
+.pane{background:#fff;border-radius:10px;padding:20px;min-width:0}
+.cases{margin:0;padding:12px 8px}.cases legend{float:left;width:100%;margin:0;padding:6px 10px 8px}#cases{clear:both}
+#caseSel{display:none;width:100%;height:48px;border:1px solid #8b949b;border-radius:6px;background:#fff;padding:0 10px;font:inherit;color:inherit}
+.cases button{display:block;width:100%;text-align:left;border:0;background:none;border-radius:6px;padding:8px 10px;cursor:pointer;line-height:1.3}
+.cases button:hover{background:#edf0f2}.cases button[aria-pressed=true]{background:var(--ink);color:#fff}
+.cases b{font-size:16px;font-weight:600}.cases small{display:block;font-size:14px;color:var(--soft)}.cases [aria-pressed=true] small{color:#d5dadd}
+.bar{display:flex;gap:16px;align-items:center}.bar .play{flex:none;min-width:136px}.bar input{flex:1;min-width:0}
+.now{min-height:84px;margin-top:14px}.now b{display:block;font-size:22px;line-height:1.25;font-weight:600;letter-spacing:-.012em;overflow-wrap:anywhere}.now span{display:block;color:var(--soft);margin-top:4px;font-size:16px}
+.maphead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 20px;margin:12px 0 10px;font-size:15px;color:var(--soft)}.maphead b{color:var(--ink);font-weight:620;font-size:17px}
+#map{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#map button{text-align:left;border:0;border-radius:6px;background:#f3f5f6;color:#5b646b;padding:9px 10px;min-height:82px;cursor:pointer;line-height:1.3;font-size:14px;transition:background-color .18s,color .18s;display:flex;flex-direction:column}
+#map b{font-size:15px;font-weight:600;overflow-wrap:anywhere}#map i{font-style:normal;margin-top:auto;padding-top:3px;font-weight:600}
+#map button:hover{box-shadow:inset 0 0 0 1.5px #8b949b}
+#map .seen{background:#d9dfe3;color:var(--ink)}#map .hit{background:var(--ink);color:#fff}
+#map .bad{background:var(--never);color:#fff}#map .clear{background:#dce6fa;color:#123f9b}#map .ask{background:#ffd666;color:#332600}
+#map .open{outline:3px solid var(--ink);outline-offset:2px}
+.draft{display:flex;flex-direction:column}
+.draft h3{font-size:28px;line-height:1.15;letter-spacing:-.02em;font-weight:600}
+.draft p{margin-top:10px;font-size:16px;line-height:1.45}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;margin-top:14px}
+.facts span{display:block;font-size:14px;color:var(--soft)}.facts b{font-weight:620;overflow-wrap:anywhere}
+.id{font:inherit;font-weight:600;color:var(--fixed);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.sub{font-size:15px;font-weight:620;margin-top:16px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chips button{border:0;border-radius:5px;background:#edf0f2;padding:5px 9px;font-size:14px;line-height:1.4;cursor:pointer;min-height:30px}.chips button:hover{background:#dde2e5}
+.chips [aria-pressed=true]{background:var(--ink);color:#fff}
+.rec{font-size:15px!important;color:#4b5359;overflow-wrap:anywhere;max-height:8.8em;overflow:auto}.rec b{color:var(--ink);font-weight:620}
+.acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:auto;padding-top:18px}
+.acts button.alt{background:none;color:var(--ink);box-shadow:inset 0 0 0 1.5px #8b949b}.acts button.alt:hover{background:#edf0f2}
+.acts p{margin:0;font-weight:600;width:100%}
+.versus{display:grid;grid-template-columns:2fr 3fr;gap:24px;margin-top:22px}.versus.wait{visibility:hidden}
+.versus p{margin-top:4px;color:#4b5359;font-size:15px;line-height:1.45}.versus b{display:block;font-size:20px;font-weight:620;line-height:1.3}
+.wrong{color:var(--never)}.right{color:var(--fixed)}
+.log{margin-top:20px}.log ol{margin:6px 0 0;padding:0;list-style:none;columns:2;column-gap:48px}.log li{break-inside:avoid}
+.log button{border:0;background:none;padding:6px 0;text-align:left;cursor:pointer;width:100%;line-height:1.35}.log button:hover{text-decoration:underline;text-underline-offset:3px}.log span{color:var(--soft)}
+
+.results{display:grid;grid-template-columns:minmax(0,22rem) minmax(0,1fr);gap:28px 64px;align-items:start}
+.pair{display:flex;gap:36px;margin-top:28px}.pair b{display:block;font-size:72px;line-height:1;font-weight:560;letter-spacing:-.04em}.pair span{display:block;margin-top:8px;max-width:9em;line-height:1.3}
+.pair div:first-child b{color:var(--fixed)}.results>div>p{margin-top:20px;color:var(--soft)}
+.grid{max-width:none;margin:0;font-size:16px;line-height:1.3}.grid th{padding:0 0 10px 12px;font-size:15px;vertical-align:bottom}.grid td{padding:0 0 0 12px;height:44px;text-align:left}.grid th{text-align:left}
+.grid tbody tr:hover{background:#f3f5f6}
+.grid td:first-child button{border:0;background:none;padding:8px 0;min-height:44px;width:100%;text-align:left;cursor:pointer;text-decoration:underline;text-decoration-color:#b9c1c6;text-underline-offset:4px}
+.mark{display:inline-block;width:20px;height:20px;border-radius:50%;background:var(--fixed);margin-right:8px;vertical-align:-4px}.mark.no{background:none;box-shadow:inset 0 0 0 3px var(--never)}
+.grid .wrong{font-weight:620}
+
+.gate{display:grid;grid-template-columns:minmax(0,22rem) minmax(0,1fr);gap:28px 64px;align-items:start}
+.gate>div:first-child>p{margin-top:16px;color:var(--soft)}
+.tries{display:flex;flex-wrap:wrap;gap:8px}.tries button{min-height:46px;border:0;border-radius:6px;background:#edf0f2;padding:0 16px;cursor:pointer}.tries button:hover{background:#dde2e5}.tries [aria-pressed=true]{background:var(--ink);color:#fff;font-weight:600}
+.sheet{display:grid;grid-template-columns:8rem minmax(0,1fr);margin:24px 0 0;gap:0}.sheet dt,.sheet dd{font-size:17px;padding:9px 0;margin:0;max-width:none;font-weight:400;line-height:1.45}.sheet dt{color:var(--soft)}.sheet dd{font-weight:500}.sheet .changed{color:var(--never);font-weight:620}
+p.answer{max-width:none}.wrong{color:var(--never)}.right{color:var(--fixed)}.answer{margin-top:18px;font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.02em;min-height:4.4em}.answer small{display:block;font-size:17px;font-weight:400;letter-spacing:0;line-height:1.45;color:var(--ink);margin-top:8px}
+
+.side{display:grid;grid-template-columns:minmax(0,26rem) minmax(0,1fr);gap:24px 64px;align-items:end}
+.side p{margin-top:16px;color:var(--soft)}
+.wide h2+p{margin:16px 0 28px;color:var(--soft)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:24px 64px;margin-top:32px}
+.two p{margin-top:6px}
+dl{display:grid;grid-template-columns:minmax(0,26rem) minmax(0,1fr);gap:22px 64px;margin-top:32px}
+dt{font-weight:620;font-size:20px;line-height:1.3}dd{max-width:62ch}
+.limits dt{font-size:17px}
+details{margin-top:36px}summary{cursor:pointer;font-weight:620;padding:10px 0}details p{margin:8px 0 12px}
+footer{margin-top:112px;padding-bottom:56px;color:var(--soft);font-size:15px}footer p{max-width:90ch}
+@media(max-width:980px){
+ main,footer{padding:0 20px}section{margin-top:80px}footer{margin-top:80px}
+ .work,.side,.record,.two,.results,.gate,dl{grid-template-columns:minmax(0,1fr)}
+ .work{padding-top:28px;gap:28px}.hint{min-height:0}fieldset{margin-top:24px}
+ dl{gap:4px}dd{margin-bottom:20px}#split span{font-size:16px;max-width:10.5em}
+}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0!important}
+@media(max-width:1240px){.desk{grid-template-columns:minmax(0,1fr) 380px}.cases{grid-column:1/-1;padding:14px 20px}.cases legend{padding:0 0 8px}#cases{display:none}#caseSel{display:block}}
+@media(max-width:980px){.desk{grid-template-columns:minmax(0,1fr)}.band{padding:52px 0 44px}.pane{padding:18px 16px}.log ol{columns:1}.sheet dd{margin:0}.pair b{font-size:60px}}
+@media(max-width:620px){#map{grid-template-columns:1fr 1fr;gap:6px}#map button{min-height:0;padding:7px 9px}#map span{display:none}#map i:empty{display:none}#map i{margin:0;padding:0}.versus{grid-template-columns:1fr}.bar{flex-wrap:wrap}.bar .play{width:100%}.bar input{flex:1 0 100%}.now{min-height:108px}.grid td{height:52px;padding-left:10px}.grid th{padding-left:10px}.mark{width:14px;height:14px;margin-right:4px;vertical-align:-2px}.grid{font-size:15px}.grid .wrong .mark{display:none}.sheet{grid-template-columns:5.5rem minmax(0,1fr)}.tries button{flex:1 1 45%;padding:8px 10px}.chips button{min-height:42px;padding:8px 11px}.id{padding:7px 2px;margin:-7px -2px}#map button{min-height:42px}.draft p{line-height:1.6}}
+@media(max-width:360px){.grid{font-size:14px}.grid th,.grid td{padding-left:6px}.grid th:first-child,.grid td:first-child{padding-left:0}.mark{width:11px;height:11px;margin-right:3px}.pair{gap:20px}.pair b{font-size:50px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<div class="work">
+<div class="ask">
+<h1 class="ts-title">/*H1*/</h1>
+<p>/*INTRO*/</p>
+<fieldset><legend>Rank the queue by</legend><div class="seg">
+<label><input type="radio" name="rule" value="cvss"><span>CVSS</span></label>
+<label><input type="radio" name="rule" value="epss" checked><span>EPSS</span></label>
+<label><input type="radio" name="rule" value="both"><span>CVSS × EPSS</span></label>
+</div></fieldset>
+<p class="hint" id="hint"></p>
+<div class="cap"><label class="title" for="cap" id="capLabel"></label><input id="cap" type="range" min="0" step="1"></div>
+<div class="next"><p>No score can catch the red ones. An agent can start work the day they are listed.</p><button class="go" id="watch">Watch the agent</button></div>
+</div>
+<div>
+<figure class="stage"><svg id="plot" role="img" aria-label="One line for each exploited CVE, from publication to listing, lined up on its first Monday review. Use the search field or the buttons below to read each record."></svg>
+<div id="split" role="status"></div></figure>
+<p class="note">Each line runs from publication to CISA’s listing. Blue shows the time gained by fixing first. Time after Monday is compressed.</p>
+<div class="record">
+<div class="find"><label for="q">Find a CVE or product</label>
+<input id="q" list="ids" autocomplete="off" spellcheck="false"><datalist id="ids"></datalist>
+<div class="steps"><button id="prev">Previous CVE</button><button id="next">Next CVE</button></div></div>
+<div id="record" aria-live="polite"></div>
+</div>
+</div>
+</div>
+
+<section class="band" id="agent">
+<h2>An agent that answers the alarm</h2>
+<p>/*AGENTINTRO*/</p>
+<div class="desk">
+<fieldset class="cases pane"><legend>Choose an alarm</legend><select id="caseSel" aria-label="Choose an alarm"></select><div id="cases"></div></fieldset>
+<div class="pane">
+<div class="bar"><button class="play" id="play">Replay run</button><input id="seek" type="range" min="1" step="1" aria-label="Step in the recorded run"></div>
+<div class="now" id="now"></div>
+<div class="maphead"><b>Larkfield Logistics, 19 systems</b><span>Fictional company</span></div>
+<div id="map"></div>
+<div class="versus" id="versus"></div>
+</div>
+<div class="draft pane" id="draft" tabindex="-1"></div>
+</div>
+<details class="log"><summary id="logSum"></summary><ol id="log"></ol></details>
+<p class="sr" id="say" role="status"></p>
+</section>
+
+<section class="results">
+<div><h2>Right on all 12 cases, three times each</h2><div class="pair">/*SCORES*/</div>/*SCORETEXT*/</div>
+<table class="grid"><thead><tr><th>What the case tests</th><th>Agent, 3 runs</th><th>Fixed rules</th></tr></thead><tbody id="grid"></tbody></table>
+</section>
+
+<section class="gate">
+<div><h2>Try to get a bad draft past the check</h2><p>Code checks every draft before a person sees it. These answers come from the agent’s own check, run on its VMware vCenter draft.</p><p>The agent has five tools that read and one that submits a draft. It has no tool that sends a ticket.</p><p><a href="https://github.com/alexandre-sdd/alexandre-sdd.github.io/tree/exploited-before-monday/agent">Read the agent’s code</a></p></div>
+<div><div class="tries" id="tries" role="group" aria-label="Change the draft"></div><dl class="sheet" id="sheet"></dl><p class="answer" id="answer" role="status"></p></div>
+</section>
+
+<section class="wide">
+<h2>The queue needs an alarm beside it</h2>
+<p>A ranked queue decides what to fix next. An alarm starts work the day a CVE is listed. The bars count the CVEs the queue had not fixed by then, with the score and capacity chosen above.</p>
+<figure><svg id="alarm" role="img"></svg></figure>
+<div class="two">
+<div><h3>What the queue needs</h3><p>Public scores are the same for every company. Exposure, owner and business role should move a finding up or down. In Cogent’s product, Agent Policies hold that context.</p></div>
+<div><h3>What the alarm needs</h3><p>The useful measures are time to find affected assets, time to reach the right owner, and how many alarms concern software the company does not run. An Agent Automation with an event trigger fits that job.</p></div>
+</div>
+</section>
+
+<section class="side">
+<div><h2>/*H2CURVE*/</h2>
+<p>/*PCURVE*/</p></div>
+<figure><svg id="curve" role="img"></svg></figure>
+</section>
+
+<section>
+<h2>What I would measure in a first deployment</h2>
+<dl>
+<dt>Replay the customer’s year</dt><dd>Run this same replay on their scanner exports and closed tickets. It shows which exploited CVEs they had, and which ones their own process reached in time.</dd>
+<dt>Preview each policy on it</dt><dd>Cogent’s Rule Preview shows which records a policy changes. I would add how many exploited CVEs it would have moved up, and how many it would have buried.</dd>
+<dt>Split the misses</dt><dd>Keep “ranked too low” apart from “never had a chance”. The first calls for a better policy. The second calls for a faster trigger.</dd>
+</dl>
+</section>
+
+<section>
+<h2>How far this result goes</h2>
+<dl class="limits">/*LIMITS*/</dl>
+<details><summary>How the replay works</summary>/*METHOD*/</details>
+</section>
+</main>
+<footer><p><a href="https://alexandre-sdd.github.io/work/">Alexandre Sepúlveda de Dietrich</a>. Independent analysis of public data, not affiliated with Cogent, CISA, NIST or FIRST. Data: CISA Known Exploited Vulnerabilities catalog, NVD and its change history, EPSS by FIRST. Snapshot of January 1, 2027.</p></footer>
+<script>
+const D=/*DATA*/;
+const $=s=>document.querySelector(s),NS='http://www.w3.org/2000/svg';
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const day=s=>Date.parse(s+'T00:00Z')/864e5,Y0=day('2026-01-01');
+const fmt=(s,y)=>new Date(s+'T00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC',...(y?{year:'numeric'}:{})});
+const NAME={cvss:'CVSS',epss:'EPSS',both:'CVSS × EPSS'};
+const items=D.items.map((x,i)=>({...x,i})).sort((a,b)=>a.listed<b.listed?-1:a.listed>b.listed?1:a.id<b.id?-1:1);
+let rule='epss',cap=D.capacity.indexOf(100),sel=Math.max(0,items.findIndex(x=>x.id===D.start));
+const weekOf=x=>D.fixed[rule][cap][x.i];
+const state=x=>!x.weeks.length?'never':weekOf(x)>=0?'fixed':'missed';
+const count=(r,c)=>D.fixed[r][c].filter(v=>v>=0).length;
+const width=el=>el.parentNode.clientWidth;
+const t=(x,y,s,a='start',c='')=>`<text x="${x}" y="${y}" text-anchor="${a}" class="${c}">${s}</text>`;
+const plural=(n,s)=>n+' '+s+(n===1?'':'s');
+
+const HINT={cvss:'CVSS rates how severe a vulnerability is, from 0 to 10.',epss:'EPSS estimates the chance of exploitation in the next 30 days.',both:'Severity multiplied by the chance of exploitation.'};
+// Rows: CVEs listed before their first Monday, then the others by time from that Monday to listing.
+const gap=x=>day(x.listed)-day(x.first);
+const rows=items.map((x,n)=>({n,x,from:Math.min(day(x.pub)-day(x.first),gap(x)),to:gap(x)}))
+ .sort((a,b)=>(a.x.weeks.length>0)-(b.x.weeks.length>0)||(a.x.weeks.length?a.to-b.to:b.to-a.to||b.from-a.from)||a.n-b.n);
+const never=rows.filter(r=>!r.x.weeks.length).length;
+let geo;
+function plot(){
+ const W=width($('#plot')),phone=W<560,T=30,B=34,BREAK=14,h=phone?1.75:1.95,H=T+rows.length*h+BREAK+B,L=phone?4:8;
+ const M=L+(W-L)*(phone?.27:.25),far=Math.log1p(238/7);
+ // Each day up to Monday is one even step, so a same-day listing still has a width.
+ // After Monday the scale compresses so eight months fit.
+ const X=d=>d<1?M-3+(d-1)*(M-3-L)/12:M+3+Math.log1p(d/7)/far*(W-M-14);
+ const end=r=>r.to<1?X(r.to+.999):X(r.to);
+ const Y=i=>T+i*h+(i>=never?BREAK:0);
+ let o='';
+ (phone?[[1,'1'],[4,'4'],[34,'34 weeks']]:[[1,'1'],[4,'4'],[12,'12'],[34,'34 weeks']]).forEach(([w,s])=>o+=`<path d="M${X(w*7)} ${T}V${H-B}" stroke="#e9ecee"/>`+t(X(w*7),H-B+20,s,w===34?'end':'middle'));
+ o+=t(X(-7),H-B+20,phone?'−1':'1 week before','middle');
+ rows.forEach((r,i)=>{const s=state(r.x),y=Y(i)+h/2,w=weekOf(r.x),c=s==='never'?'#d33a12':'#aab2b8';
+  const a=X(r.from),b=end(r),late=s==='fixed'?day(D.cuts[w])-day(r.x.first):0,f=late?X(late):M;
+  o+=`<path d="M${a} ${y}H${b}" stroke="${c}" stroke-width="${h-.45}"/>`;
+  if(s==='fixed')o+=`<path d="M${Math.min(f,b-3)} ${y}H${b}" stroke="#1550c4" stroke-width="${h-.1}"/>`});
+ o+=`<path d="M${M} ${T-4}V${H-B+4}" stroke="#14171a" stroke-width="2.5"/>`+`<text x="${M}" y="16" text-anchor="middle" class="key">First Monday review</text>`;
+ const i=rows.findIndex(r=>r.n===sel),r=rows[i],y=Y(i)+h/2,a=X(r.from),b=end(r);
+ o+=`<rect x="${a-4}" y="${y-5}" width="${b-a+8}" height="10" rx="5" fill="#fff" stroke="#14171a" stroke-width="2.5"/>`+`<path d="M${a} ${y}H${b}" stroke="${{never:'#d33a12',missed:'#8b949b',fixed:'#1550c4'}[state(r.x)]}" stroke-width="4"/>`;
+ $('#plot').setAttribute('viewBox',`0 0 ${W} ${H}`);$('#plot').style.height=H+'px';$('#plot').innerHTML=o;
+ geo={T,h,BREAK,M,W,phone};
+ // The counts sit in the empty space their own lines leave.
+ const at=(k,x,y,size)=>{const e=$('#split .'+k);e.style.left=x+'px';e.style.top=y+'px';e.querySelector('b').style.fontSize=size+'px'};
+ const mid=T+never*h;
+ at('never',M+(phone?18:36),T+(phone?50:38),phone?84:148);
+ const col=M+(W-M)*(phone?.5:.4);
+ at('fixed',col,mid+(phone?-58:-34),phone?40:60);at('missed',phone?col:M+(W-M)*.7,mid+(phone?36:-34),phone?40:60);
+}
+function record(){
+ const x=items[sel],s=state(x),w=weekOf(x),name=NAME[rule],k=D.capacity[cap];
+ const span=x.lag<0?`${plural(-x.lag,'day')} before its NVD record appeared`:x.lag===0?'the day it was published':`${plural(x.lag,'day')} after publication`;
+ const v=s==='never'?'Listed before its first Monday review. No ranking could have picked it in time.':
+  s==='fixed'?`Fixed in the ${fmt(D.cuts[w])} review, ${plural(day(x.listed)-day(D.cuts[w]),'day')} before listing.`:
+  `In ${plural(x.weeks.length,'Monday queue')} before listing. ${name} never ranked it in the week’s first ${k}.`;
+ const shown=x.weeks.slice(0,4);
+ $('#record').innerHTML=`<h3>${esc(x.vendor)} ${esc(x.product)}</h3><p class="what">${x.id}</p>
+ <p class="verdict ${s}">${v}</p>
+ <p class="what">Published ${fmt(x.pub)}. Listed ${fmt(x.listed)}, ${span}. CISA’s deadline for federal agencies was ${fmt(x.due,x.due>'2026-12-31')}.</p>`+
+ (shown.length?`<table><thead><tr><th>Monday</th><th>CVSS then</th><th>EPSS then</th></tr></thead><tbody>${shown.map(([j,c,e])=>`<tr${j===w?' class="hit"':''}><td>${fmt(D.cuts[j])}${j===w?', fixed':''}</td><td>${c??'none yet'}</td><td>${e==null?'none yet':(100*e).toFixed(e<.01?2:1)+'%'}</td></tr>`).join('')}</tbody></table>`+(x.weeks.length>4?`<p class="what">First 4 of ${x.weeks.length} Mondays.${w>x.weeks[3][0]?' The fix came in a later week.':''}</p>`:''):'')+
+ `<p class="what"><a href="https://nvd.nist.gov/vuln/detail/${x.id}">Open the NVD record</a></p>`+(c=>c<0?'':`<button class="go" data-case="${c}">Watch the agent on this CVE</button>`)(A.cases.findIndex(c=>c.cve===x.id));
+}
+function split(){
+ const n={never:0,missed:0,fixed:0};items.forEach(x=>n[state(x)]++);
+ const label={never:'listed before their first Monday review',missed:'seen, but not fixed in time',fixed:'fixed before listing'};
+ $('#split').innerHTML=Object.keys(n).map(k=>`<div class="${k}"><b>${n[k]}</b><span>${label[k]}</span></div>`).join('');
+ $('#hint').textContent=HINT[rule];
+ const k=D.capacity[cap],share=100*k*52/D.population;
+ $('#capLabel').textContent=`Fix ${k.toLocaleString('en-US')} CVEs a week, about ${share<1?share.toFixed(1):Math.round(share)}% of new ones`;
+ $('#cap').setAttribute('aria-valuetext',k+' CVEs a week');
+}
+function curve(){
+ const el=$('#curve'),W=width(el),phone=W<560,H=phone?330:400,L=34,R=phone?112:150,T=34,B=52,max=160;
+ const c=D.capacity,X=k=>L+Math.log(k/c[0])/Math.log(c.at(-1)/c[0])*(W-L-R),Y=v=>H-B-v/max*(H-T-B);
+ let h='';[0,50,100].forEach(v=>h+=`<path d="M${L} ${Y(v)+.5}H${W-R}" stroke="#e9ecee"/>`+t(L-8,Y(v)+5,v,'end'));
+ c.filter((k,i)=>!phone||[0,2,3,5,8].includes(i)).forEach(k=>h+=t(X(k),H-B+22,k.toLocaleString('en-US'),'middle'));
+ h+=t((L+W-R)/2,H-4,'CVEs fixed per week','middle');
+ h+=`<path d="M${L} ${Y(D.reachable)}H${W-R}" stroke="#d33a12" stroke-width="2.5"/>`+t(L,Y(D.reachable)-9,phone?`${D.reachable}, the weekly ceiling`:`${D.reachable} is the most any Monday ranking could reach`,'start','key');
+ const ends=Object.keys(NAME).map(r=>({r,y:Y(count(r,c.length-1))})).sort((a,b)=>a.y-b.y);
+ ends.forEach((e,i)=>{if(i)e.y=Math.max(e.y,ends[i-1].y+19)});
+ const col={cvss:'#737c83',epss:'#1550c4',both:'#14171a'};
+ ends.forEach(({r,y})=>{const on=r===rule;
+  h+=`<path d="M${c.map((k,i)=>X(k)+' '+Y(count(r,i))).join('L')}" fill="none" stroke="${col[r]}" stroke-width="${on?3.5:1.8}" ${r==='both'?'stroke-dasharray="6 4"':''}/>`;
+  h+=`<text x="${W-R+10}" y="${y+5}" style="fill:${col[r]};font-weight:${on?700:500}">${NAME[r]} ${count(r,c.length-1)}</text>`});
+ const v=count(rule,cap);h+=`<circle cx="${X(c[cap])}" cy="${Y(v)}" r="6" fill="${col[rule]}" stroke="#fff" stroke-width="2"/>`+(cap===c.length-1?'':`<text x="${Math.max(L,X(c[cap])-40)}" y="${Y(v)-14}" class="key">${NAME[rule]} ${v}</text>`);
+ el.setAttribute('viewBox',`0 0 ${W} ${H}`);el.style.height=H+'px';el.innerHTML=h;
+ el.setAttribute('aria-label',Object.keys(NAME).map(r=>NAME[r]+': '+c.map((k,i)=>count(r,i)+' at '+k).join(', ')).join('. '));
+}
+function alarm(){
+ const el=$('#alarm'),W=width(el),H=230,L=34,R=8,T=34,B=30,n=Array(53).fill(0);
+ items.forEach(x=>{if(state(x)!=='fixed')n[Math.floor((day(x.listed)-Y0)/7)]++});
+ const sum=n.reduce((a,b)=>a+b),max=Math.max(...n),top=Math.ceil(max/5)*5,bw=(W-L-R)/53,Y=v=>H-B-v/top*(H-T-B);
+ let h='';for(let v=0;v<=top;v+=5)h+=`<path d="M${L} ${Y(v)+.5}H${W-R}" stroke="#e9ecee"/>`+t(L-8,Y(v)+5,v,'end');
+ n.forEach((v,i)=>h+=`<rect x="${L+i*bw+1}" y="${Y(v)}" width="${Math.max(1,bw-2)}" height="${Y(0)-Y(v)}" fill="#d33a12"/>`);
+ for(let m=0;m<12;m+=W<560?3:1){const s=`2026-${String(m+1).padStart(2,'0')}-01`;h+=t(L+(day(s)-Y0)/7*bw,H-6,new Date(s+'T00:00Z').toLocaleDateString('en-US',{month:'short',timeZone:'UTC'}))}
+ h+=t(L,16,W<560?`${sum} alarms, ${(sum/52).toFixed(1)} a week, ${max} at most`:`${sum} alarms in the year. ${(sum/52).toFixed(1)} in an average week, ${max} in the busiest.`,'start','key');
+ el.setAttribute('viewBox',`0 0 ${W} ${H}`);el.style.height=H+'px';el.innerHTML=h;el.setAttribute('aria-label',`${sum} alarms, at most ${max} in a week`);
+}
+function draw(){split();plot();record();curve();alarm()}
+function pick(n){sel=(n+items.length)%items.length;plot();record()}
+document.querySelectorAll('[name=rule]').forEach(r=>r.onchange=()=>{rule=r.value;draw()});
+$('#cap').max=D.capacity.length-1;$('#cap').value=cap;$('#cap').oninput=e=>{cap=+e.target.value;draw()};
+$('#plot').onclick=e=>{const y=e.clientY-$('#plot').getBoundingClientRect().top-geo.T;
+ const cut=never*geo.h,i=Math.floor((y>cut?Math.max(cut,y-geo.BREAK):y)/geo.h);if(i>=0&&i<rows.length)pick(rows[i].n)};
+$('#prev').onclick=()=>pick(sel-1);$('#next').onclick=()=>pick(sel+1);
+$('#ids').innerHTML=items.map(x=>`<option value="${x.id}">${esc(x.vendor+' '+x.product)}</option>`).join('');
+$('#q').oninput=e=>{const q=e.target.value.trim().toLowerCase();e.target.setCustomValidity('');if(q.length<3)return;
+ const n=items.findIndex(x=>(x.id+' '+x.vendor+' '+x.product).toLowerCase().includes(q));
+ if(n>=0)pick(n);else $('#record').innerHTML='<p class="verdict">No exploited CVE from 2026 matches that search.</p>'};
+// ---------- recorded agent runs
+const A=/*AGENT*/,G=/*GATE*/;
+const KIND={ticket:'Open a ticket',not_affected:'Not affected',needs_person:'Ask a person'};
+const title=x=>{const a=A.records['ADV-'+x.cve.split('-')[2]];const p=a.product.replace(/ \(FMC\)/,'');return /Community/.test(p)||p===a.vendor?a.vendor:p.startsWith('VMware')?p:a.vendor+' '+p};
+const asset=i=>A.records[i]?.host||i,choice={},systems=Object.values(A.records).filter(r=>r.host);
+const SHORT={'Microsoft SharePoint Server Subscription Edition':'SharePoint Server','Microsoft SharePoint Online':'SharePoint Online','GitLab EE (self-managed)':'GitLab EE','Cisco Secure Firewall ASA 3110':'Cisco ASA 3110','VMware vCenter Server':'VMware vCenter','Microsoft Exchange Online':'Exchange Online','Microsoft Exchange Server 2016':'Exchange Server 2016','MLflow Tracking Server':'MLflow'};
+const MISS={'CVE-2026-88771':'The script looks for “NetScaler”. It finds the patched gateway and misses the server recorded under its old name, Citrix ADC.','CVE-2026-123890':'The advisory names each affected version, such as “8.0 update2”. The script only compares number ranges, so it finds no match.','CVE-2026-94127':'The version is in the affected range, so the script opens a ticket. It cannot read that the flaw needs a setting this system does not use.'};
+let ac=Math.max(0,A.cases.findIndex(c=>location.hash==='#'+c.cve)),st,timer=0,open=null;
+if(!location.hash.startsWith('#CVE'))ac=1;
+const label=id=>{const r=A.records[id];return r.host||(id.startsWith('ADV')?'Advisory':id.startsWith('POL')?'Policy: '+r.title.toLowerCase():id.startsWith('TKT')?'Ticket '+id.slice(4):id.startsWith('TEAM')?'Team: '+r.name:'Service: '+r.name.toLowerCase())};
+function rec(x){
+ const head=x.host?`${x.host}, ${x.product}`:x.title||x.name||title({cve:x.cve});
+ const rest=x.host?`${x.version==='SaaS'?'Cloud service':x.version==='unknown'?'Version unknown':'Version '+x.version}. ${x.status==='retired'?'Retired':x.environment==='lab'?'Lab system':'Production system'}${x.exposure==='internet'?', reachable from the internet':x.exposure==='internal'?', internal only':''}. ${x.note?'Note: '+x.note:''}`:
+  x.description?x.description:x.text?x.text:x.asset?`Assigned to ${x.assignee}. Closed ${fmt(x.closed,1)}.`:
+  'accountable_team' in x?`Accountable team: ${x.accountable_team||'none listed'}.`:x.status==='closed'?`Closed. ${x.note||''}. Successor: ${x.successor}.`:'Active team.';
+ return `<b>${esc(x.record)}. ${esc(head)}</b><br>${esc(rest)}`}
+const names=s=>s.result.map(r=>r.host).join(', ');
+function stepText(s){
+ const n=Array.isArray(s.result)?s.result.length:0,a=s.args;
+ if(s.tool==='get_advisory')return ['Read the advisory',title({cve:a.cve})+', '+a.cve];
+ if(s.tool==='get_policy')return ['Read the company policy',plural(n,'rule')];
+ if(s.tool==='search_inventory')return [`Searched the inventory for “${a.query}”`,n?n>4?`Found ${n} systems`:'Found '+names(s):'No match'];
+ if(s.tool==='get_service')return [`Looked up who owns ${s.result[0]?.name.toLowerCase()||a.service}`,s.result[1]?.status==='closed'?`${s.result[0].accountable_team}, a team that has closed`:s.result[0]?.accountable_team||'No team listed'];
+ if(s.tool==='search_tickets')return [`Checked past tickets for ${asset(a.asset)}`,n?'Found '+plural(n,'ticket'):'No ticket'];
+ return s.result.accepted?['Submitted the draft','It now waits for a person to approve it']:['Draft refused by the check',s.result.errors.join(' ')]}
+const ids=s=>Array.isArray(s.result)?s.result.map(r=>r.record).filter(r=>A.records[r]):[];
+const link=s=>esc(s).replace(/\b(?:ADV|INV|POL|TEAM|TKT)-\d+\b|\bSVC-[A-Z]+\b/g,m=>A.records[m]?`<button class="id" data-rec="${m}">${m}</button>`:m).replace(/\b2026-(\d\d)-(\d\d)\b/g,m=>fmt(m));
+function cases(){
+ const say=c=>choice[c.cve]?choice[c.cve]==='ok'?'Approved':'Sent back':'';
+ $('#cases').innerHTML=A.cases.map((c,i)=>`<button data-i="${i}" aria-pressed="${i===ac}"><b>${esc(title(c))}</b><small>${say(c)||esc(c.tests)}</small></button>`).join('');
+ $('#caseSel').innerHTML=A.cases.map((c,i)=>`<option value="${i}"${i===ac?' selected':''}>${esc(title(c))}${say(c)?', '+say(c).toLowerCase():''}</option>`).join('');
+}
+function show(){
+ const x=A.cases[ac],d=x.draft,N=x.steps.length,end=st===N,s=x.steps[st-1],past=new Set(x.steps.slice(0,st).flatMap(ids)),hit=new Set(ids(s));
+ const [a,b]=stepText(s);
+ $('#seek').max=N;$('#seek').value=st;$('#seek').setAttribute('aria-valuetext',`Step ${st} of ${N}. ${a}`);
+ $('#play').textContent=timer?'Pause':end||st===1?'Replay run':'Continue';
+ $('#now').innerHTML=`<b>${esc(a)}</b><span>${esc(b)}. Step ${st} of ${N}, ${s.t.toFixed(1)} s.</span>`;
+ $('#map').innerHTML=systems.map(r=>{const i=r.record,c=end?d.assets.includes(i)?d.decision==='ticket'?'bad':'ask':d.evidence.includes(i)?'clear':past.has(i)?'seen':'':hit.has(i)?'hit':past.has(i)?'seen':'';
+  const w={bad:'Needs the fix',ask:'Needs an answer',clear:'Not affected',hit:'Found now',seen:'Found'}[c]||'';
+  return `<button class="${c}${open===i?' open':''}" data-rec="${i}"><b>${esc(r.host==='larkfield (tenant)'?'Cloud tenant':r.host)}</b><span>${esc(SHORT[r.product]||r.product)}</span><i>${w}</i></button>`}).join('');
+ $('#versus').classList.toggle('wait',!end);
+ const fact=(k,v)=>`<div><span>${k}</span><b>${v?esc(v):'Not decided'}</b></div>`;
+ const facts=!end?fact('System')+fact('Owner')+fact('Priority')+fact('Due'):d.decision==='ticket'?fact('System',d.assets.map(asset).join(', '))+fact('Owner',d.owner_team)+fact('Priority',d.priority)+fact('Due',fmt(d.due)):d.decision==='needs_person'?fact('System',d.assets.map(asset).join(', ')):'';
+ const list=end?d.evidence.filter(e=>A.records[e]):[...past],done=choice[x.cve],left=A.cases.filter(c=>!choice[c.cve]).length;
+ if(!open||!list.includes(open)&&!A.records[open].host)open=end?d.assets[0]||list.find(e=>e.startsWith('INV'))||list[0]:null;
+ $('#draft').innerHTML=`<h3>${end?KIND[d.decision]:'No draft yet'}</h3><p class="what" style="margin-top:4px">${esc(title(x))}, ${x.cve}</p>`+(facts?`<div class="facts">${facts}</div>`:'')+
+  (end?`<p>${link(d.reason)}</p>`+(d.action?`<p><b>${d.decision==='needs_person'?'Question':'Next step'}.</b> ${link(d.action)}</p>`:''):'')+
+  `<p class="sub">${end?'Evidence for this draft':'Records read so far'}</p><div class="chips">${list.map(e=>`<button data-rec="${e}" aria-pressed="${e===open}">${esc(label(e))}</button>`).join('')}</div>`+
+  (open?`<p class="rec" tabindex="0">${rec(A.records[open])}</p>`:'')+
+  (end?`<div class="acts">`+(done?`<p>${done==='ok'?'Approved. This demo sends nothing.':'Sent back. This demo does not rerun the agent.'}</p>${left?'<button data-do="next">Open next alarm</button>':''}<button class="alt" data-do="">Undo</button>`:`<button data-do="ok">Approve draft</button><button class="alt" data-do="no">Send back</button>`)+'</div>':'');
+ document.querySelectorAll('#log button').forEach((e,i)=>e.style.fontWeight=i===st-1?620:400);
+}
+function load(i,play){
+ stop();ac=i;open=null;const x=A.cases[ac],N=x.steps.length;st=N;cases();
+ const g=x.runs.filter(r=>r.ok).length,ok=x.baseline.ok;
+ $('#versus').innerHTML=`<div><p style="margin:0">Agent</p><b class="right">${KIND[x.draft.decision]}</b><p>Correct in ${g} of ${x.runs.length} runs. This one took ${Math.round(x.seconds)} seconds and ${plural(N,'tool call')}.</p></div><div><p style="margin:0">Script with fixed rules</p><b class="${ok?'right':'wrong'}">${KIND[x.baseline.decision]}${ok?'':', which is wrong'}</b><p>${ok?'Correct. This case does not need an agent.':MISS[x.cve]}</p></div>`;
+ $('#logSum').textContent=`See all ${N} tool calls`;
+ $('#log').innerHTML=x.steps.map((s,j)=>{const [a,b]=stepText(s);return `<li><button data-step="${j+1}">${esc(a)}. <span>${esc(b)}</span></button></li>`}).join('');
+ $('#draft').style.minHeight='';show();if(play)start();
+}
+function stop(){clearTimeout(timer);timer=0}
+function start(){
+ const x=A.cases[ac],N=x.steps.length;if(st===N){$('#draft').style.minHeight=$('#draft').offsetHeight+'px';st=1;open=null}
+ const tick=()=>{if(st>=N){stop();show();$('#say').textContent=`Run finished. ${KIND[x.draft.decision]}.`;return}
+  // Recorded speed. Calls made together still show for a moment each.
+  timer=setTimeout(()=>{st++;open=null;tick()},Math.max(320,1000*(x.steps[st].t-x.steps[st-1].t)));show()};
+ tick();
+}
+function watch(i){load(i,true);$('.desk').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});$('#play').focus({preventScroll:true})}
+$('#cases').onclick=e=>{const b=e.target.closest('button');if(!b)return;load(+b.dataset.i);$(`#cases [data-i="${ac}"]`).focus({preventScroll:true})};
+$('#caseSel').onchange=e=>load(+e.target.value);
+$('#play').onclick=()=>{if(timer){stop();show()}else start()};
+$('#seek').oninput=e=>{stop();st=+e.target.value;open=null;show()};
+$('#log').onclick=e=>{const b=e.target.closest('button');if(b){stop();st=+b.dataset.step;open=null;show()}};
+$('#agent').addEventListener('click',e=>{const b=e.target.closest('[data-rec]');if(!b)return;const box=b.parentNode.id==='map'?'#map':b.className==='id'?'':'.chips';
+ if(timer)stop();open=b.dataset.rec;show();(box&&$(`${box} [data-rec="${open}"]`)||$('.draft .rec')).focus({preventScroll:true});$('.draft .rec').scrollIntoView({block:'nearest'})});
+$('#draft').addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(!b)return;const k=A.cases[ac].cve,v=b.dataset.do;
+ if(v==='next'){let i=ac;do i=(i+1)%A.cases.length;while(choice[A.cases[i].cve]);watch(i);return}
+ if(v)choice[k]=v;else delete choice[k];cases();show();$('#draft .acts button').focus({preventScroll:true})});
+$('#watch').onclick=()=>watch(1);
+$('#record').addEventListener('click',e=>{const b=e.target.closest('[data-case]');if(b)watch(+b.dataset.case)});
+$('#grid').innerHTML=A.cases.map((c,i)=>`<tr><td><button data-i="${i}">${esc(c.tests)}</button></td><td>${c.runs.map(r=>`<span class="mark${r.ok?'':' no'}"></span>`).join('')}<span class="sr">${c.runs.filter(r=>r.ok).length} of ${c.runs.length} correct</span></td><td${c.baseline.ok?'':' class="wrong"'}><span class="mark${c.baseline.ok?'':' no'}"></span>${c.baseline.ok?'<span class="sr">Correct</span>':'Said “'+KIND[c.baseline.decision].toLowerCase()+'”'}</td></tr>`).join('');
+$('#grid').onclick=e=>{const b=e.target.closest('button');if(b)watch(+b.dataset.i)};
+// ---------- the draft check, with answers saved from agent/tools.py
+let gt=1;
+function gate(){const g=G.tries[gt],d=g.draft,row=(k,f,v)=>`<dt>${k}</dt><dd${g.field===f?' class="changed"':''}>${esc(v)||'Empty'}</dd>`;
+ const why={evidence:d.evidence.length?'The agent never opened record INV-101 in this run, so it cannot cite it.':'A decision needs at least one record behind it.',owner_team:'Virtualization is not an active team. The catalog names Core Infrastructure as its successor.',due:'A ticket needs a due date.'}[g.field];
+ $('#tries').innerHTML=G.tries.map((t,i)=>`<button data-i="${i}" aria-pressed="${i===gt}">${t.label}</button>`).join('');
+ $('#sheet').innerHTML=row('System','assets',d.assets.map(asset).join(', '))+row('Owner','owner_team',d.owner_team)+row('Priority','priority',d.priority)+row('Due','due',d.due&&fmt(d.due))+row('Evidence','evidence',d.evidence.join(', '));
+ $('#answer').className='answer '+(g.errors.length?'wrong':'right');$('#answer').innerHTML=g.errors.length?`Draft refused<small>${why}</small>`:'Draft accepted<small>It goes to a person for approval.</small>'}
+$('#tries').onclick=e=>{const b=e.target.closest('button');if(!b)return;gt=+b.dataset.i;gate();$(`#tries [data-i="${gt}"]`).focus({preventScroll:true})};
+gate();load(ac);if(location.hash.startsWith('#CVE'))$('#agent').scrollIntoView();
+let w0=0;new ResizeObserver(()=>{if(innerWidth!==w0){w0=innerWidth;draw()}}).observe(document.body);draw();
+</script>
+</body>
+</html>
