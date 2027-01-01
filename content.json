@@ -797,7 +797,7 @@
           "Client communication"
         ],
         "evidenceLevel": "public",
-        "evidenceNotes": "The channel-size report is public. The team repository is private. The data is an observational snapshot and does not establish what causes growth.",
+        "evidenceNotes": "The public PDF is my sub-report on channel size, one subtopic of the project. It is not the team's final report. The team repository is private. The data is an observational snapshot and does not establish what causes growth.",
         "nextImprovements": [
           "Follow the same channels over time to test whether regularity changes before growth does.",
           "Rerun the prediction model on the final dataset."

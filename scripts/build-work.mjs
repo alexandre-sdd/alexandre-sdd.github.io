@@ -22,7 +22,7 @@ const writeupLabels={
  'codebase-analyzer':'Product brief'
 };
 const reportTitles={
- 'youtube-channel-growth':'What Makes a YouTube Channel Big?',
+ 'youtube-channel-growth':'Channel-size sub-report: What Makes a YouTube Channel Big?',
  'appointment-scheduling-dynamics':'Two-class simulation note',
  'chanel-europe-analytics-pipeline':'Combination Outlier Detection',
  'patient-ventilator-synchronization':'Patient–Ventilator Synchronization report',

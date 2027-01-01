@@ -101,7 +101,7 @@ export const projectResources = [
     "role": "I wrote the channel-size study, refactored the team's pre-publish prediction pipeline and added time-aware cross-validation. The wider project was completed by a team of five.",
     "result": "Larger channels publish on a steadier schedule. Cadence added more to the channel-size regression than format, timing or engagement did when each was tested separately.",
     "report": {
-      "title": "What Makes a YouTube Channel Big?",
+      "title": "Channel-size sub-report: What Makes a YouTube Channel Big?",
       "url": "/assets/projects/YouTube_Channel_Size.pdf",
       "preview": "/assets/projects/previews/youtube-channel-growth-report.webp"
     }
