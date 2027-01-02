@@ -1,4 +1,5 @@
 /* Schema and feature layout for the Career CRM page. Type, color and reading layout come from base.css, styles.css and youtube-growth.css. */
+.crm-scene {width:100%;max-width:760px;margin-top:12px;border:1px solid var(--line);border-radius:16px}
 .crm-features {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 60px;margin:14px 0 0}
 .crm-features dt {font-weight:600;font-size:1.125rem}
 .crm-features dd {margin:6px 0 0}

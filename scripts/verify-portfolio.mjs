@@ -94,7 +94,7 @@ try {
    try {
      await page.goto(site+'/work/#projects');
      const previews=page.locator('.project-preview img');
-     assert.equal(await previews.count(),4);
+     assert.equal(await previews.count(),5);
      for(const image of await previews.all()) {
        await image.scrollIntoViewIfNeeded();
        await image.evaluate(img=>img.decode());
@@ -289,7 +289,7 @@ try {
   assert.equal(await latest.getByRole('link',{name:'Open repository'}).getAttribute('href'), 'https://github.com/alexandre-sdd/zeit-project');
   assert.equal(await latest.locator('.artifact-panel').count(),0);
   await page.goto(`${site}/work/#career-crm`);
-  await page.locator('#case-studies').getByRole('heading',{name:'Career CRM',exact:true}).waitFor();
+  await page.locator('#projects').getByRole('heading',{name:'Career CRM',exact:true}).waitFor();
   for (const id of ['childcare-deserts-nyc','appointment-scheduling-dynamics','emerging-market-fx-forecasting','dna-plasmid-closure','luma']) {
     assert.equal(await page.locator(`#case-studies #${id}`).count(),1);
   }

@@ -1,4 +1,4 @@
-"""Draw the CHANEL, Tomorrow You and Zeit previews on the interview's own pixel grid.
+"""Draw the CHANEL, Tomorrow You, Zeit and Career CRM previews on the interview's own pixel grid.
 
 Run from the repository root: python3 scripts/thumbnails/draw.py
 Needs Pillow and rsvg-convert. Canvas is 360 x 225, enlarged four times.
@@ -184,14 +184,15 @@ def zeit():
     return im
 
 
-def person(p, cx, cy, s, hair, light, coat, shirt, style='now'):
+def person(p, cx, cy, s, hair, light, coat, shirt, style='now', skin='#f0bd94', shade='#d99a73', specs=True):
     """One face at every age: same glasses, same smile. s is the head half-width."""
-    skin, shade, e = '#f0bd94', '#d99a73', lambda x0, y0, x1, y1, c: p.d.ellipse(
+    e = lambda x0, y0, x1, y1, c: p.d.ellipse(
         [round(v) for v in (cx + x0 * s, cy + y0 * s, cx + x1 * s, cy + y1 * s)], fill=c)
     b = lambda x, y, w, h, c: p.box(round(cx + x * s), round(cy + y * s), max(1, round(w * s)), max(1, round(h * s)), c)
     for o, c in ((1, INK), (0, coat)):
         p.d.polygon([(round(cx + x * s) + (o if x > 0 else -o), round(cy + y * s) - o) for x, y in
                      ((-.5, 1.3), (.5, 1.3), (1.3, 1.62), (1.62, 1.95), (1.78, 2.6), (1.8, 5), (-1.8, 5), (-1.78, 2.6), (-1.62, 1.95), (-1.3, 1.62))], fill=c)
+    if style == 'long': e(-1.3, -1.3, 1.3, 1.75, hair)
     b(-.38, .9, .76, .55, shade)
     p.d.polygon([(round(cx + x * s), round(cy + y * s)) for x, y in ((-.5, 1.36), (-.3, 1.3), (0, 1.55), (.3, 1.3), (.5, 1.36), (0, 2.5))], fill=shirt)
     b(-.02, 2.5, .06, 2.4, INK)
@@ -206,9 +207,9 @@ def person(p, cx, cy, s, hair, light, coat, shirt, style='now'):
         e(-1.45, -1.82, 1.1, -.72, INK); e(-1.15, -1.62, .1, -1.2, DEEP)
     for x in (-.45, .45):
         r = .36
-        p.d.ellipse([round(cx + (x - r) * s), round(cy + (-.18 - r + .1) * s), round(cx + (x + r) * s), round(cy + (-.18 + r + .1) * s)], outline=INK, width=1 if s < 20 else 2)
+        if specs: p.d.ellipse([round(cx + (x - r) * s), round(cy + (-.18 - r + .1) * s), round(cx + (x + r) * s), round(cy + (-.18 + r + .1) * s)], outline=INK, width=1 if s < 20 else 2)
         b(x - .07, -.12, .16, .2, INK)
-    b(-.1, -.1, .2, .08, INK)
+    if specs: b(-.1, -.1, .2, .08, INK)
     b(-.06, .2, .16, .2, shade)
     b(-.26, .66, .52, .09, INK); b(-.36, .58, .12, .09, INK); b(.26, .58, .12, .09, INK); b(-.43, .5, .08, .09, INK); b(.37, .5, .08, .09, INK)
 
@@ -269,6 +270,58 @@ def tomorrow():
     return im
 
 
-for name, draw in (('chanel-register', chanel), ('zeit-week', zeit), ('tomorrow-futures', tomorrow)):
+CASE = ['.....######.....', '.....#....#.....', '################', '################', '################', '#######oo#######',
+        'oooooooooooooooo', '#######oo#######', '################', '################', '################']
+MAIL = ['################', '##oooooooooooo##', '#o##oooooooo##o#', '#ooo##oooo##ooo#', '#ooooo####ooooo#', '#oooooooooooooo#',
+        '#oooooooooooooo#', '#oooooooooooooo#', '################']
+
+
+def crm():
+    im = scene(60); p = Pen(im)
+    quay(p)
+    rows = (58, 114, 170)
+    # Contacts live in the brick building, open roles in the office tower.
+    p.box(20, 4, 24, 15, SAND); p.box(20, 8, 24, 1, '#acb4a1'); p.box(20, 14, 24, 1, '#acb4a1'); p.box(23, 1, 18, 3, INK); p.box(29, 0, 6, 1, INK)
+    for x in (22, 31, 40): p.box(x, 19, 2, 8, INK)
+    p.box(3, 26, 94, 5, INK); p.box(6, 31, 88, 177, SAND); p.box(6, 31, 5, 177, STONE); p.box(89, 31, 5, 177, '#acb4a1')
+    for j in range(36, 206, 6):
+        for i in range(14, 78, 12): p.box(i + (j // 6 % 2) * 5, j, 5, 1, STONE)
+    p.box(266, 10, 88, 198, TEAL); p.box(266, 10, 5, 198, MID); p.box(349, 10, 5, 198, DEEP); p.box(263, 8, 94, 4, INK); p.box(330, 0, 1, 8, INK); p.box(300, 3, 20, 5, DEEP)
+    for j in range(18, 206, 8): p.box(274, j, 72, 1, MID)
+    people = [lambda q: person(q, 27, 21, 13, '#3a2a2a', '#5d4240', TEAL, STONE, 'long', '#c98d63', '#ad7049', False),
+              lambda q: person(q, 27, 21, 13, '#dfe7e4', WHITE, INK, WHITE),
+              lambda q: person(q, 27, 21, 13, INK, DEEP, '#64958b', CREAM, 'beard', '#9a6444', '#7d4e35', False)]
+    for i, y in enumerate(rows):
+        edge = SUN if i == 0 else WHITE
+        for x, sky in ((23, CREAM), (283, PALE)):
+            p.box(x - 4, y - 25, 62, 50, INK); p.box(x - 3, y - 24, 60, 48, edge); p.box(x, y - 21, 54, 42, sky)
+        layer = im.crop((23, y - 21, 77, y + 21)); people[i](Pen(layer)); im.paste(layer, (23, y - 21))
+        p.art(294, y - 11, CASE, {'#': (INK, DEEP, '#64958b')[i], 'o': LAMP}, 2)
+    # Lines: one person can lead to several roles.
+    x, w = 114, 132
+    def wire(c, *pts):
+        for (a, b), (d, e) in zip(pts, pts[1:]): p.box(min(a, d), min(b, e), abs(d - a) + 3, abs(e - b) + 3, c)
+    for y, t in ((113, 92), (113, 122), (169, 152), (169, 182)):
+        wire(INK, (81, y), (100, y), (100, t), (112, t)); wire(INK, (244, t), (258, t), (258, y), (276, y))
+    wire(SUN, (81, 57), (112, 57)); wire(SUN, (246, 57), (276, 57))
+    # Today's queue, each line with its reason.
+    p.box(x + 4, 16, w, 192, SEA); p.frame(x, 12, w, 196, WHITE); p.box(x + 1, 13, w - 2, 20, DEEP)
+    p.box(x + 9, 17, 13, 12, WHITE); p.box(x + 9, 17, 13, 4, SUN); p.box(x + 11, 15, 2, 4, INK); p.box(x + 18, 15, 2, 4, INK)
+    p.box(x + 11, 23, 3, 2, TEAL); p.box(x + 16, 23, 3, 2, TEAL); p.box(x + 11, 26, 3, 2, TEAL)
+    p.box(x + 29, 21, 48, 4, WHITE)
+    for i, (y, n) in enumerate(((93, 46), (123, 36), (153, 50), (183, 40))):
+        hair, skin = (('#dfe7e4', '#f0bd94'), (INK, '#9a6444'))[i // 2]
+        p.disc(x + 17, y, 8, MINT); p.disc(x + 17, y - 1, 5, hair); p.disc(x + 17, y + 1, 4, skin); p.box(x + 13, y + 6, 9, 3, TEAL)
+        p.box(x + 33, y - 5, n, 4, MID); p.box(x + 33, y + 2, n - 14, 3, PALE)
+        p.frame(x + w - 20, y - 5, 11, 11, WHITE, MID)
+        if i < 3: p.box(x + 8, y + 15, w - 16, 1, MINT)
+    p.box(x - 7, 38, w + 14, 41, INK); p.box(x - 6, 39, w + 12, 39, SUN)
+    p.art(x + 6, 50, MAIL, {'#': INK, 'o': WHITE}, 2)
+    p.box(x + 48, 51, 52, 5, INK); p.box(x + 48, 61, 36, 4, '#b5691f')
+    p.frame(x + w - 21, 50, 16, 16, WHITE)
+    return im
+
+
+for name, draw in (('chanel-register', chanel), ('zeit-week', zeit), ('tomorrow-futures', tomorrow), ('career-crm', crm)):
     draw().convert('RGB').resize((1440, 900), Image.NEAREST).save(
         ROOT / f'assets/projects/previews/{name}.webp', lossless=True, method=6)

@@ -36,7 +36,8 @@ const previews={
  'ai-lexandre':'interview',
  chanel:'chanel-register',
  'zeit-project':'zeit-week',
- 'tomorrow-you':'tomorrow-futures'
+ 'tomorrow-you':'tomorrow-futures',
+ 'career-crm':'career-crm'
 };
 const selectedCard=(p,href,action,links)=>{
  const id=escape(p.id);
@@ -63,7 +64,7 @@ const chanelCard={
  summary:'Amount anomalies depend on business context. Unusual categorical combinations are a different signal. I combined both into ranked, interpretable candidates for finance review.',
  result:'The method is public. Company data, source code, and internal dashboards are confidential.'
 };
-const featuredIds=new Set(['ai-lexandre','zeit-project','tomorrow-you']);
+const featuredIds=new Set(['ai-lexandre','zeit-project','tomorrow-you','career-crm']);
 const expandedIds=new Set(['patient-ventilator-synchronization','emmaus-connect-feasibility','dna-plasmid-closure',forvia.id]);
 const projectDetails=p=>{
  if (!expandedIds.has(p.id)) return '';
@@ -77,7 +78,7 @@ const projectDetails=p=>{
  return `<details class="project-details"><summary>Project details</summary><div>${text}${illustration}</div></details>`;
 };
 const projectCard=(p,includeResult=false)=>{
- const links=(p.page ? link(p.page,p.id==='career-crm'?'See its features and database':'Read the case study') : '')+artifactLinks(p);
+ const links=(p.page ? link(p.page,'Read the case study') : '')+artifactLinks(p);
  const id=p===forvia ? 'forvia' : p.id;
  return `<article id="${escape(id)}"><h3>${escape(p.title)}</h3><p>${escape(p.summary)}</p>${includeResult && p.result ? `<p>${escape(p.result)}</p>` : ''}${projectDetails(p)}${links ? `<div class="project-links">${links}</div>` : ''}</article>`;
 };
@@ -122,6 +123,7 @@ const html=`<!doctype html>
         ${selectedCard(chanelCard,'/case-study-chanel.html','Read the case study',link('/assets/projects/Combination_Outlier_Detection.pdf','Combination Outlier Detection'))}
         ${selectedProject('tomorrow-you')}
         ${selectedProject('zeit-project')}
+        ${selectedCard(project('career-crm'),'/career-crm.html','See its features and database','')}
       </div>
     </section>
     <section id="case-studies" class="work-section" aria-labelledby="research-title"><div class="section-heading"><h2 id="research-title">More projects</h2></div><div class="project-index">${[...projects.filter(p=>!p.academic && !featuredIds.has(p.id)),forvia].map(p=>projectCard(p)).join('')}</div></section>
