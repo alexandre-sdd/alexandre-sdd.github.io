@@ -30,12 +30,6 @@ h1,h2,h3 {font-weight:600;line-height:1.17;letter-spacing:-.03em}
 .project-preview,.demo-preview {display:grid;place-items:center;overflow:hidden;border:1px solid var(--line);border-radius:16px;background:white}
 .project-preview {grid-column:1;grid-row:1/5;align-self:center;aspect-ratio:1.6;width:100%}
 .project-preview img,.demo-preview img {width:100%;transition:transform .25s ease-out}
-#chanel .project-preview img {width:86%}
-#chanel .project-preview {align-content:center;gap:5%}
-#chanel .project-preview b {font-size:clamp(24px,3vw,42px);letter-spacing:-.04em}
-#chanel .project-preview small {font-size:14px;font-weight:500;letter-spacing:0}
-#zeit-project .project-preview img {height:92%;width:100%;object-fit:contain;min-height:0}
-#zeit-project .project-preview {grid-template-rows:minmax(0,1fr)}
 @media (hover:hover) and (prefers-reduced-motion:no-preference) {
   .selected-card-main:hover img,.demo-preview:hover img {transform:scale(1.025)}
 }

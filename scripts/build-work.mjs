@@ -34,15 +34,15 @@ const artifactLinks=(p)=>{
 };
 const previews={
  'ai-lexandre':'interview',
- chanel:'chanel-method',
- 'zeit-project':'zeit-schema',
+ chanel:'chanel-register',
+ 'zeit-project':'zeit-week',
  'tomorrow-you':'tomorrow-you'
 };
 const selectedCard=(p,href,action,links)=>{
  const id=escape(p.id);
  return `<article class="selected-card" id="${id}">
   <a class="selected-card-main" href="${escape(url(href))}" aria-labelledby="${id}-action ${id}-title">
-    <span class="project-preview">${p.id==='chanel'?'<b>0.16% <small>Example rate</small></b>':''}<img src="/assets/projects/previews/${previews[p.id]}.webp" alt=""${p.id==='ai-lexandre'?'':' loading="lazy"'}></span>
+    <span class="project-preview"><img src="/assets/projects/previews/${previews[p.id]}.webp" alt=""${p.id==='ai-lexandre'?'':' loading="lazy"'}></span>
     <h3 id="${id}-title">${escape(p.title)}</h3>
     <p>${escape(p.summary)}</p>
     ${p.result ? `<p>${escape(p.result)}</p>` : ''}
@@ -120,8 +120,8 @@ const html=`<!doctype html>
       <div class="selected-projects">
         ${selectedProject('ai-lexandre')}
         ${selectedCard(chanelCard,'/case-study-chanel.html','Read the case study',link('/assets/projects/Combination_Outlier_Detection.pdf','Combination Outlier Detection'))}
-        ${selectedProject('zeit-project')}
         ${selectedProject('tomorrow-you')}
+        ${selectedProject('zeit-project')}
       </div>
     </section>
     <section id="case-studies" class="work-section" aria-labelledby="research-title"><div class="section-heading"><h2 id="research-title">More projects</h2></div><div class="project-index">${[...projects.filter(p=>!p.academic && !featuredIds.has(p.id)),forvia].map(p=>projectCard(p)).join('')}</div></section>
