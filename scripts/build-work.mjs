@@ -36,7 +36,7 @@ const previews={
  'ai-lexandre':'interview',
  chanel:'chanel-register',
  'zeit-project':'zeit-week',
- 'tomorrow-you':'tomorrow-you'
+ 'tomorrow-you':'tomorrow-futures'
 };
 const selectedCard=(p,href,action,links)=>{
  const id=escape(p.id);

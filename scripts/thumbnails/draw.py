@@ -1,4 +1,4 @@
-"""Draw the CHANEL and Zeit previews on the interview's own pixel grid.
+"""Draw the CHANEL, Tomorrow You and Zeit previews on the interview's own pixel grid.
 
 Run from the repository root: python3 scripts/thumbnails/draw.py
 Needs Pillow and rsvg-convert. Canvas is 360 x 225, enlarged four times.
@@ -184,6 +184,91 @@ def zeit():
     return im
 
 
-for name, draw in (('chanel-register', chanel), ('zeit-week', zeit)):
+def person(p, cx, cy, s, hair, light, coat, shirt, style='now'):
+    """One face at every age: same glasses, same smile. s is the head half-width."""
+    skin, shade, e = '#f0bd94', '#d99a73', lambda x0, y0, x1, y1, c: p.d.ellipse(
+        [round(v) for v in (cx + x0 * s, cy + y0 * s, cx + x1 * s, cy + y1 * s)], fill=c)
+    b = lambda x, y, w, h, c: p.box(round(cx + x * s), round(cy + y * s), max(1, round(w * s)), max(1, round(h * s)), c)
+    for o, c in ((1, INK), (0, coat)):
+        p.d.polygon([(round(cx + x * s) + (o if x > 0 else -o), round(cy + y * s) - o) for x, y in
+                     ((-.5, 1.3), (.5, 1.3), (1.3, 1.62), (1.62, 1.95), (1.78, 2.6), (1.8, 5), (-1.8, 5), (-1.78, 2.6), (-1.62, 1.95), (-1.3, 1.62))], fill=c)
+    b(-.38, .9, .76, .55, shade)
+    p.d.polygon([(round(cx + x * s), round(cy + y * s)) for x, y in ((-.5, 1.36), (-.3, 1.3), (0, 1.55), (.3, 1.3), (.5, 1.36), (0, 2.5))], fill=shirt)
+    b(-.02, 2.5, .06, 2.4, INK)
+    e(-1.1, -.25, -.75, .35, shade); e(.75, -.25, 1.1, .35, shade)
+    e(-1.2, -1.45, 1.2, .5, hair)
+    e(-.9, -1.05, .9, 1.25, skin)
+    for x, y, r in ((-.7, -1.0, .5), (-.15, -1.18, .52), (.45, -1.05, .5), (-.95, -.6, .3), (.95, -.6, .3)): e(x - r, y - r, x + r, y + r, hair)
+    for x, y, w in ((-.85, -1.2, .4), (-.2, -1.45, .45), (.45, -1.3, .35), (-.5, -.9, .3), (.25, -.98, .35)): b(x, y, w, .09, light)
+    if style == 'beard':
+        e(-.86, .3, .86, 1.35, hair); e(-.6, .05, .6, .8, skin)
+    if style == 'beret':
+        e(-1.45, -1.82, 1.1, -.72, INK); e(-1.15, -1.62, .1, -1.2, DEEP)
+    for x in (-.45, .45):
+        r = .36
+        p.d.ellipse([round(cx + (x - r) * s), round(cy + (-.18 - r + .1) * s), round(cx + (x + r) * s), round(cy + (-.18 + r + .1) * s)], outline=INK, width=1 if s < 20 else 2)
+        b(x - .07, -.12, .16, .2, INK)
+    b(-.1, -.1, .2, .08, INK)
+    b(-.06, .2, .16, .2, shade)
+    b(-.26, .66, .52, .09, INK); b(-.36, .58, .12, .09, INK); b(.26, .58, .12, .09, INK); b(-.43, .5, .08, .09, INK); b(.37, .5, .08, .09, INK)
+
+
+def tomorrow():
+    im = scene(60); p = Pen(im)
+    quay(p)
+    wy, wh, ww = 62, 146, 58
+    xs = (144, 216, 288)
+    # The spoken answer branches into three futures. Amber marks the one being talked to.
+    p.box(100, 27, xs[2] + ww // 2 - 100, 3, INK)
+    for i, x in enumerate(xs): p.box(x + ww // 2 - 1, 27, 3, wy - 27, INK)
+    p.box(100, 27, xs[1] + ww // 2 - 100 + 2, 3, SUN); p.box(xs[1] + ww // 2 - 1, 27, 3, wy - 27, SUN)
+    for i, x in enumerate(xs): p.disc(x + ww // 2, 28, 5, INK); p.disc(x + ww // 2, 28, 3, SUN if i == 1 else WHITE)
+    def window(x, sky, edge):
+        t = 5 if edge == SUN else 3
+        p.box(x - t - 1, wy - t - 1, ww + 2 * t + 2, wh + t + 1, INK); p.box(x - t, wy - t, ww + 2 * t, wh + t, edge)
+        for j in range(wh): p.box(x, wy + j, ww, 1, sky[min(len(sky) - 1, j * len(sky) // wh)])
+        return Image.new('RGBA', (ww, wh))
+    def put(x, draw):
+        layer = im.crop((x, wy, x + ww, wy + wh)); draw(Pen(layer)); im.paste(layer, (x, wy))
+    window(xs[0], ['#1f4654', '#265463', '#326573', '#427a85'], WHITE)
+    def city(q):
+        for bx, by, bw in ((0, 40, 14), (16, 22, 13), (31, 48, 12), (45, 30, 14), (60, 52, 6)):
+            q.box(bx, by, bw, 110, DEEP); q.box(bx, by, 2, 110, MID)
+            for yy in range(by + 5, 120, 8):
+                for xx in range(bx + 4, bx + bw - 2, 4):
+                    if (xx * 3 + yy) % 5 < 2: q.box(xx, yy, 2, 3, LAMP)
+        q.box(22, 12, 1, 10, MID)
+        person(q, 29, 84, 16, '#7c3f2a', '#a14f2c', INK, WHITE, 'beard')
+    put(xs[0], city)
+    window(xs[1], ['#ffe1af', '#ffe9c2', '#fff3d4', '#fff3d4'], SUN)
+    def paris(q):
+        q.im.alpha_composite(svg('desktop.svg', 480).crop((374, 0, 374 + ww, 112)), (0, 24)); q.box(0, 130, ww, 20, SEA)
+        person(q, 29, 84, 16, '#a14f2c', '#c9703f', TEAL, STONE, 'beret')
+    put(xs[1], paris)
+    bx = xs[1] + 24
+    p.box(bx, wy + 5, 31, 16, INK); p.box(bx + 1, wy + 6, 29, 14, WHITE); p.box(bx + 9, wy + 20, 5, 4, INK); p.box(bx + 10, wy + 19, 3, 4, WHITE)
+    for i, h in enumerate((4, 8, 5, 10, 7, 3)): p.box(bx + 5 + i * 4, wy + 13 - h // 2, 2, h, INK)
+    window(xs[2], ['#cae9f2', '#d8f0f3', '#e8f7f6', '#e8f7f6'], WHITE)
+    def coast(q):
+        q.disc(44, 20, 7, LAMP); q.d.polygon([(0, 70), (18, 38), (40, 72), (54, 54), (66, 70), (66, 92), (0, 92)], fill=PALE)
+        q.box(0, 86, ww, 60, SEA)
+        for a, b2 in ((6, 92), (48, 98), (2, 108), (56, 112)): q.box(a, b2, 8, 1, MINT)
+        person(q, 29, 84, 16, '#dfe7e4', WHITE, '#64958b', CREAM)
+    put(xs[2], coast)
+    # Today, at the microphone.
+    layer = im.crop((0, 0, W, 208)); person(Pen(layer), 58, 118, 27, '#a14f2c', '#c9703f', DEEP, WHITE); im.paste(layer, (0, 0))
+    p.box(99, 166, 3, 42, INK); p.box(90, 205, 21, 3, INK); p.box(93, 138, 15, 27, INK); p.box(95, 136, 11, 31, INK)
+    p.box(95, 138, 11, 16, SEA); p.box(97, 137, 7, 1, SEA)
+    for y in (141, 145, 149): p.box(95, y, 11, 1, INK)
+    p.box(95, 157, 11, 4, SUN)
+    # Speech bubble with a voice waveform.
+    p.box(10, 12, 92, 36, INK); p.box(8, 14, 96, 32, INK); p.box(11, 14, 90, 32, SUN); p.box(10, 16, 92, 28, SUN)
+    for i in range(8): p.box(66 + i // 2, 46 + i, 12 - i - i // 3, 1, INK)
+    for i in range(6): p.box(68 + i // 2, 45 + i, 8 - i, 1, SUN)
+    for i, h in enumerate((6, 12, 20, 10, 16, 24, 14, 8, 18, 22, 12, 16, 8, 4)): p.box(17 + i * 6, 30 - h // 2, 3, h, INK)
+    return im
+
+
+for name, draw in (('chanel-register', chanel), ('zeit-week', zeit), ('tomorrow-futures', tomorrow)):
     draw().convert('RGB').resize((1440, 900), Image.NEAREST).save(
         ROOT / f'assets/projects/previews/{name}.webp', lossless=True, method=6)

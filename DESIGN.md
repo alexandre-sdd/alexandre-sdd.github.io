@@ -14,7 +14,7 @@ Reserve the illustrated New York–Paris horizon for the interview. Keep the rea
 
 ## Work and project pages
 
-Fade sky blue into pale paper near the top. Use close-set, sentence-case headings and align content to the same page edges. Pair selected projects with an authentic screen or a pixel scene drawn on the interview’s own skyline, sky and water, with amber kept for the one thing to notice (CHANEL: the mismatched row in a register; Zeit: the task being placed). Edit scripts/thumbnails/draw.py and rerun it. Keep supporting links separate from the main project action. Edit scripts/build-work.mjs and regenerate work/index.html. Preserve project and experience anchors.
+Fade sky blue into pale paper near the top. Use close-set, sentence-case headings and align content to the same page edges. Pair selected projects with an authentic screen or a pixel scene drawn on the interview’s own skyline, sky and water, with amber kept for the one thing to notice (CHANEL: the mismatched row in a register; Tomorrow You: the voice and the future it reaches; Zeit: the task being placed). Edit scripts/thumbnails/draw.py and rerun it. Keep supporting links separate from the main project action. Edit scripts/build-work.mjs and regenerate work/index.html. Preserve project and experience anchors.
 
 Use a readable measure for research narratives and keep confidentiality limits visible. Show only available artifacts. Introduce the current interview architecture before the expandable history and mock tests. Use the actual Tomorrow You screen and distinguish the fictional walkthrough from real user data.
 
